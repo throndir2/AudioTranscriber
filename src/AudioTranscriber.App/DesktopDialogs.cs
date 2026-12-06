@@ -29,7 +29,7 @@ public sealed class DesktopDialogs(Func<Window> owner)
 
     public Task<string?> ChooseLiveFolderAsync(string currentPath) => ChooseFolderAsync(
         LiveTranscriptFile.IsFolder(currentPath) ? currentPath.Trim() : StartFolder(currentPath) ?? "",
-        "Choose the folder for live transcript files (one file per session, named after the session)");
+        "Choose the folder for live transcript files (one timestamped file per session)");
 
     public Task<string?> SaveTemplateOutputAsync(string currentPath, string templateName) => SaveFileAsync("Choose the file this template keeps updated (kept unlocked so other apps can read it)",
         string.IsNullOrWhiteSpace(currentPath) ? Safe(templateName, "template") + ".md" : Path.GetFileName(currentPath), ["*.md", "*.txt", "*.*"], StartFolder(currentPath));

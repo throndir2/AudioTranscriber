@@ -1,9 +1,9 @@
 # Desktop usage
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-06
 **Audience:** Users
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-06 against e666fee
 **Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Discord`, `src/AudioTranscriber.Integrations`
 
 AudioTranscriber is a native .NET 10 x64 Avalonia application for Windows and
@@ -270,8 +270,10 @@ does not manufacture finer timing than the stored rows.
 On **Record / import**, check **Write the transcript to a live text file** and
 choose a folder (default `Documents\AudioTranscriber\Live transcripts`; the path and
 checkbox are remembered). Each session gets its own file in that folder, named after
-the session, for example `Session 2026-10-09 14-05.txt`. If the session name does
-not already contain its start time, the start time is added to the file name. To
+the session and its start date and time to the second, for example
+`Session 2026-10-09 14-05-30.txt`. If a file with that name already exists when a
+new session starts, a numeric suffix such as ` (2)` is appended so older transcripts
+are never overwritten. To
 use one fixed file instead, type a path that ends in a file name, such as
 `C:\Notes\live.txt`; that file is overwritten by each new session. Checking the box while
 a recording is running starts mirroring that recording immediately; otherwise the

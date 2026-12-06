@@ -1,9 +1,9 @@
 # Transcripts and Search
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-06
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-06 against e666fee
 **Code:** `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.App/TranscriptPresentation.cs`, `src/AudioTranscriber.Storage`
 
 Select a session and open **Transcript**. The grid shows the whole transcript. During
@@ -45,8 +45,10 @@ Text and subtitle exports include a provenance sidecar.
 
 On **Record / import**, check **Write the transcript to a live text file** and choose a
 folder. The default is `Documents\AudioTranscriber\Live transcripts`. Each session gets
-its own file, named after the session and its start time, for example
-`Session 2026-10-09 14-05.txt`. To use one fixed file, type a path that ends in a file
+its own file, named after the session and its start date and time to the second, for
+example `Session 2026-10-09 14-05-30.txt`. If a file with that name already exists when
+a new session starts, a numeric suffix such as ` (2)` is appended so older transcripts
+are not overwritten. To use one fixed file, type a path that ends in a file
 name, such as `C:\Notes\live.txt`. The app checks for changes every three seconds and
 also reacts when recognized text changes. It rewrites the file only when its content changes.
 

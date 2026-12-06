@@ -16,16 +16,41 @@ public static class LiveTranscriptFile
             path.EndsWith(Path.DirectorySeparatorChar) || path.EndsWith(Path.AltDirectorySeparatorChar);
     }
 
-    public static string TargetPath(string setting, StoredSession session) =>
-        IsFolder(setting) ? Path.Combine(setting.Trim(), FileName(session)) : setting.Trim();
+    public static string TargetPath(string setting, StoredSession session, bool avoidOverwrite = false)
+    {
+        var trimmed = setting.Trim();
+        if (!IsFolder(trimmed)) return trimmed;
+        var basePath = Path.Combine(trimmed, FileName(session));
+        if (!avoidOverwrite || !File.Exists(basePath)) return basePath;
+        var directory = Path.GetDirectoryName(basePath) ?? "";
+        var stem = Path.GetFileNameWithoutExtension(basePath);
+        var extension = Path.GetExtension(basePath);
+        for (var n = 2; ; n++)
+        {
+            var candidate = Path.Combine(directory, $"{stem} ({n}){extension}");
+            if (!File.Exists(candidate)) return candidate;
+        }
+    }
 
-    // The session name plus its start time, so every session gets its own file; default names already carry the time.
+    // The session name plus its start date and time (to the second), so every session gets its own file.
     public static string FileName(StoredSession session)
     {
         var created = session.CreatedUtc.ToLocalTime();
+        var fullStamp = created.ToString("yyyy-MM-dd HH-mm-ss");
+        var fullColonStamp = created.ToString("yyyy-MM-dd HH:mm:ss");
+        var minuteColonStamp = created.ToString("yyyy-MM-dd HH:mm");
+        var minuteDashStamp = created.ToString("yyyy-MM-dd HH-mm");
         var name = session.Name.Trim();
-        if (!name.Contains(created.ToString("yyyy-MM-dd HH:mm"), StringComparison.Ordinal))
-            name = (name + " " + created.ToString("yyyy-MM-dd HH:mm")).Trim();
+        if (name.Contains(fullColonStamp, StringComparison.Ordinal) || name.Contains(fullStamp, StringComparison.Ordinal))
+        {
+            // Already has full date and time with seconds.
+        }
+        else if (name.Contains(minuteColonStamp, StringComparison.Ordinal))
+            name = name.Replace(minuteColonStamp, fullStamp, StringComparison.Ordinal);
+        else if (name.Contains(minuteDashStamp, StringComparison.Ordinal))
+            name = name.Replace(minuteDashStamp, fullStamp, StringComparison.Ordinal);
+        else
+            name = (name + " " + fullStamp).Trim();
         var invalid = Path.GetInvalidFileNameChars();
         var safe = new string(name.Select(c => c == ':' || invalid.Contains(c) ? '-' : c).ToArray()).Trim().TrimEnd('.');
         return (safe.Length == 0 ? "live-transcript" : safe) + ".txt";
