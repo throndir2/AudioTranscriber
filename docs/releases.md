@@ -1,23 +1,39 @@
-# GitHub release build
+# Local release build
 
 **Status:** Implemented
 **Last Updated:** 2026-12-06
 **Audience:** Contributors
-**Last verified:** 2026-12-06 against e666fee
+**Last verified:** 2026-12-06 against caedfed
 **Code:** `.github/workflows/release.yml`, `scripts/Release.ps1`, `scripts/Publish.ps1`, `scripts/Setup.ps1`, `installer`
 
-`.github\workflows\release.yml` builds releases only. It has **one Ubuntu 24.04 job**, a 25-minute timeout, and no matrix, PR/branch-push checks, schedules, tests, lint, benchmarks, model downloads, or deployment. It installs only NSIS and rpm packaging tools before building release assets.
+**Build and publish all releases locally.** Do not run `.github\workflows\release.yml` in GitHub Actions; this repository is on a free plan and must not spend GitHub Actions minutes. The workflow has no tag-push trigger (`workflow_dispatch` only) so pushing a version tag never starts a hosted run.
 
 ## Release notes (CHANGELOG.md)
 
 Release notes come from `CHANGELOG.md`. Every user-facing change adds a bullet
 under `## Unreleased` in the same pull request. To release, move those entries
 under a new `## vX.Y.Z - YYYY-MM-DD` heading (leave an empty `## Unreleased`
-above it), merge that to `main`, then dispatch with the same version:
+above it), merge that to `main`, then build, package, tag, and publish locally:
 
 ```powershell
-gh workflow run release.yml --ref main -f version=vX.Y.Z
+.\scripts\Setup.ps1
+$tag = 'vX.Y.Z'
+$commit = (git rev-parse origin/main).Trim()
+$tmp = Join-Path $env:TEMP "audiotranscriber-release-$tag"
+.\scripts\Publish.ps1 -Runtime win-x64 -OutputDirectory "$tmp\win-x64" -RequireEmptyOutput
+.\scripts\Publish.ps1 -Runtime linux-x64 -OutputDirectory "$tmp\linux-x64" -RequireEmptyOutput
+.\scripts\Release.ps1 -Phase Package -Tag $tag -Commit $commit `
+  -PublishDirectory "$tmp\win-x64" -LinuxPublishDirectory "$tmp\linux-x64" `
+  -AssetDirectory "$tmp\assets"
+gh api repos/throndir2/AudioTranscriber/git/refs -f ref="refs/tags/$tag" -f sha="$commit"
+$env:GH_TOKEN = (gh auth token)
+$env:GITHUB_REPOSITORY = 'throndir2/AudioTranscriber'
+.\scripts\Release.ps1 -Phase Publish -Tag $tag -Commit $commit -AssetDirectory "$tmp\assets"
 ```
+
+On Windows hosts without `rpmbuild`, the `.rpm` asset is skipped and `Release.ps1`
+verifies and publishes the Windows ZIP, Windows setup, Linux tarball, and `.deb`
+assets plus their `.sha256` files.
 
 `Release.ps1` copies that section into the GitHub Release body (below the
 ownership marker, followed by download/licensing notes and the source commit).

@@ -1,9 +1,9 @@
 # AudioTranscriber repository instructions
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-06
 **Audience:** Contributors and coding agents
-**Last verified:** 2026-11-14 against dd2b650
+**Last verified:** 2026-12-06 against caedfed
 **Code:** `.github/github-app.yml`, `.github/mcp.json`, `scripts/Setup.ps1`, `scripts/kb/check_kb.py`
 
 AudioTranscriber is a public, Windows and Linux x64 (.NET/Avalonia) recording-first audio
@@ -24,11 +24,11 @@ Start at [docs/README.md](../docs/README.md) for the knowledge map.
 - `scripts\` – `Setup.ps1`, `Test.ps1`, `Start-App.ps1`, `Publish.ps1` (`-Runtime win-x64|linux-x64`), `Release.ps1` (ZIP, setup.exe, tar.gz, .deb, .rpm), `Clean.ps1` (deletes generated output).
 - `docs\` – user and maintainer docs (`usage.md`, `releases.md`, `privacy.md`, `cleanup.md`, ...).
 
-## Build and test (local only)
+## Build, test, and release (local only)
 
 - Run `.\scripts\Setup.ps1` once per checkout/worktree, then use `.tools\dotnet\dotnet.exe` (pinned SDK in `global.json`). NuGet packages use the shared per-user cache `%USERPROFILE%\.nuget\packages`, not `.tools\nuget`.
 - Test with `.\scripts\Test.ps1` (optionally `-Project <csproj> -Filter <expr>`); release scripts with `pwsh -NoProfile -File .\tests\Release.Tests.ps1`.
-- Never run tests, lint, or validation in GitHub Actions. The only workflow is the build-only `release.yml`.
+- **Never run GitHub Actions workflows** (not for tests, lint, validation, or releases). This repository is on a free GitHub plan; always build, package, tag, and publish releases locally. See `docs\releases.md`.
 
 ## Disk cleanup (required before you finish)
 
@@ -48,7 +48,7 @@ notes, and the release fails if that section is missing.
 - In the same PR as any user-facing change (feature, behavior or default change, fix, removal), add a bullet under `## Unreleased` → `### Added`, `### Changed`, `### Fixed`, or `### Removed`.
 - One line per bullet, plain language describing what users see, ending with the PR number, e.g. `(#38)`.
 - Skip internal-only changes (CI, scripts, refactors, tests, docs).
-- Cutting a release: rename `## Unreleased` to `## vX.Y.Z - YYYY-MM-DD`, add a new empty `## Unreleased` above it, verify entries against `git log <last-tag>..origin/main`, merge, then `gh workflow run release.yml --ref main -f version=vX.Y.Z`. See `docs\releases.md`.
+- Cutting a release (local only — never dispatch GitHub Actions): rename `## Unreleased` to `## vX.Y.Z - YYYY-MM-DD`, add a new empty `## Unreleased` above it, verify entries against `git log <last-tag>..origin/main`, merge to `main`, then build, package, tag, and publish locally with `Publish.ps1` and `Release.ps1`. See `docs\releases.md`.
 
 ## Public repository hygiene
 

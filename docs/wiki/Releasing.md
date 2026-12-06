@@ -1,14 +1,15 @@
 # Releasing
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-06
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-06 against caedfed
 **Code:** `scripts/Release.ps1`, `scripts/Publish.ps1`, `installer`, `.github/workflows/release.yml`
 
-The GitHub workflow `.github\workflows\release.yml` is release-only. It has one Ubuntu
-24.04 job, a 25-minute timeout, and no matrix, PR/branch checks, schedules, tests, lint,
-benchmarks, model downloads, or deployment.
+Releases are built, packaged, tagged, and published **locally** with `scripts/Publish.ps1`
+and `scripts/Release.ps1`. Do not run GitHub Actions workflows (the repository is on a free
+plan). `.github\workflows\release.yml` has no tag-push trigger, so pushing a release tag
+never consumes GitHub Actions minutes.
 
 ## Release notes (CHANGELOG.md)
 
@@ -16,11 +17,7 @@ Release notes come from `CHANGELOG.md`. Every user-facing change adds a one-line
 under `## Unreleased` (`### Added`, `### Changed`, `### Fixed` or `### Removed`) in the
 same pull request, ending with the PR number. To release, move those entries under a new
 `## vX.Y.Z - YYYY-MM-DD` heading (leave an empty `## Unreleased` above it), merge that to
-`main`, then dispatch with the same version:
-
-```powershell
-gh workflow run release.yml --ref main -f version=vX.Y.Z
-```
+`main`, then run the local release steps in `docs/releases.md`.
 
 `Release.ps1` copies that section into the GitHub Release body. The manual-run tag step
 and the `Prepare` phase fail before tagging or building if the version has no non-empty
