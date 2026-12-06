@@ -14,6 +14,7 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 - Naming speakers on transcript lines and running **Fill speakers from my labels** now combine all labeled lines for each speaker, merge matching automatic "Speaker N" profiles, and save those voices to the voice library so future lines and recordings name people automatically. (#87)
 - The first-time **Run Parakeet on your NVIDIA GPU?** popup (and other confirmation dialogs) now loads the app theme colors instead of appearing transparent with invisible text. (#87)
 - GitHub Release assets now display their real filenames (including version and `win-x64` / `linux-x64`) on the Releases page instead of raw `sha256:` hashes. (#87)
+- Menus, flyouts, autocomplete dropdowns, and editable combo boxes now use opaque dark theme backgrounds and borders without double inner borders. (#88)
 
 ## v0.2.10 - 2026-10-11
 
