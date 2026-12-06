@@ -142,11 +142,14 @@ function Get-TextHash([string]$Text) { [Convert]::ToHexString([Security.Cryptogr
 
 function Test-CompleteReleaseAssets([object]$Release, [object]$Names) {
     if ($null -eq $Release) { return $false }
-    foreach ($name in $Names.Files) {
-        $matches = @($Release.assets | Where-Object name -CEQ $name)
-        if ($matches.Count -ne 1 -or $matches[0].state -ne 'uploaded' -or $matches[0].size -le 0) { return $false }
-    }
-    foreach ($assetName in @($Names.WinZip, $Names.WinSetup, $Names.LinuxTar, $Names.Deb, $Names.Rpm)) {
+    $required = @($Names.WinZip, $Names.WinSetup, $Names.LinuxTar, $Names.Deb)
+    $hasRpm = @($Release.assets | Where-Object { $_.name -ceq $Names.Rpm -or $_.name -ceq "$($Names.Rpm).sha256" }).Count -gt 0
+    $expected = if ($hasRpm) { $required + @($Names.Rpm) } else { $required }
+    foreach ($assetName in $expected) {
+        foreach ($name in @($assetName, "$assetName.sha256")) {
+            $matches = @($Release.assets | Where-Object name -CEQ $name)
+            if ($matches.Count -ne 1 -or $matches[0].state -ne 'uploaded' -or $matches[0].size -le 0) { return $false }
+        }
         $asset = @($Release.assets | Where-Object name -CEQ $assetName)[0]
         $checksum = @($Release.assets | Where-Object name -CEQ "$assetName.sha256")[0]
         if ($asset.digest -cnotmatch '^sha256:(?<hash>[0-9a-f]{64})$') { return $false }
@@ -371,8 +374,15 @@ function New-ReleasePackage([object]$Version, [string]$SourceCommit, [string]$Wi
 }
 function Test-LocalAssetSet([object]$Version, [string]$Directory) {
     $names = Get-AssetNames $Version.Tag
-    foreach ($name in $names.Files) { $path = Join-Path $Directory $name; if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Required release asset is missing: $name" } }
-    foreach ($assetName in @($names.WinZip, $names.WinSetup, $names.LinuxTar, $names.Deb, $names.Rpm)) { $path = Join-Path $Directory $assetName; $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant(); if ([IO.File]::ReadAllText("$path.sha256") -cne "$hash  $assetName`n") { throw "Checksum does not match $assetName." } }
+    $required = @($names.WinZip, $names.WinSetup, $names.LinuxTar, $names.Deb)
+    $hasRpm = (Test-Path -LiteralPath (Join-Path $Directory $names.Rpm) -PathType Leaf) -or (Test-Path -LiteralPath (Join-Path $Directory "$($names.Rpm).sha256") -PathType Leaf)
+    $expected = if ($hasRpm) { $required + @($names.Rpm) } else { $required }
+    foreach ($assetName in $expected) {
+        foreach ($name in @($assetName, "$assetName.sha256")) {
+            $path = Join-Path $Directory $name; if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Required release asset is missing: $name" }
+        }
+        $path = Join-Path $Directory $assetName; $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant(); if ([IO.File]::ReadAllText("$path.sha256") -cne "$hash  $assetName`n") { throw "Checksum does not match $assetName." }
+    }
 }
 function Get-AssetContentType([string]$Path) { switch -Regex ([IO.Path]::GetFileName($Path)) { '\.zip$' { 'application/zip'; break } '\.exe$' { 'application/vnd.microsoft.portable-executable'; break } '\.tar\.gz$' { 'application/gzip'; break } '\.deb$' { 'application/vnd.debian.binary-package'; break } '\.rpm$' { 'application/x-rpm'; break } '\.sha256$' { 'text/plain'; break } default { 'application/octet-stream' } } }
 function Publish-OwnedRelease([object]$Version, [string]$SourceCommit, [string]$ArchivePath, [string]$HashPath, [string]$AssetDirectory) {
@@ -385,7 +395,7 @@ function Publish-OwnedRelease([object]$Version, [string]$SourceCommit, [string]$
         try { $entry = $archive.GetEntry('BUILD-PROVENANCE.json'); if ($null -eq $entry) { throw 'Release ZIP has no build provenance.' }; $reader = [IO.StreamReader]::new($entry.Open()); try { $provenance = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }; if ($provenance.tag -cne $Version.Tag -or $provenance.commit -cne $SourceCommit -or $provenance.runtime -cne 'win-x64') { throw 'Release ZIP identifies a different tag, commit, or platform.' } } finally { $archive.Dispose() }
         if ($null -eq $release) { $release = Invoke-ReleaseApi -Method POST -Route 'releases' -Body @{ tag_name = $Version.Tag; target_commitish = $SourceCommit; name = "AudioTranscriber $($Version.Tag)"; draft = $true; prerelease = $Version.Prerelease; make_latest = 'false'; body = Get-ReleaseBody $Version.Tag $SourceCommit } }
         foreach ($asset in @($release.assets | Where-Object { $_.name -in $names.Files })) { Invoke-ReleaseApi -Method DELETE -Route "releases/assets/$([long]$asset.id)" | Out-Null }
-        foreach ($assetName in $names.Files) { $file = Join-Path $AssetDirectory $assetName; $name = [Uri]::EscapeDataString($assetName); Invoke-ReleaseApi -Method POST -Route "releases/$([long]$release.id)/assets?name=$name" -UploadFile $file -ContentType (Get-AssetContentType $file) | Out-Null }
+        foreach ($assetName in $names.Files) { $file = Join-Path $AssetDirectory $assetName; if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { continue }; $name = [Uri]::EscapeDataString($assetName); Invoke-ReleaseApi -Method POST -Route "releases/$([long]$release.id)/assets?name=$name" -UploadFile $file -ContentType (Get-AssetContentType $file) | Out-Null }
         $release = Get-OwnedRelease $Version $SourceCommit; if (-not (Test-CompleteReleaseAssets $release $names)) { throw 'GitHub did not confirm all uploaded asset digests. The draft is retained for a rerun.' }
     }
     Assert-RemoteReleaseTag $Version.Tag $SourceCommit ''
