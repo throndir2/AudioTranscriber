@@ -804,6 +804,7 @@ public sealed class AppController : IAppController
             }
             else keep = MergeLocked(sessionId, source, existing);
             remembered = SyncVoiceLocked(sessionId, keep, renamed: true, force: false);
+            if (remembered is not null) RecognizeVoicesLocked(sessionId, force: false);
         }
         finally { registryGate.Release(); }
         TranscriptChanged?.Invoke(sessionId);
@@ -939,15 +940,23 @@ public sealed class AppController : IAppController
                 : VoiceLibrary.FromSession(CoreRegistrySerializer.Deserialize(json), guid);
             if (print is null) return null;
             var existing = voices.FirstOrDefault(voice => SameName(voice.Name, name));
-            var samples = existing is null || existing.ModelId != DiarizationModels.EmbeddingSha256 ? []
-                : existing.Samples.Where(sample => !Mine(sample)).ToList();
-            samples.AddRange(VoiceLibrary.SelectSamples(print.Samples).Select(values => new StoredVoiceSample(sessionId, speakerId, values)));
-            var voice = new StoredVoice(existing?.Id ?? Guid.NewGuid(), existing?.Name ?? name, DiarizationModels.EmbeddingSha256,
-                samples[Math.Max(0, samples.Count - VoiceLibrary.MaximumSamples)..], existing?.CreatedUtc ?? now, now);
-            Store.SaveVoice(voice);
-            Store.SetSpeakerParticipant(sessionId, speakerId, VoiceLink(voice.Id));
-            return voice;
+            return SaveVoiceSamplesLocked(sessionId, speakerId, name, print.Samples, existing, now);
         }
+    }
+
+    // Caller holds registryGate and voiceGate.
+    private StoredVoice SaveVoiceSamplesLocked(Guid sessionId, string speakerId, string name,
+        IReadOnlyList<float[]> printSamples, StoredVoice? existing, DateTimeOffset now)
+    {
+        bool Mine(StoredVoiceSample sample) => sample.SessionId == sessionId && sample.SpeakerId == speakerId;
+        var samples = existing is null || existing.ModelId != DiarizationModels.EmbeddingSha256 ? []
+            : existing.Samples.Where(sample => !Mine(sample)).ToList();
+        samples.AddRange(VoiceLibrary.SelectSamples(printSamples).Select(values => new StoredVoiceSample(sessionId, speakerId, values)));
+        var voice = new StoredVoice(existing?.Id ?? Guid.NewGuid(), existing?.Name ?? name, DiarizationModels.EmbeddingSha256,
+            samples[Math.Max(0, samples.Count - VoiceLibrary.MaximumSamples)..], existing?.CreatedUtc ?? now, now);
+        Store.SaveVoice(voice);
+        Store.SetSpeakerParticipant(sessionId, speakerId, VoiceLink(voice.Id));
+        return voice;
     }
 
     // Names this session's still-unnamed speakers whose voice matches a remembered one, using stored embeddings only.
@@ -1098,6 +1107,35 @@ public sealed class AppController : IAppController
         var changed = rows.Count(row => assignments.TryGetValue(row.Id, out var speaker) && speaker != row.SpeakerId);
         var candidates = rows.Count(row => !row.ManualSpeaker && examples.ContainsKey(kinds[row.TrackId]));
         await Task.Run(() => Store.ApplyVoiceFill(sessionId, assignments.Select(pair => (pair.Key, pair.Value)).ToArray()), CancellationToken.None);
+        if (RememberVoices)
+        {
+            await registryGate.WaitAsync(cancellationToken);
+            try
+            {
+                lock (voiceGate)
+                {
+                    var now = DateTimeOffset.UtcNow;
+                    var sessionSpeakers = Store.GetSpeakers(sessionId).ToDictionary(item => item.Id);
+                    var perSpeakerVectors = new Dictionary<string, List<float[]>>(StringComparer.Ordinal);
+                    foreach (var group in examples.Values)
+                        foreach (var (speakerId, vecs) in group)
+                        {
+                            if (!perSpeakerVectors.TryGetValue(speakerId, out var list)) perSpeakerVectors[speakerId] = list = [];
+                            list.AddRange(vecs);
+                        }
+                    foreach (var (speakerId, vecs) in perSpeakerVectors)
+                    {
+                        if (!sessionSpeakers.TryGetValue(speakerId, out var sp)) continue;
+                        var spName = sp.Name.Trim();
+                        if (IsAutomaticName(spName) || VoiceLibrary.FromSamples(vecs) is not { } print) continue;
+                        var existing = Store.GetVoices().FirstOrDefault(voice => SameName(voice.Name, spName));
+                        SaveVoiceSamplesLocked(sessionId, speakerId, spName, print.Samples, existing, now);
+                    }
+                }
+                RecognizeVoicesLocked(sessionId, force: false);
+            }
+            finally { registryGate.Release(); }
+        }
         TranscriptChanged?.Invoke(sessionId);
         var names = Store.GetSpeakers(sessionId).ToDictionary(speaker => speaker.Id, speaker => speaker.Name.Trim());
         var perSpeaker = assignments.Values.GroupBy(id => id).OrderByDescending(group => group.Count())
@@ -1253,7 +1291,9 @@ public sealed class AppController : IAppController
     // Embeds the user-labeled lines' audio into that speaker's voice profile, then re-checks unresolved windows.
     private async Task LearnVoiceAsync(Guid sessionId, StoredSpeaker speaker, Guid speakerGuid, string[] segmentIds, CancellationToken token)
     {
-        var rows = Store.GetSegments(sessionId, segmentIds)
+        var allIds = segmentIds.Concat(Store.GetLabeledSegmentIdsForSession(sessionId, speaker.Id))
+            .Distinct(StringComparer.Ordinal).ToArray();
+        var rows = Store.GetSegments(sessionId, allIds)
             .Where(row => !row.Provenance.StartsWith("WebVTT ", StringComparison.Ordinal) && row.EndTicks - row.StartTicks >= TimeSpan.TicksPerSecond)
             .ToArray();
         if (rows.Length == 0) return;
@@ -1305,13 +1345,33 @@ public sealed class AppController : IAppController
                 var similarId = result.Diagnostics.Where(item => item.StartsWith("SimilarTo:", StringComparison.Ordinal))
                     .Select(item => item.Split(':')[1]).FirstOrDefault();
                 var current = Store.GetSpeakers(sessionId);
-                if (similarId is not null && current.FirstOrDefault(item => item.Id == similarId) is { } similar &&
-                    current.FirstOrDefault(item => item.Id == speaker.Id) is { } labeled)
+                var labeled = current.FirstOrDefault(item => item.Id == speaker.Id);
+                if (similarId is not null && current.FirstOrDefault(item => item.Id == similarId) is { } similar && labeled is not null)
                 {
                     if (IsAutomaticName(similar.Name) && !IsAutomaticName(labeled.Name)) { MergeLocked(sessionId, similar, labeled); absorbed = similar.Name; }
                     else soundsLike = similar.Name;
                 }
+                else if (labeled is not null && !IsAutomaticName(labeled.Name) &&
+                         VoiceLibrary.FromSession(result.Registry, speakerGuid) is { } enrolledPrint)
+                {
+                    var autoCandidates = current
+                        .Where(item => item.Id != labeled.Id && IsAutomaticName(item.Name) && Guid.TryParse(item.Id, out _))
+                        .Select(item => (Speaker: item, Print: VoiceLibrary.FromSession(result.Registry, Guid.Parse(item.Id))))
+                        .Where(item => item.Print is not null).ToArray();
+                    if (autoCandidates.Length > 0 &&
+                        VoiceLibrary.BestMatch(enrolledPrint, autoCandidates.Select(item => item.Print!).ToArray(), out _) is { } matchIndex)
+                    {
+                        var matched = autoCandidates[matchIndex].Speaker;
+                        MergeLocked(sessionId, matched, labeled);
+                        absorbed = matched.Name;
+                    }
+                }
                 remembered = SyncVoiceLocked(sessionId, speaker.Id, renamed: false, force: false);
+                if (remembered is not null)
+                {
+                    var recognized = RecognizeVoicesLocked(sessionId, force: false);
+                    if (recognized.Count > 0 && absorbed is null) absorbed = string.Join(", ", recognized);
+                }
             }
             finally { registryGate.Release(); }
             if (absorbed is not null) TranscriptChanged?.Invoke(sessionId);

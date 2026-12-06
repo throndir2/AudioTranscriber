@@ -297,6 +297,9 @@ public sealed class ControllerTests
         // Background speaker analysis must not undo the fill.
         fixture.App.Store.ApplyAutomaticSpeakerAssignments([(filled[2].Id, null, true)]);
         Assert.Equal("Alice", fixture.App.Store.GetTranscriptPage(session.Id)[2].SpeakerName);
+        // Remembered voices from FillSpeakers are saved to the cross-session voice library.
+        var voices = fixture.App.GetVoiceLibrary().Select(voice => voice.Name).OrderBy(name => name).ToArray();
+        Assert.Equal(["Alice", "Bob"], voices);
     }
 
     [Fact]

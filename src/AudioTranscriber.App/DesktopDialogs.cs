@@ -292,7 +292,8 @@ public sealed class DesktopDialogs(Func<Window> owner)
         WindowStartupLocation = WindowStartupLocation.CenterOwner,
         CanResize = false,
         ShowInTaskbar = false,
-        Background = Brush("WindowFill")
+        Background = Brush("WindowFill") ?? FallbackWindowFill,
+        Foreground = Brush("Ink") ?? FallbackInk
     };
 
     private static WindowIcon AppIcon() => new(AssetLoader.Open(new Uri("avares://AudioTranscriber.App/Assets/AppIcon.ico")));
@@ -328,7 +329,12 @@ public sealed class DesktopDialogs(Func<Window> owner)
         catch { return null; }
     }
 
-    private static IBrush? Brush(string key) => Avalonia.Application.Current?.Resources.TryGetResource(key, null, out var value) == true ? value as IBrush : null;
+    private static readonly IBrush FallbackWindowFill = new SolidColorBrush(Color.Parse("#15110E"));
+    private static readonly IBrush FallbackInk = new SolidColorBrush(Color.Parse("#EADFC8"));
+
+    private static IBrush? Brush(string key) =>
+        Avalonia.Application.Current is { } app && app.TryFindResource(key, app.ActualThemeVariant, out var value)
+            ? value as IBrush : null;
 
     public static async Task SetClipboardTextAsync(string text)
     {
@@ -357,13 +363,14 @@ public sealed class DesktopDialogs(Func<Window> owner)
             WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
             CanResize = false,
             ShowInTaskbar = owner is null,
-            Background = Brush("WindowFill")
+            Background = Brush("WindowFill") ?? FallbackWindowFill,
+            Foreground = Brush("Ink") ?? FallbackInk
         };
         var root = new StackPanel { Margin = new Thickness(22), Spacing = 14 };
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
         var glyph = new TextBlock { Text = IconGlyph(icon), FontSize = 26, FontWeight = FontWeight.Bold, Foreground = IconBrush(icon), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 14, 0) };
         row.Children.Add(glyph);
-        var text = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, Foreground = Brush("Ink"), MaxWidth = 380 };
+        var text = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, Foreground = Brush("Ink") ?? FallbackInk, MaxWidth = 380 };
         Grid.SetColumn(text, 1); row.Children.Add(text); root.Children.Add(row);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8 };
         if (confirm)

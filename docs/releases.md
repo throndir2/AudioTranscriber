@@ -1,9 +1,9 @@
 # GitHub release build
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-06
 **Audience:** Contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-06 against e666fee
 **Code:** `.github/workflows/release.yml`, `scripts/Release.ps1`, `scripts/Publish.ps1`, `scripts/Setup.ps1`, `installer`
 
 `.github\workflows\release.yml` builds releases only. It has **one Ubuntu 24.04 job**, a 25-minute timeout, and no matrix, PR/branch-push checks, schedules, tests, lint, benchmarks, model downloads, or deployment. It installs only NSIS and rpm packaging tools before building release assets.
@@ -126,9 +126,12 @@ not persist credentials. There is no PAT or third-party release action.
 The script creates a **draft for an already-existing tag** with an ownership
 marker containing that exact tag and commit. GitHub's tag lookup omits drafts,
 so a missing tag lookup falls back to the authenticated, paginated release list.
-Ambiguous duplicate releases for the same tag are rejected. All asset digests
-and checksum contents are verified using GitHub's SHA256 asset metadata before
-publishing. The remote tag is checked again immediately before and after publication.
+Ambiguous duplicate releases for the same tag are rejected. All asset digests and checksum contents are verified using GitHub's SHA256 asset
+metadata before publishing. Assets are uploaded without a GitHub display `label`
+so the GitHub Release page shows each asset's full filename (including version
+and platform, such as `AudioTranscriber-<tag>-win-x64-setup.exe`) rather than a
+hash string. The remote tag is checked again immediately before and after
+publication.
 
 An interrupted upload leaves a draft. A rerun may replace only the expected named
 assets of that matching, workflow-owned draft. A complete matching release is a

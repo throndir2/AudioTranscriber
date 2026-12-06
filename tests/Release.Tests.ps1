@@ -15,8 +15,8 @@ function New-MockAssets([object]$Names) {
     foreach ($assetName in @($Names.WinZip, $Names.WinSetup, $Names.LinuxTar, $Names.Deb, $Names.Rpm)) {
         $hash = $script:hashes[$assetName]
         $text = "$hash  $assetName`n"
-        $assets += [pscustomobject]@{ name = $assetName; state = 'uploaded'; size = 123; digest = "sha256:$hash"; label = "sha256:$hash" }
-        $assets += [pscustomobject]@{ name = "$assetName.sha256"; state = 'uploaded'; size = [Text.Encoding]::UTF8.GetByteCount($text); digest = 'sha256:' + (Get-TextHash $text); label = "sha256:$hash" }
+        $assets += [pscustomobject]@{ name = $assetName; state = 'uploaded'; size = 123; digest = "sha256:$hash"; label = $null }
+        $assets += [pscustomobject]@{ name = "$assetName.sha256"; state = 'uploaded'; size = [Text.Encoding]::UTF8.GetByteCount($text); digest = 'sha256:' + (Get-TextHash $text); label = $null }
     }
     return $assets
 }

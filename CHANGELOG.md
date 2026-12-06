@@ -11,6 +11,9 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 ### Fixed
 
 - Live transcript files in the default folder now include the start date and time to the second (for example `Session 2026-10-09 14-05-30.txt`) and append a number if a file already exists, so starting a new session never overwrites an older transcript. (#86)
+- Naming speakers on transcript lines and running **Fill speakers from my labels** now combine all labeled lines for each speaker, merge matching automatic "Speaker N" profiles, and save those voices to the voice library so future lines and recordings name people automatically. (#87)
+- The first-time **Run Parakeet on your NVIDIA GPU?** popup (and other confirmation dialogs) now loads the app theme colors instead of appearing transparent with invisible text. (#87)
+- GitHub Release assets now display their real filenames (including version and `win-x64` / `linux-x64`) on the Releases page instead of raw `sha256:` hashes. (#87)
 
 ## v0.2.10 - 2026-10-11
 

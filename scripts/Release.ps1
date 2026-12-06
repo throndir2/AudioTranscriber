@@ -152,7 +152,7 @@ function Test-CompleteReleaseAssets([object]$Release, [object]$Names) {
         if ($asset.digest -cnotmatch '^sha256:(?<hash>[0-9a-f]{64})$') { return $false }
         $hash = $Matches.hash
         $text = "$hash  $assetName`n"
-        if ($asset.label -cne "sha256:$hash" -or $checksum.label -cne "sha256:$hash" -or $checksum.digest -cne ("sha256:" + (Get-TextHash $text)) -or $checksum.size -ne [Text.Encoding]::UTF8.GetByteCount($text)) { return $false }
+        if (-not [string]::IsNullOrEmpty($asset.label) -or -not [string]::IsNullOrEmpty($checksum.label) -or $checksum.digest -cne ("sha256:" + (Get-TextHash $text)) -or $checksum.size -ne [Text.Encoding]::UTF8.GetByteCount($text)) { return $false }
     }
     return $true
 }
@@ -385,7 +385,7 @@ function Publish-OwnedRelease([object]$Version, [string]$SourceCommit, [string]$
         try { $entry = $archive.GetEntry('BUILD-PROVENANCE.json'); if ($null -eq $entry) { throw 'Release ZIP has no build provenance.' }; $reader = [IO.StreamReader]::new($entry.Open()); try { $provenance = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }; if ($provenance.tag -cne $Version.Tag -or $provenance.commit -cne $SourceCommit -or $provenance.runtime -cne 'win-x64') { throw 'Release ZIP identifies a different tag, commit, or platform.' } } finally { $archive.Dispose() }
         if ($null -eq $release) { $release = Invoke-ReleaseApi -Method POST -Route 'releases' -Body @{ tag_name = $Version.Tag; target_commitish = $SourceCommit; name = "AudioTranscriber $($Version.Tag)"; draft = $true; prerelease = $Version.Prerelease; make_latest = 'false'; body = Get-ReleaseBody $Version.Tag $SourceCommit } }
         foreach ($asset in @($release.assets | Where-Object { $_.name -in $names.Files })) { Invoke-ReleaseApi -Method DELETE -Route "releases/assets/$([long]$asset.id)" | Out-Null }
-        foreach ($assetName in $names.Files) { $file = Join-Path $AssetDirectory $assetName; $labelHash = if ($assetName.EndsWith('.sha256', [StringComparison]::Ordinal)) { $target = $assetName.Substring(0, $assetName.Length - '.sha256'.Length); (Get-FileHash -LiteralPath (Join-Path $AssetDirectory $target) -Algorithm SHA256).Hash.ToLowerInvariant() } else { (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() }; $name = [Uri]::EscapeDataString($assetName); $label = [Uri]::EscapeDataString("sha256:$labelHash"); Invoke-ReleaseApi -Method POST -Route "releases/$([long]$release.id)/assets?name=$name&label=$label" -UploadFile $file -ContentType (Get-AssetContentType $file) | Out-Null }
+        foreach ($assetName in $names.Files) { $file = Join-Path $AssetDirectory $assetName; $name = [Uri]::EscapeDataString($assetName); Invoke-ReleaseApi -Method POST -Route "releases/$([long]$release.id)/assets?name=$name" -UploadFile $file -ContentType (Get-AssetContentType $file) | Out-Null }
         $release = Get-OwnedRelease $Version $SourceCommit; if (-not (Test-CompleteReleaseAssets $release $names)) { throw 'GitHub did not confirm all uploaded asset digests. The draft is retained for a rerun.' }
     }
     Assert-RemoteReleaseTag $Version.Tag $SourceCommit ''
