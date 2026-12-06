@@ -672,6 +672,11 @@ public sealed class LibraryStore
         Read("SELECT id FROM segments WHERE track_id=$track AND speaker_id=$speaker AND manual_speaker=1 ORDER BY start_ticks",
             r => r.GetString(0), ("$track", trackId), ("$speaker", speakerId));
 
+    /// <summary>All manually labeled lines of a session for one speaker.</summary>
+    public IReadOnlyList<string> GetLabeledSegmentIdsForSession(Guid sessionId, string speakerId) =>
+        Read("SELECT id FROM segments WHERE session_id=$session AND speaker_id=$speaker AND manual_speaker=1 ORDER BY start_ticks",
+            r => r.GetString(0), ("$session", sessionId), ("$speaker", speakerId));
+
     public void AssignSpeaker(string id, string? speakerId) =>
         Write("UPDATE segments SET speaker_id=$speaker,uncertain=0,manual_speaker=1,voice_fill=0 WHERE id=$id", ("$speaker", speakerId), ("$id", id));
 

@@ -1,9 +1,9 @@
 # Local speaker diarization
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-06
 **Audience:** Contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-06 against e666fee
 **Code:** `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Worker`, `src/AudioTranscriber.Application`
 
 ## What runs locally
@@ -202,13 +202,17 @@ The app never infers identity from names, but user actions feed the registry:
 - **Labeling lines** (`AppController.AssignSpeaker`) marks them manual and, when the
   models are installed, runs the worker in enrollment mode (`--diarize` with
   `DiarizationWorkerRequest.Enrollment`, `ISpeakerEnrollmentService.EnrollAsync`).
-  Up to 60 seconds of the labeled lines' audio is segmented; the dominant local
-  speaker's clean evidence (same rules as above, >=2 seconds) becomes a
-  representative of that speaker's profile, or a new profile under the speaker's
-  GUID and name. Too little clean speech abstains. If the voice confidently matches
-  another profile (match threshold and runner-up margin), the result carries
-  `SimilarTo:<guid>:<score>`; an automatic "Speaker N" is then merged into the
-  labeled speaker, a user-named one is only reported.
+  Up to 60 seconds of all manually labeled lines for that speaker in the session
+  is segmented; the dominant local speaker's clean evidence (same rules as above,
+  >=2 seconds) becomes a representative of that speaker's profile, or a new
+  profile under the speaker's GUID and name. Too little clean speech abstains. If
+  the voice confidently matches another profile (match threshold and runner-up
+  margin, or `VoiceLibrary.BestMatch` against an automatic "Speaker N"), an
+  automatic "Speaker N" is merged into the labeled speaker, while a user-named
+  one is only reported.
+- **Fill speakers from my labels** (`FillSpeakersFromLabelsAsync`) also saves up
+  to three diverse embeddings per named speaker to the cross-session voice
+  library when `RememberVoices` is enabled, and runs `RecognizeVoicesLocked`.
 - **Renaming to an existing name** (`RenameSpeakerAsync`) merges: the dropped
   identity gets `MergedIntoId`, its rows and turns move to the kept ID, and its
   speaker row is removed. The ID with a voice profile is kept.
