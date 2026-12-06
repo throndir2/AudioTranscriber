@@ -12,17 +12,17 @@ public static class ParakeetModels
 {
     public const string ArchiveName = "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8";
     public const string ArchiveUrl = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/" + ArchiveName + ".tar.bz2";
-    public const long ArchiveBytes = 487_170_055;
-    public const string ArchiveSha256 = "5793d0fd397c5778d2cf2126994d58e9d56b1be7c04d13c7a15bb1b4eafb16bf";
-    public const long ExtractedBytes = 671_239_000;
+    public const long ArchiveBytes = 487_211_443;
+    public const string ArchiveSha256 = "1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9";
+    public const long ExtractedBytes = 671_342_000;
     public const string License = "CC BY 4.0 (NVIDIA parakeet-tdt-0.6b-v3); int8 ONNX export by the sherpa-onnx project (Apache-2.0).";
 
     // (file, bytes, sha256) of the files the recognizer loads.
     internal static readonly (string Name, long Bytes, string Sha256)[] Files =
     [
-        ("encoder.int8.onnx", 652_184_281, "acfc2b4456377e15d04f0243af540b7fe7c992f8d898d751cf134c3a55fd2247"),
-        ("decoder.int8.onnx", 11_845_275, "179e50c43d1a9de79c8a24149a2f9bac6eb5981823f2a2ed88d655b24248db4e"),
-        ("joiner.int8.onnx", 6_355_277, "3164c13fc2821009440d20fcb5fdc78bff28b4db2f8d0f0b329101719c0948b3"),
+        ("encoder.int8.onnx", 652_282_294, "1afbe69c1ffdabee94755f42e4daf1d93549131a3da11356bda84fcef0f2c479"),
+        ("decoder.int8.onnx", 11_845_274, "0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5"),
+        ("joiner.int8.onnx", 6_355_277, "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98"),
         ("tokens.txt", 93_939, "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d")
     ];
 

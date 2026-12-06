@@ -102,10 +102,10 @@ public static class AppDiagnostics
         text.AppendLine();
         text.AppendLine(Prerequisites.Check().Summary);
         text.AppendLine();
-        text.AppendLine($"Parakeet model installed: {controller.ParakeetModelReady}");
+        text.AppendLine($"Parakeet CPU model installed: {controller.ParakeetModelReady}");
         text.AppendLine($"Speaker models installed: {controller.DiarizationModelsReady}");
         text.AppendLine($"Whisper model: {(controller.WhisperModelPath is { } whisper ? Path.GetFileName(whisper) : "not installed")}");
-        text.AppendLine($"Parakeet on GPU: {controller.GpuParakeetEnabled?.ToString() ?? "not decided"}");
+        text.AppendLine($"Parakeet on GPU: {controller.GpuParakeetEnabled?.ToString() ?? "not decided"} (active: {controller.GpuParakeetActive})");
         text.AppendLine($"GPU status: {controller.LocalGpuStatus ?? "(none)"}");
         text.AppendLine($"Setup status: {controller.SetupStatus ?? "(idle)"}");
         text.AppendLine($"NVIDIA key set: {controller.HasNvidiaKey}");

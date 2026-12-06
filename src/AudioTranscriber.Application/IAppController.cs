@@ -41,6 +41,7 @@ public interface IAppController : IAsyncDisposable
     // Set when this PC's NVIDIA GPU can run Parakeet and the user hasn't decided yet (a one-time, large download).
     string? GpuOffer { get; }
     bool? GpuParakeetEnabled { get; }
+    bool GpuParakeetActive { get; }
     void SetGpuParakeet(bool enabled);
     // Hardware-aware defaults: what fits on this PC's GPU, CPU and RAM. Null until the startup check finishes.
     AudioTranscriber.Providers.HardwarePlan? HardwarePlan { get; }

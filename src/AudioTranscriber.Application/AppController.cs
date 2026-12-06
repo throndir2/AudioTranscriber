@@ -23,7 +23,7 @@ public sealed class AppController : IAppController
     private volatile string? fallbackSuspended;
     // Parakeet on this PC's NVIDIA GPU (CUDA build in a worker process), once the user accepts the one-time download.
     private ParakeetGpuWorker? parakeetGpu;
-    private Task? localGpuStart;
+    private Task? localGpuStart, cpuParakeetSetup;
     private volatile string? localGpuStatus, localGpuSetupStatus, gpuOffer;
     private Task? whisperSetup;
     private volatile string? whisperSetupStatus;
@@ -239,7 +239,9 @@ public sealed class AppController : IAppController
 
     public string? SetupStatus => setupStatus ?? whisperSetupStatus ?? localGpuSetupStatus;
     public string? LocalGpuStatus => localGpuStatus;
-    public bool ModelSetupRunning => modelSetup is { IsCompleted: false } || whisperSetup is { IsCompleted: false };
+    public bool GpuParakeetActive => parakeetGpu is not null;
+    public bool GpuParakeetInstalled => ParakeetGpuPackage.IsInstalled(Path.GetDirectoryName(modelDirectory)!);
+    public bool ModelSetupRunning => modelSetup is { IsCompleted: false } || whisperSetup is { IsCompleted: false } || cpuParakeetSetup is { IsCompleted: false };
     public bool ParakeetModelReady => ParakeetModels.IsInstalled(ParakeetModelDirectory);
     private string ParakeetModelDirectory => Path.Combine(Path.GetDirectoryName(modelDirectory)!, "parakeet");
 
@@ -256,7 +258,7 @@ public sealed class AppController : IAppController
     public void RetryBlockedLocalWork()
     {
         if (WhisperModelPath is not null) Store.ReleaseProviderJobs("local-whisper");
-        if (ParakeetModelReady) Store.ReleaseProviderJobs(SherpaParakeetProvider.ProviderId);
+        if (ParakeetModelReady || GpuParakeetActive) Store.ReleaseProviderJobs(SherpaParakeetProvider.ProviderId);
         if (DiarizationModelsReady) Store.ReleaseProviderJobs(DiarizationProvider);
         wake.Release();
     }
@@ -264,7 +266,7 @@ public sealed class AppController : IAppController
     public async Task InstallParakeetModelAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default)
     {
         await ParakeetModels.InstallAsync(ParakeetModelDirectory, progress, cancellationToken);
-        progress?.Report("Parakeet TDT v3 is installed and verified.");
+        progress?.Report("Parakeet TDT v3 (CPU) is installed and verified.");
         Store.ReleaseProviderJobs(SherpaParakeetProvider.ProviderId);
         wake.Release();
     }
@@ -289,14 +291,34 @@ public sealed class AppController : IAppController
             Notify("Speaker-labeling models could not be downloaded automatically (" + error.Message +
                 "). Transcription still works; retry from Privacy / models.", error);
         }
+        // When the user already chose GPU Parakeet and its package is installed, start it directly instead of
+        // downloading the 465 MiB CPU fallback model first. If GPU fails or the user switches back, CPU downloads on demand.
+        if (!(settings.UseGpuParakeet == true && GpuParakeetInstalled))
+            await EnsureCpuParakeetModelAsync(token);
+        if (WhisperModelPath is not null) Store.ReleaseProviderJobs("local-whisper");
+        StartLocalGpu();
+    }
+
+    private void StartCpuParakeetDownload()
+    {
+        if (providerOverride is not null || ParakeetModelReady) return;
+        lock (setupGate)
+        {
+            if (cpuParakeetSetup is { IsCompleted: false }) return;
+            cpuParakeetSetup = Task.Run(() => EnsureCpuParakeetModelAsync(shutdown.Token));
+        }
+    }
+
+    private async Task EnsureCpuParakeetModelAsync(CancellationToken token)
+    {
         try
         {
             if (!ParakeetModelReady)
             {
-                setupStatus = $"Downloading the Parakeet transcription model ({ParakeetModels.ArchiveBytes / 1_048_576:N0} MiB)…";
+                setupStatus = $"Downloading the Parakeet CPU transcription model ({ParakeetModels.ArchiveBytes / 1_048_576:N0} MiB)…";
                 await ParakeetModels.InstallAsync(ParakeetModelDirectory, new InlineProgress<string>(message => setupStatus =
                     message + " Recording works now; queued audio is transcribed as soon as it finishes."), token);
-                Notify("Parakeet TDT v3 downloaded and verified. Queued audio is being transcribed.");
+                Notify("Parakeet TDT v3 (CPU) downloaded and verified. Queued audio is being transcribed.");
             }
             Store.ReleaseProviderJobs(SherpaParakeetProvider.ProviderId);
             wake.Release();
@@ -304,12 +326,10 @@ public sealed class AppController : IAppController
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception error)
         {
-            Notify("The Parakeet model could not be downloaded automatically (" + error.Message +
+            Notify("The Parakeet CPU model could not be downloaded automatically (" + error.Message +
                 "). Recording still works; install it from Privacy / models, or choose Local Whisper.", error);
         }
         finally { setupStatus = null; }
-        if (WhisperModelPath is not null) Store.ReleaseProviderJobs("local-whisper");
-        StartLocalGpu();
     }
 
     /// <summary>Whisper is optional now: its model downloads the first time a Whisper session needs it.</summary>
@@ -376,6 +396,7 @@ public sealed class AppController : IAppController
             _ = running.DisposeAsync().AsTask();
         }
         localGpuStatus = "Parakeet uses the CPU (you chose not to use the GPU; change it here any time).";
+        StartCpuParakeetDownload();
     }
 
     /// <summary>
@@ -441,6 +462,7 @@ public sealed class AppController : IAppController
         {
             localGpuStatus = "Parakeet could not start on the GPU (" + error.Message + "). The CPU model is used instead.";
             Notify(localGpuStatus, error);
+            StartCpuParakeetDownload();
         }
         finally { localGpuSetupStatus = null; }
     }
@@ -451,6 +473,7 @@ public sealed class AppController : IAppController
         _ = failed.DisposeAsync().AsTask();
         localGpuStatus = "Parakeet stopped working on the GPU (" + reason + "). The CPU model is used until the app restarts.";
         Notify(localGpuStatus, true);
+        StartCpuParakeetDownload();
     }
 
     private sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
