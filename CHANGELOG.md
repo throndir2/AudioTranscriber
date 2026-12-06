@@ -8,6 +8,10 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+### Fixed
+
+- Live transcript files in the default folder now include the start date and time to the second (for example `Session 2026-10-09 14-05-30.txt`) and append a number if a file already exists, so starting a new session never overwrites an older transcript. (#86)
+
 ## v0.2.10 - 2026-10-11
 
 ### Fixed

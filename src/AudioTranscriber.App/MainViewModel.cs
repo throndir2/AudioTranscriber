@@ -649,15 +649,15 @@ public sealed class MainViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(LiveFilePath)) return "Live file is on, but no folder or file path is set.";
         var target = LiveTranscriptFile.IsFolder(LiveFilePath)
-            ? Path.Combine(LiveFilePath.Trim(), "<session name>.txt") : LiveFilePath.Trim();
+            ? Path.Combine(LiveFilePath.Trim(), "<session name> <yyyy-MM-dd HH-mm-ss>.txt") : LiveFilePath.Trim();
         return $"Live file is on: the next recording or import is written to {target}";
     }
 
-    private string? LiveTargetFor(Guid sessionId)
+    private string? LiveTargetFor(Guid sessionId, bool avoidOverwrite = false)
     {
         if (string.IsNullOrWhiteSpace(LiveFilePath)) return null;
         var session = Sessions.FirstOrDefault(x => x.Id == sessionId) ?? controller.Store.GetSession(sessionId);
-        return LiveTranscriptFile.TargetPath(LiveFilePath, session);
+        return LiveTranscriptFile.TargetPath(LiveFilePath, session, avoidOverwrite);
     }
 
     private string LiveSettingsPath => Path.Combine(controller.Store.RootDirectory, "live-transcript.json");
@@ -671,8 +671,17 @@ public sealed class MainViewModel : ObservableObject
             if (saved is null) return;
             // The old default was one shared file; move it to the per-session folder. A file the user picked stays fixed.
             if (!string.IsNullOrWhiteSpace(saved.Path))
-                liveFilePath = string.Equals(saved.Path, Path.Combine(LiveFolderRoot, "live-transcript.txt"), StringComparison.OrdinalIgnoreCase)
-                    ? DefaultLiveFolder : saved.Path;
+            {
+                var trimmed = saved.Path.Trim();
+                var legacyDefault = Path.GetFullPath(Path.Combine(LiveFolderRoot, "live-transcript.txt"));
+                var isLegacyDefault = string.Equals(trimmed, legacyDefault, StringComparison.OrdinalIgnoreCase);
+                if (!isLegacyDefault)
+                {
+                    try { isLegacyDefault = string.Equals(Path.GetFullPath(trimmed), legacyDefault, StringComparison.OrdinalIgnoreCase); }
+                    catch (Exception error) when (error is ArgumentException or NotSupportedException or PathTooLongException) { }
+                }
+                liveFilePath = isLegacyDefault ? DefaultLiveFolder : trimmed;
+            }
             liveFileEnabled = saved.Enabled;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
@@ -684,9 +693,9 @@ public sealed class MainViewModel : ObservableObject
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
     }
 
-    private void StartLiveFile(Guid sessionId)
+    private void StartLiveFile(Guid sessionId, bool avoidOverwrite = false)
     {
-        if (LiveTargetFor(sessionId) is not { } target)
+        if (LiveTargetFor(sessionId, avoidOverwrite) is not { } target)
         {
             SetStatus("Choose a live transcript folder or file path first.", true);
             return;
@@ -1219,7 +1228,7 @@ public sealed class MainViewModel : ObservableObject
             var session = await controller.StartRecordingAsync(name, output.Id, microphoneId, provider.Id, locale, consent, reduceEcho, token);
             ApplyMicrophoneName(session, microphoneId);
             if (sessionNameIsDefault) ResetSessionName();
-            if (LiveFileEnabled) StartLiveFile(session.Id);
+            if (LiveFileEnabled) StartLiveFile(session.Id, avoidOverwrite: true);
             RefreshLibrary();
             SelectedSession = Sessions.FirstOrDefault(x => x.Id == session.Id) ?? session;
         });
@@ -1337,7 +1346,7 @@ public sealed class MainViewModel : ObservableObject
             try { merged = await controller.MergeSessionsAsync(ids, token); }
             catch (InvalidOperationException error) { SetStatus(error.Message, true); return; }
             // Rewrite the live file with the stitched transcript if it mirrored one of the parts (or is armed and idle).
-            if (liveSessionId is { } live ? ids.Contains(live) : LiveFileEnabled) StartLiveFile(merged.Id);
+            if (liveSessionId is { } live ? ids.Contains(live) : LiveFileEnabled) StartLiveFile(merged.Id, avoidOverwrite: true);
             RefreshLibrary();
             SelectedSession = Sessions.FirstOrDefault(x => x.Id == merged.Id) ?? merged;
             LoadTranscript();
@@ -1387,7 +1396,7 @@ public sealed class MainViewModel : ObservableObject
             NewCloudConsent = false;
             var session = await controller.ImportAudioAsync(name, path, stream.Index, provider.Id, locale, consent, token);
             if (sessionNameIsDefault) ResetSessionName();
-            if (LiveFileEnabled) StartLiveFile(session.Id);
+            if (LiveFileEnabled) StartLiveFile(session.Id, avoidOverwrite: true);
             RefreshLibrary();
             SelectedSession = Sessions.FirstOrDefault(x => x.Id == session.Id) ?? session;
             SetStatus("Audio imported. Jobs and originals are available in the selected session.");
