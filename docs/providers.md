@@ -1,9 +1,9 @@
 # ASR providers
 
 **Status:** Partial
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-06
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-06 against 69a5280
 **Code:** `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Diarization`, `tools/AudioTranscriber.Benchmarks`
 
 Metadata checked **2026-09-11 UTC**. Catalog identity is not a guarantee of
@@ -260,14 +260,16 @@ downloaded merely to validate the build.
 the default for new sessions. It runs NVIDIA **Parakeet TDT 0.6B v3** on the CPU
 through the sherpa-onnx 1.13.8 runtime the app already ships for speaker analysis.
 It needs no key and uploads nothing. The model is sherpa-onnx's int8 ONNX export:
-`sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2`, **487,170,055 bytes**, SHA256
-`5793d0fd397c5778d2cf2126994d58e9d56b1be7c04d13c7a15bb1b4eafb16bf`. The weights
+`sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2`, **487,211,443 bytes**, SHA256
+`1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9`. The weights
 are CC BY 4.0 (NVIDIA); sherpa-onnx is Apache-2.0.
 
-At startup the app downloads the archive into the sibling `parakeet` directory of
-the diarization models and checks the archive hash. It then unpacks it through the
-same bounded tar reader, checks the size and SHA256 of each loaded file, and writes
-a `NOTICE.txt` next to the model. The files take about 640 MB on disk.
+At startup, unless NVIDIA GPU Parakeet is already enabled and installed, the app
+downloads the archive into the sibling `parakeet` directory of the diarization
+models and checks the archive hash. It then unpacks it through the same bounded
+tar reader, checks the size and SHA256 of each loaded file, and writes a
+`NOTICE.txt` next to the model. If GPU Parakeet fails or the user switches back
+to CPU, the CPU model downloads on demand. The files take about 640 MB on disk.
 
 It covers 25 European languages (bg, cs, da, de, el, en, es, et, fi, fr, hr, hu, it,
 lt, lv, mt, nl, pl, pt, ro, ru, sk, sl, sv, uk) and detects which one is spoken.

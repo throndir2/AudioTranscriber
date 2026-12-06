@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-06
 **Audience:** Users
-**Last verified:** 2026-12-06 against e666fee
+**Last verified:** 2026-12-06 against 69a5280
 **Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Discord`, `src/AudioTranscriber.Integrations`
 
 AudioTranscriber is a native .NET 10 x64 Avalonia application for Windows and
@@ -544,22 +544,24 @@ Short turns, overlap, crowded windows, and character voices can remain uncertain
 The model's local-window limits do not impose a three-person maximum on an entire
 session, and labels are not verified identities.
 
-Local Parakeet's model is NVIDIA **Parakeet TDT 0.6B v3** (CC BY 4.0), as
-sherpa-onnx's int8 ONNX export: a 487,170,055-byte archive that unpacks to about
-640 MB. The app downloads it on first start, verifies the archive and each file's
-SHA256, and uses it for every Parakeet session. It runs on the CPU with 2–4 threads,
-about 14–20× real time on a desktop CPU, using ~1 GB of RAM. If the download fails,
-**Install / repair Parakeet model…** on **Privacy & models** retries it, and blocked
-audio is transcribed afterward.
+Local Parakeet's CPU model is NVIDIA **Parakeet TDT 0.6B v3** (CC BY 4.0), as
+sherpa-onnx's int8 ONNX export: a 487,211,443-byte archive that unpacks to about
+640 MB. The app downloads it on first start (unless NVIDIA GPU Parakeet is already
+enabled and installed), verifies the archive and each file's SHA256, and uses it
+for Parakeet sessions on the CPU (2–4 threads, about 14–20× real time on a desktop
+CPU, using ~1 GB of RAM).
 
-**Parakeet on the NVIDIA GPU:** when the app finds an NVIDIA GPU that can run CUDA
-12 (GTX 10-series or newer, 4 GB+, driver 527.41+), it asks once whether to download
-the GPU runtime. That is about 4.4 GB: NVIDIA's CUDA runtime, cuBLAS and cuDNN, ONNX
-Runtime's CUDA build, and the full-precision model, and it requires accepting
-NVIDIA's licence terms. If you say yes, Parakeet runs on the GPU in a separate worker
-process, several times faster on long imports and with almost no CPU load. If you
-say no, or anything fails, it stays on the CPU. **Use the GPU for Parakeet…** and
-**Use the CPU only** on the same page change the choice later (see
+On Windows, when the app finds an NVIDIA GPU that can run CUDA 12 (GTX 10-series
+or newer, 4 GB+, driver 527.41+), it asks once whether to download the GPU runtime
+(about 4.4 GB: NVIDIA's CUDA runtime, cuBLAS and cuDNN, ONNX Runtime's CUDA build,
+and the full-precision model, requiring NVIDIA's licence terms). If you say yes,
+Parakeet runs on the GPU in a separate worker process, several times faster on
+long imports and with almost no CPU load. If you say no, or anything fails, it
+uses the CPU model (downloading it automatically if needed).
+
+A single **Local Parakeet** card on **Privacy / models** shows whether Parakeet is
+currently active on your GPU or CPU, with **Use NVIDIA GPU…**, **Use CPU only**,
+and **Install / repair CPU model…** buttons in one place (see
 [provider setup](providers.md)).
 
 Local Whisper's default model is **large-v3-turbo** (1,624,555,275 bytes,

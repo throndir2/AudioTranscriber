@@ -105,7 +105,10 @@ public sealed class MainViewModel : ObservableObject
         UseCpuCommand = new RelayCommand(() => Guard(() =>
         {
             controller.SetGpuParakeet(false);
+            LocalGpuStatus = controller.LocalGpuStatus ?? LocalGpuStatus;
+            RefreshParakeetStatus();
             SetStatus("Parakeet uses the CPU. You can switch back to the GPU in Privacy / models.");
+            CommandManager.InvalidateRequerySuggested();
         }), () => !closing && controller.GpuParakeetEnabled == true);
         InstallVcRuntimeCommand = new AsyncCommand(InstallVcRuntimeAsync, () => !Busy && !closing && !vcInstalling && !prerequisites.VcRuntimeReady);
         RecheckPrerequisitesCommand = new RelayCommand(() => RefreshPrerequisites(announce: true), () => !closing);
@@ -376,10 +379,22 @@ public sealed class MainViewModel : ObservableObject
         get => localGpuStatus;
         private set { if (Set(ref localGpuStatus, value)) Changed(nameof(ProviderHelp)); }
     }
-    private string localGpuStatus = OperatingSystem.IsWindows() ? "Checking for a usable NVIDIA GPU after the default models are ready…" : "";
-    public string ParakeetStatus { get => parakeetStatus; private set => Set(ref parakeetStatus, value); }
+    private string localGpuStatus = OperatingSystem.IsWindows() ? "Checking for a usable NVIDIA GPU…" : "";
+    public string ParakeetStatus
+    {
+        get => parakeetStatus;
+        private set { if (Set(ref parakeetStatus, value)) Changed(nameof(ProviderHelp)); }
+    }
     private string parakeetStatus = "";
-    private bool shownParakeetReady, gpuOfferAsked;
+    public string ParakeetDetail
+    {
+        get => parakeetDetail;
+        private set { if (Set(ref parakeetDetail, value)) Changed(nameof(HasParakeetDetail)); }
+    }
+    private string parakeetDetail = "";
+    public bool HasParakeetDetail => ParakeetDetail.Length > 0;
+    private bool shownParakeetReady, shownGpuActive, parakeetInstalling, gpuOfferAsked;
+    private bool? shownGpuEnabled;
     public string HardwareText { get => hardwareText; private set => Set(ref hardwareText, value); }
     private string hardwareText = "Checking this PC's CPU, memory and graphics cards…";
     public string RecommendationText { get => recommendationText; private set => Set(ref recommendationText, value); }
@@ -452,7 +467,7 @@ public sealed class MainViewModel : ObservableObject
         ? $"{(p.IsCloud
             ? "Hosted on the internet: audio chunks are uploaded to NVIDIA's cloud. Requires this session's upload consent AND an NVIDIA API key. English only."
             : p.Id == "local-parakeet"
-                ? (OperatingSystem.IsWindows() ? "Runs locally on this PC (no upload, no key). Uses the CPU by default, or your NVIDIA GPU if enabled in Privacy / models. Now: " : "Runs locally on this PC (no upload, no key) on the CPU. ") + $"{LocalGpuStatus} Most accurate local option; 25 European languages, detected automatically."
+                ? $"Runs locally on this PC (no upload, no key). {ParakeetStatus} Most accurate local option; 25 European languages, detected automatically."
                 : "Runs locally on this PC (no upload, no key). Uses your GPU through Vulkan (NVIDIA, AMD, or Intel) when a driver is present, otherwise the CPU (much slower). Any language. English chunks Whisper is unsure about are re-checked by local Parakeet when it's installed, otherwise by hosted Parakeet only if you allow NVIDIA uploads below.")} {p.TimingDescription}."
         : "Choose a transcription provider: Local runs on this PC (CPU or GPU); Internet uploads audio to NVIDIA's cloud.";
     private bool HasNewSessionDetails => !string.IsNullOrWhiteSpace(SessionName) && !string.IsNullOrWhiteSpace(Language) && SelectedProvider is not null;
@@ -951,17 +966,28 @@ public sealed class MainViewModel : ObservableObject
     private void RefreshSetup()
     {
         SetupStatus = controller.SetupStatus ?? "";
-        if (controller.LocalGpuStatus is { } gpu) LocalGpuStatus = gpu;
+        var gpuChanged = false;
+        if (controller.LocalGpuStatus is { } gpu && gpu != LocalGpuStatus)
+        {
+            LocalGpuStatus = gpu;
+            gpuChanged = true;
+        }
         if (controller.GpuOffer is { } offer && !gpuOfferAsked && !closing)
         {
             // Asked once; the answer is saved, and Privacy / models can change it later.
             gpuOfferAsked = true;
             dispatcher.Post(() => _ = AskGpuAsync(offer));
         }
-        if (controller.ParakeetModelReady != shownParakeetReady || ParakeetStatus.Length == 0)
+        if (!parakeetInstalling && (gpuChanged ||
+            controller.ParakeetModelReady != shownParakeetReady ||
+            controller.GpuParakeetActive != shownGpuActive ||
+            controller.GpuParakeetEnabled != shownGpuEnabled ||
+            ParakeetStatus.Length == 0))
         {
             shownParakeetReady = controller.ParakeetModelReady;
-            ParakeetStatus = ParakeetReadyText;
+            shownGpuActive = controller.GpuParakeetActive;
+            shownGpuEnabled = controller.GpuParakeetEnabled;
+            RefreshParakeetStatus();
         }
         if (controller.WhisperModelPath is { } path && path != shownWhisperPath)
         {
@@ -1015,6 +1041,7 @@ public sealed class MainViewModel : ObservableObject
             {
                 controller.SetGpuParakeet(false);
                 LocalGpuStatus = controller.LocalGpuStatus ?? LocalGpuStatus;
+                RefreshParakeetStatus();
                 done.Add("Parakeet on the CPU");
             }
         });
@@ -1445,16 +1472,48 @@ public sealed class MainViewModel : ObservableObject
         });
     }
 
-    private Task InstallParakeetModelAsync() => RunAsync("Downloading the Parakeet transcription model…", async token =>
+    private Task InstallParakeetModelAsync() => RunAsync("Downloading the Parakeet CPU transcription model…", async token =>
     {
-        await controller.InstallParakeetModelAsync(new Progress<string>(message => ParakeetStatus = message), token);
-        ParakeetStatus = ParakeetReadyText;
-        SetStatus("Parakeet TDT v3 is installed. Parakeet sessions transcribe on this PC.");
+        parakeetInstalling = true;
+        try
+        {
+            await controller.InstallParakeetModelAsync(new Progress<string>(message => ParakeetStatus = message), token);
+            SetStatus("Parakeet TDT v3 (CPU) is installed. Parakeet sessions transcribe on this PC.");
+        }
+        finally
+        {
+            parakeetInstalling = false;
+            RefreshParakeetStatus();
+        }
     });
 
-    private string ParakeetReadyText => controller.ParakeetModelReady
-        ? "Parakeet TDT v3 is installed (about 640 MB on disk, ~1 GB RAM while running)."
-        : "The Parakeet model is not installed yet. It downloads automatically at startup (465 MiB); use the button to retry.";
+    private void RefreshParakeetStatus()
+    {
+        var gpuStatus = controller.LocalGpuStatus ?? LocalGpuStatus;
+        if (controller.GpuParakeetActive)
+        {
+            const string prefix = "Parakeet is running on ";
+            ParakeetStatus = gpuStatus.StartsWith(prefix, StringComparison.Ordinal)
+                ? "Active on GPU: " + gpuStatus[prefix.Length..]
+                : "Active on GPU: " + gpuStatus;
+            ParakeetDetail = controller.ParakeetModelReady
+                ? "Using the full-precision NVIDIA GPU model. CPU fallback model is also installed."
+                : "Using the full-precision NVIDIA GPU model. CPU fallback model is not installed (only needed if you switch to CPU).";
+            return;
+        }
+        if (controller.GpuParakeetEnabled == true)
+        {
+            ParakeetStatus = string.IsNullOrWhiteSpace(gpuStatus) ? "Starting Parakeet on your NVIDIA GPU…" : gpuStatus;
+            ParakeetDetail = controller.ParakeetModelReady
+                ? "CPU model is installed and handles transcription until the GPU is ready."
+                : "Waiting for GPU Parakeet to start. CPU fallback model is not installed.";
+            return;
+        }
+        ParakeetStatus = controller.ParakeetModelReady
+            ? "Active on CPU: Parakeet TDT v3 (int8) is installed (about 640 MB on disk, ~1 GB RAM while running)."
+            : "CPU model is not installed yet (465 MiB). It downloads automatically at startup; use Install / repair CPU model… to retry.";
+        ParakeetDetail = gpuStatus;
+    }
 
     /// <summary>The one-time GPU question: large NVIDIA download plus license terms. "No" keeps Parakeet on the CPU.</summary>
     private async Task AskGpuAsync(string? gpu)
@@ -1473,6 +1532,7 @@ public sealed class MainViewModel : ObservableObject
             "Choose No to keep using the CPU (fast already). You can change this later in Privacy / models.");
         controller.SetGpuParakeet(yes);
         LocalGpuStatus = controller.LocalGpuStatus ?? LocalGpuStatus;
+        RefreshParakeetStatus();
         SetStatus(yes ? "Downloading the GPU runtime for Parakeet in the background; transcription keeps using the CPU until it's ready."
             : "Parakeet keeps using the CPU. You can switch to the GPU later in Privacy / models.");
         CommandManager.InvalidateRequerySuggested();

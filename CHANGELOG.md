@@ -8,6 +8,14 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+### Changed
+
+- Combined **Local Parakeet** and **Parakeet on the NVIDIA GPU** into a single **Local Parakeet** card on **Privacy / models** that clearly shows whether Parakeet is active on your NVIDIA GPU or CPU, and skips downloading the 465 MiB CPU model at startup when GPU Parakeet is already installed. (#91)
+
+### Fixed
+
+- Updated the pinned Local Parakeet CPU model manifest (`sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2`) to match the current upstream release so automatic and manual CPU model downloads succeed again. (#91)
+
 ## v0.2.11 - 2026-12-06
 
 ### Fixed
