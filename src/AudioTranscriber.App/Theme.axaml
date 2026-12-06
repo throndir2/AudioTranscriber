@@ -112,6 +112,8 @@
     <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#0E0B09" />
     <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="#100C0A" />
     <SolidColorBrush x:Key="ComboBoxBackgroundUnfocused" Color="#2A221B" />
+    <SolidColorBrush x:Key="ComboBoxBackgroundBorderBrushFocused" Color="#C9A24A" />
+    <SolidColorBrush x:Key="ComboBoxBackgroundBorderBrushUnfocused" Color="#5A4834" />
     <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#5A4834" />
     <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#7A5E2A" />
     <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#C9A24A" />
@@ -121,6 +123,7 @@
     <SolidColorBrush x:Key="ComboBoxForegroundFocusedPressed" Color="#EADFC8" />
     <SolidColorBrush x:Key="ComboBoxForegroundDisabled" Color="#AB9C82" />
     <SolidColorBrush x:Key="ComboBoxPlaceHolderForeground" Color="#8E806A" />
+    <SolidColorBrush x:Key="ComboBoxPlaceHolderForegroundFocusedPressed" Color="#8E806A" />
     <SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="#AB9C82" />
     <SolidColorBrush x:Key="ComboBoxDropDownGlyphForegroundFocused" Color="#E8C872" />
     <SolidColorBrush x:Key="ComboBoxDropDownGlyphForegroundFocusedPressed" Color="#E8C872" />
@@ -130,6 +133,7 @@
     <SolidColorBrush x:Key="ComboBoxItemForeground" Color="#EADFC8" />
     <SolidColorBrush x:Key="ComboBoxItemForegroundPointerOver" Color="#EADFC8" />
     <SolidColorBrush x:Key="ComboBoxItemForegroundPressed" Color="#EADFC8" />
+    <SolidColorBrush x:Key="ComboBoxItemForegroundDisabled" Color="#6E6352" />
     <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="#E8C872" />
     <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPointerOver" Color="#E8C872" />
     <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPressed" Color="#E8C872" />
@@ -138,6 +142,9 @@
     <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#44331A" />
     <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#523E20" />
     <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPressed" Color="#523E20" />
+
+    <SolidColorBrush x:Key="AutoCompleteBoxSuggestionsListBackground" Color="#1C1713" />
+    <SolidColorBrush x:Key="AutoCompleteBoxSuggestionsListBorderBrush" Color="#7A5E2A" />
 
     <SolidColorBrush x:Key="CheckBoxForegroundUnchecked" Color="#EADFC8" />
     <SolidColorBrush x:Key="CheckBoxForegroundUncheckedPointerOver" Color="#EADFC8" />
@@ -201,12 +208,21 @@
     <SolidColorBrush x:Key="ToolTipForeground" Color="#EADFC8" />
     <x:Double x:Key="ToolTipContentThemeFontSize">12.5</x:Double>
 
+    <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="#1C1713" />
+    <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="#7A5E2A" />
+    <SolidColorBrush x:Key="SystemControlTransientBackgroundBrush" Color="#1C1713" />
+    <SolidColorBrush x:Key="SystemControlTransientBorderBrush" Color="#7A5E2A" />
+
     <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#1C1713" />
     <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#7A5E2A" />
     <SolidColorBrush x:Key="MenuFlyoutItemForeground" Color="#EADFC8" />
     <SolidColorBrush x:Key="MenuFlyoutItemForegroundPointerOver" Color="#E8C872" />
     <SolidColorBrush x:Key="MenuFlyoutItemForegroundPressed" Color="#E8C872" />
     <SolidColorBrush x:Key="MenuFlyoutItemForegroundDisabled" Color="#6E6352" />
+    <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForeground" Color="#8E806A" />
+    <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver" Color="#AB9C82" />
+    <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed" Color="#AB9C82" />
+    <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled" Color="#6E6352" />
     <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver" Color="#3A2E22" />
     <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed" Color="#44331A" />
     <SolidColorBrush x:Key="MenuFlyoutSubItemChevron" Color="#AB9C82" />
@@ -533,6 +549,18 @@
     <Setter Property="Padding" Value="9,6" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
   </Style>
+  <Style Selector="ComboBox /template/ TextBox#PART_EditableTextBox">
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="ComboBox /template/ TextBox#PART_EditableTextBox /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
   <Style Selector="ComboBox:disabled">
     <Setter Property="Opacity" Value="0.5" />
   </Style>
@@ -544,9 +572,10 @@
     <Setter Property="CornerRadius" Value="4" />
     <Setter Property="MaxWidth" Value="440" />
   </Style>
-  <Style Selector="ContextMenu">
+  <Style Selector="ContextMenu, MenuFlyoutPresenter, FlyoutPresenter">
     <Setter Property="Background" Value="{StaticResource Surface}" />
     <Setter Property="BorderBrush" Value="{StaticResource GoldDeep}" />
+    <Setter Property="Foreground" Value="{StaticResource Ink}" />
   </Style>
 
   <Style Selector="ListBox">
