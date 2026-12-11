@@ -168,7 +168,7 @@ public sealed class AppController : IAppController
     }
 
     /// <summary>Whether templates use an LLM on this PC (Ollama, LM Studio), so the plan keeps GPU memory for it.</summary>
-    public bool LocalLlmExpected { get; set; } = true;
+    public bool LocalLlmExpected { get; set; } = false;
 
     /// <summary>What fits on this PC (null until the hardware check finishes).</summary>
     public HardwarePlan? HardwarePlan => hardware is { } profile ? HardwareAdvisor.Plan(profile, LocalLlmExpected, parakeetGpuSupported: OperatingSystem.IsWindows()) : null;

@@ -300,6 +300,7 @@
                       </WrapPanel>
                       <WrapPanel><Button Content="{Binding InstallWhisperLabel}" Command="{Binding InstallWhisperModelCommand}" /><Button Content="Choose existing Whisper model…" Command="{Binding ChooseWhisperModelCommand}" /></WrapPanel>
                     </StackPanel></Border>
+                    <CheckBox Content="Reserve GPU memory for local AI (Ollama / LM Studio)" IsChecked="{Binding ReserveGpuForLocalLlm}" ToolTip.Tip="Turn off if you use external AI APIs (OpenRouter, NVIDIA, OpenAI) so local transcription can use your full GPU." />
                   </StackPanel>
                   <StackPanel IsVisible="{Binding IsCloudMode}" Spacing="8">
                     <StackPanel Spacing="4">

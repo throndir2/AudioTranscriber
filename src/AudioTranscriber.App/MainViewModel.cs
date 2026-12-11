@@ -74,8 +74,9 @@ public sealed class MainViewModel : ObservableObject
     private string? lastLogText;
     private const int MaxActivityEntries = 1000;
     private const string DiarizationProviderId = "local-diarization";
-    private const int CurrentSetupWizardVersion = 1;
+    private const int CurrentSetupWizardVersion = 2;
     private int? setupWizardVersion;
+    private bool reserveGpuForLocalLlm;
     private bool setupWizardOpen;
     private string lastCloudProviderId = "";
 
@@ -191,7 +192,7 @@ public sealed class MainViewModel : ObservableObject
         LoadLiveSettings();
         Templates = new TemplatesViewModel(controller, dialogs, dispatcher, () => controller.RecordingSessionId ?? SelectedSession?.Id,
             (text, error) => Log(text, error ? ActivityKind.Error : ActivityKind.Info));
-        controller.LocalLlmExpected = Templates.UsesLocalLlm;
+        controller.LocalLlmExpected = reserveGpuForLocalLlm;
         ApplyRecommendedCommand = new AsyncCommand(ApplyRecommendedAsync, () => !Busy && !closing && Plan is not null);
         RecheckHardwareCommand = new AsyncCommand(async () =>
         {
@@ -1101,7 +1102,8 @@ public sealed class MainViewModel : ObservableObject
     private sealed record LiveFileSettings(string Path, bool Enabled);
 
     private sealed record RecordingPreferences(bool? MicrophoneEnabled, string? ProviderId, string? Language, bool? ReduceEcho = null,
-        int? Version = null, string? MicrophoneName = null, int? PhrasePauseMilliseconds = null, int? SetupWizardVersion = null);
+        int? Version = null, string? MicrophoneName = null, int? PhrasePauseMilliseconds = null, int? SetupWizardVersion = null,
+        bool? ReserveGpuForLocalLlm = null);
 
     private string RecordingPreferencesPath => Path.Combine(controller.Store.RootDirectory, "recording-defaults.json");
 
@@ -1121,6 +1123,8 @@ public sealed class MainViewModel : ObservableObject
             reduceEcho = saved.ReduceEcho ?? true;
             microphoneName = saved.MicrophoneName?.Trim() ?? "";
             setupWizardVersion = saved.SetupWizardVersion;
+            reserveGpuForLocalLlm = saved.ReserveGpuForLocalLlm ?? false;
+            controller.LocalLlmExpected = reserveGpuForLocalLlm;
             if (saved.PhrasePauseMilliseconds is { } pause) controller.PhrasePauseMilliseconds = pause;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
@@ -1133,9 +1137,22 @@ public sealed class MainViewModel : ObservableObject
             File.WriteAllText(RecordingPreferencesPath, System.Text.Json.JsonSerializer.Serialize(
                 new RecordingPreferences(MicrophoneEnabled, SelectedProvider?.Id, Language.Trim(), ReduceEcho, Version: 2,
                     MicrophoneName: MicrophoneName.Trim(), PhrasePauseMilliseconds: PhrasePauseMilliseconds,
-                    SetupWizardVersion: setupWizardVersion)));
+                    SetupWizardVersion: setupWizardVersion, ReserveGpuForLocalLlm: reserveGpuForLocalLlm)));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+    }
+
+    public bool ReserveGpuForLocalLlm
+    {
+        get => reserveGpuForLocalLlm;
+        set
+        {
+            if (!Set(ref reserveGpuForLocalLlm, value)) return;
+            controller.LocalLlmExpected = value;
+            SaveRecordingPreferences();
+            RefreshHardwarePlan();
+            RefreshProviderDisplayNames();
+        }
     }
 
     private static string DefaultSessionName() => $"Session {DateTime.Now:yyyy-MM-dd HH:mm}";
@@ -1200,7 +1217,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void RefreshHardwarePlan()
     {
-        controller.LocalLlmExpected = Templates.UsesLocalLlm;
+        controller.LocalLlmExpected = reserveGpuForLocalLlm;
         if (controller.WhisperOnGpu != shownWhisperGpu)
         {
             shownWhisperGpu = controller.WhisperOnGpu;
@@ -1364,6 +1381,12 @@ public sealed class MainViewModel : ObservableObject
             if (result.Completed || result.Dismissed)
             {
                 setupWizardVersion = CurrentSetupWizardVersion;
+                if (reserveGpuForLocalLlm != result.ReserveGpuForLocalLlm)
+                {
+                    reserveGpuForLocalLlm = result.ReserveGpuForLocalLlm;
+                    controller.LocalLlmExpected = reserveGpuForLocalLlm;
+                    Changed(nameof(ReserveGpuForLocalLlm));
+                }
                 if (result.Completed && result.RecommendedProviderId is { } recId &&
                     Providers.FirstOrDefault(p => p.Id == recId) is { } recProvider)
                 {

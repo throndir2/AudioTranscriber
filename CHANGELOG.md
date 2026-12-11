@@ -8,6 +8,16 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+## v0.2.13 - 2026-12-10
+
+### Added
+
+- Added an explicit **External API vs Local AI (Ollama / LM Studio)** choice to the **Setup Wizard** (live-updating GPU vs CPU recommendations) and a **Reserve GPU memory for local AI (Ollama / LM Studio)** toggle in **Privacy / models → Transcription**. (#94)
+
+### Changed
+
+- Defaulted fresh installs to **External API** for AI summaries/templates so 8 GB NVIDIA GPUs recommend GPU Parakeet and GPU Whisper by default instead of reserving GPU memory for a local LLM first, and kept the NVIDIA GPU option visible in the Setup Wizard even when Local AI is selected. (#94)
+
 ## v0.2.12 - 2026-12-10
 
 ### Added

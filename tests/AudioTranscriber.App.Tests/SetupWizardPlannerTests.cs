@@ -33,6 +33,32 @@ public sealed class SetupWizardPlannerTests
         Assert.True(diarizationStep.RecommendedByDefault);
         var whisperStep = Assert.Single(steps, s => s.Id == SetupWizardPlanner.WhisperId);
         Assert.False(whisperStep.RecommendedByDefault);
+        Assert.Contains("GPU via Vulkan", whisperStep.Description);
+    }
+
+    [Fact]
+    public void NvidiaGpuWithLocalLlmKeepsGpuOptionVisibleAndRecommendsCpu()
+    {
+        var profile = new HardwareProfile(
+            "Test CPU",
+            LogicalCores: 24,
+            RamGb: 31,
+            Gpus: [new GpuInfo("NVIDIA GeForce RTX 5060 Laptop GPU", 8, IsNvidia: true, CanRunParakeet: true, NvidiaIndex: 0)]);
+        var plan = HardwareAdvisor.Plan(profile, localLlm: true);
+
+        var steps = SetupWizardPlanner.BuildSteps(
+            plan,
+            vcRuntimeReady: true,
+            gpuParakeetInstalled: false,
+            cpuParakeetInstalled: false,
+            diarizationInstalled: false,
+            whisperInstalled: false,
+            isWindows: true);
+
+        var gpuStep = Assert.Single(steps, s => s.Id == SetupWizardPlanner.ParakeetGpuId);
+        Assert.False(gpuStep.RecommendedByDefault);
+        var cpuStep = Assert.Single(steps, s => s.Id == SetupWizardPlanner.ParakeetCpuId);
+        Assert.True(cpuStep.RecommendedByDefault);
     }
 
     [Fact]
