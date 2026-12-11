@@ -36,11 +36,13 @@ public interface IAppController : IAsyncDisposable
     // True when the default local Parakeet model is installed.
     bool ParakeetModelReady { get; }
     Task InstallParakeetModelAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default);
+    Task InstallGpuParakeetAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default);
     // What the local NVIDIA GPU check found, and whether Parakeet is running on it.
     string? LocalGpuStatus { get; }
     // Set when this PC's NVIDIA GPU can run Parakeet and the user hasn't decided yet (a one-time, large download).
     string? GpuOffer { get; }
     bool? GpuParakeetEnabled { get; }
+    bool GpuParakeetInstalled { get; }
     bool GpuParakeetActive { get; }
     void SetGpuParakeet(bool enabled);
     // Hardware-aware defaults: what fits on this PC's GPU, CPU and RAM. Null until the startup check finishes.
@@ -75,7 +77,7 @@ public interface IAppController : IAsyncDisposable
         CancellationToken cancellationToken = default);
     Task DiarizeSessionAsync(Guid sessionId, CancellationToken cancellationToken = default);
     // Re-cuts the session's audio into phrases with PhrasePauseMilliseconds and transcribes it again; hand-set speakers carry over.
-    Task ResplitSessionAsync(Guid sessionId, IProgress<string>? progress = null, CancellationToken cancellationToken = default);
+    Task ResplitSessionAsync(Guid sessionId, IProgress<string>? progress = null, CancellationToken cancellationToken = default, string? providerId = null);
     // Gives every line you didn't label the labeled speaker it sounds closest to; your own labels are never changed.
     Task<SpeakerFillSummary> FillSpeakersFromLabelsAsync(Guid sessionId, IProgress<string>? progress = null,
         CancellationToken cancellationToken = default);

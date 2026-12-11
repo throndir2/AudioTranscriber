@@ -1,9 +1,9 @@
 # Desktop usage
 
 **Status:** Implemented
-**Last Updated:** 2026-12-06
+**Last Updated:** 2026-12-10
 **Audience:** Users
-**Last verified:** 2026-12-06 against 69a5280
+**Last verified:** 2026-12-10 against b1174a7
 **Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Discord`, `src/AudioTranscriber.Integrations`
 
 AudioTranscriber is a native .NET 10 x64 Avalonia application for Windows and
@@ -11,13 +11,18 @@ Linux. It works out of the
 box: open it and click **Start recording**. Defaults are the default system
 output device, your default microphone as a separate track (when one exists),
 local Parakeet, and English. It never starts audio capture or requests cloud
-consent when its window opens. On first start it downloads and verifies the
-default local models (Parakeet TDT v3 and the small speaker models) in the
-background; you can record meanwhile and queued audio is transcribed once they
-are ready. Local Whisper's model downloads the first time a Whisper session needs
-it. Recording and audio import do not require a NVIDIA key. Existing
-consented jobs may be resumed by the application controller; revoke consent or
-pause jobs when you do not want further processing.
+consent when its window opens. On first start (or when required local components
+are missing), a hardware-aware **Setup Wizard** detects your CPU, RAM, and GPU,
+pre-selects the smartest local setup for this PC (Visual C++ runtime on Windows,
+Parakeet TDT v3 on NVIDIA GPU or CPU, speaker diarization models, and optional
+Whisper), and installs them with live progress. You can re-run the wizard any
+time from **Privacy / models → Transcription → Run setup wizard…**, where a
+single **Transcription** card also lets you choose **Local vs Cloud**, **Parakeet
+vs Whisper**, and **GPU vs CPU** and clearly displays your active configuration.
+Recording and audio import do not require an NVIDIA key. Existing consented jobs
+may be resumed by the application controller; active recording sessions are
+always prioritized ahead of older queued backlogs. Revoke consent or pause jobs
+when you do not want further processing.
 
 ## Layout
 

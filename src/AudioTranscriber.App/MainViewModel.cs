@@ -74,6 +74,10 @@ public sealed class MainViewModel : ObservableObject
     private string? lastLogText;
     private const int MaxActivityEntries = 1000;
     private const string DiarizationProviderId = "local-diarization";
+    private const int CurrentSetupWizardVersion = 1;
+    private int? setupWizardVersion;
+    private bool setupWizardOpen;
+    private string lastCloudProviderId = "";
 
     public MainViewModel(IAppController controller, DesktopDialogs dialogs, Dispatcher dispatcher)
     {
@@ -85,6 +89,10 @@ public sealed class MainViewModel : ObservableObject
         if (selectedProvider is null)
             selectedProvider = Providers.FirstOrDefault();
         LoadRecordingPreferences();
+        ProviderChoices = Providers.Select(p => new ProviderChoice(p, FormatProviderName(p))).ToArray();
+        CloudProviderChoices = ProviderChoices.Where(p => p.Option.IsCloud).ToArray();
+        lastCloudProviderId = CloudProviderChoices.FirstOrDefault()?.Option.Id ?? "";
+        RunSetupWizardCommand = new AsyncCommand(() => RunSetupWizardAsync(isFirstRun: false), () => !Busy && !closing && !setupWizardOpen);
         RefreshDevicesCommand = new AsyncCommand(() => RunAsync("Enumerating audio endpoints…", _ =>
         {
             RefreshDevices();
@@ -407,11 +415,151 @@ public sealed class MainViewModel : ObservableObject
     public bool WhisperOnGpu
     {
         get => controller.WhisperOnGpu;
-        set => Guard(() => { if (value != controller.WhisperOnGpu) controller.SetWhisperGpu(value); Changed(nameof(WhisperOnGpu)); });
+        set => Guard(() =>
+        {
+            if (value != controller.WhisperOnGpu) controller.SetWhisperGpu(value);
+            Changed(nameof(WhisperOnGpu));
+            Changed(nameof(WhisperOnCpu));
+            RefreshProviderDisplayNames();
+        });
+    }
+    public bool WhisperOnCpu
+    {
+        get => !WhisperOnGpu;
+        set { if (value) WhisperOnGpu = false; }
     }
     private bool? shownWhisperGpu;
     public ICommand ApplyRecommendedCommand { get; private set; } = null!;
     public ICommand RecheckHardwareCommand { get; private set; } = null!;
+    public ICommand RunSetupWizardCommand { get; }
+    public IReadOnlyList<ProviderChoice> ProviderChoices { get; }
+    public IReadOnlyList<ProviderChoice> CloudProviderChoices { get; }
+    public ProviderChoice? SelectedProviderChoice
+    {
+        get => ProviderChoices.FirstOrDefault(x => x.Option.Id == SelectedProvider?.Id);
+        set
+        {
+            if (value is not null) SelectedProvider = value.Option;
+        }
+    }
+    public ProviderChoice? SelectedCloudProviderChoice
+    {
+        get => CloudProviderChoices.FirstOrDefault(x => x.Option.Id == (SelectedProvider is { IsCloud: true } p ? p.Id : lastCloudProviderId))
+               ?? CloudProviderChoices.FirstOrDefault();
+        set
+        {
+            if (value is null) return;
+            lastCloudProviderId = value.Option.Id;
+            SelectedProvider = value.Option;
+        }
+    }
+    public bool IsLocalMode
+    {
+        get => SelectedProvider?.IsCloud != true;
+        set
+        {
+            if (!value || IsLocalMode) return;
+            SelectedProvider = Providers.FirstOrDefault(x => x.Id == AudioTranscriber.Diarization.SherpaParakeetProvider.ProviderId)
+                               ?? Providers.FirstOrDefault(x => !x.IsCloud);
+        }
+    }
+    public bool IsCloudMode
+    {
+        get => SelectedProvider?.IsCloud == true;
+        set
+        {
+            if (!value || IsCloudMode) return;
+            SelectedProvider = Providers.FirstOrDefault(x => x.Id == lastCloudProviderId && x.IsCloud)
+                               ?? Providers.FirstOrDefault(x => x.IsCloud);
+        }
+    }
+    public bool IsLocalParakeetSelected
+    {
+        get => SelectedProvider?.Id == AudioTranscriber.Diarization.SherpaParakeetProvider.ProviderId;
+        set
+        {
+            if (!value || IsLocalParakeetSelected) return;
+            SelectedProvider = Providers.FirstOrDefault(x => x.Id == AudioTranscriber.Diarization.SherpaParakeetProvider.ProviderId);
+        }
+    }
+    public bool IsLocalWhisperSelected
+    {
+        get => SelectedProvider?.Id == "local-whisper";
+        set
+        {
+            if (!value || IsLocalWhisperSelected) return;
+            SelectedProvider = Providers.FirstOrDefault(x => x.Id == "local-whisper");
+        }
+    }
+    public bool CanUseParakeetGpu => OperatingSystem.IsWindows();
+    public bool IsParakeetGpuSelected
+    {
+        get => controller.GpuParakeetActive || controller.GpuParakeetEnabled == true;
+        set
+        {
+            if (!value || IsParakeetGpuSelected || !OperatingSystem.IsWindows()) return;
+            if (controller.GpuParakeetInstalled)
+            {
+                Guard(() =>
+                {
+                    controller.SetGpuParakeet(true);
+                    LocalGpuStatus = controller.LocalGpuStatus ?? LocalGpuStatus;
+                    RefreshParakeetStatus();
+                });
+            }
+            else
+            {
+                dispatcher.Post(() => _ = AskGpuAsync(Plan?.Gpu?.Name));
+            }
+        }
+    }
+    public bool IsParakeetCpuSelected
+    {
+        get => !IsParakeetGpuSelected;
+        set
+        {
+            if (!value || IsParakeetCpuSelected) return;
+            Guard(() =>
+            {
+                controller.SetGpuParakeet(false);
+                LocalGpuStatus = controller.LocalGpuStatus ?? LocalGpuStatus;
+                RefreshParakeetStatus();
+                SetStatus("Parakeet uses the CPU. You can switch back to NVIDIA GPU any time.");
+            });
+        }
+    }
+    public string ActiveTranscriptionSummary
+    {
+        get
+        {
+            var p = SelectedProvider;
+            if (p is null) return "No transcription model selected.";
+            var label = FormatProviderName(p);
+            if (p.IsCloud)
+                return $"Default for new recordings: {label} · {(controller.HasNvidiaKey ? "API key saved" : "NVIDIA API key needed")}";
+            if (p.Id == AudioTranscriber.Diarization.SherpaParakeetProvider.ProviderId)
+            {
+                var ready = controller.GpuParakeetActive || controller.ParakeetModelReady
+                    ? "Ready"
+                    : controller.GpuParakeetEnabled == true ? "Starting / downloading…" : "Model not installed";
+                return $"Default for new recordings: {label} · {ready}";
+            }
+            var whisperReady = controller.WhisperModelPath is not null ? "Ready" : "Downloads on first use";
+            return $"Default for new recordings: {label} · {whisperReady}";
+        }
+    }
+    public string ActiveRecordingProviderNotice
+    {
+        get
+        {
+            if (controller.RecordingSessionId is not { } recId) return "";
+            var session = Sessions.FirstOrDefault(s => s.Id == recId);
+            var activeId = session?.ProviderId;
+            var activeOption = Providers.FirstOrDefault(p => p.Id == activeId);
+            var activeName = activeOption is not null ? FormatProviderName(activeOption) : activeId ?? "current provider";
+            return $"Recording now with {activeName}. Changing the model above applies to your next recording.";
+        }
+    }
     public string PrerequisiteStatus => prerequisites.Summary;
     public bool PrerequisitesReady => prerequisites.AllReady;
     public bool VcRuntimeMissing => !prerequisites.VcRuntimeReady;
@@ -459,9 +607,53 @@ public sealed class MainViewModel : ObservableObject
         set
         {
             if (!Set(ref selectedProvider, value)) return;
+            if (value is { IsCloud: true }) lastCloudProviderId = value.Id;
             NewCloudConsent = false;
-            Changed(nameof(ProviderHelp));
+            NotifyProviderSelectionChanged();
+            SaveRecordingPreferences();
         }
+    }
+    private void NotifyProviderSelectionChanged()
+    {
+        Changed(nameof(SelectedProviderChoice));
+        Changed(nameof(SelectedCloudProviderChoice));
+        Changed(nameof(IsLocalMode));
+        Changed(nameof(IsCloudMode));
+        Changed(nameof(IsLocalParakeetSelected));
+        Changed(nameof(IsLocalWhisperSelected));
+        Changed(nameof(ActiveTranscriptionSummary));
+        Changed(nameof(ActiveRecordingProviderNotice));
+        Changed(nameof(ProviderHelp));
+    }
+    private void RefreshProviderDisplayNames()
+    {
+        foreach (var choice in ProviderChoices)
+            choice.DisplayName = FormatProviderName(choice.Option);
+        Changed(nameof(IsParakeetGpuSelected));
+        Changed(nameof(IsParakeetCpuSelected));
+        Changed(nameof(ActiveTranscriptionSummary));
+        Changed(nameof(ActiveRecordingProviderNotice));
+        Changed(nameof(ProviderHelp));
+    }
+    private string FormatProviderName(ProviderOption option)
+    {
+        if (option.IsCloud) return option.Name;
+        if (option.Id == AudioTranscriber.Diarization.SherpaParakeetProvider.ProviderId)
+        {
+            var device = OperatingSystem.IsWindows() && (controller.GpuParakeetActive || controller.GpuParakeetEnabled == true)
+                ? "NVIDIA GPU"
+                : "CPU";
+            return $"Parakeet TDT v3 · Local ({device})";
+        }
+        if (option.Id == "local-whisper")
+        {
+            var modelLabel = controller.WhisperModelPath is { } path
+                ? Path.GetFileNameWithoutExtension(path).Replace("ggml-", "")
+                : RecommendedWhisper.Id;
+            var device = controller.WhisperOnGpu ? "GPU / Vulkan" : "CPU";
+            return $"Whisper {modelLabel} · Local ({device})";
+        }
+        return option.Name;
     }
     public string ProviderHelp => SelectedProvider is { } p
         ? $"{(p.IsCloud
@@ -909,7 +1101,7 @@ public sealed class MainViewModel : ObservableObject
     private sealed record LiveFileSettings(string Path, bool Enabled);
 
     private sealed record RecordingPreferences(bool? MicrophoneEnabled, string? ProviderId, string? Language, bool? ReduceEcho = null,
-        int? Version = null, string? MicrophoneName = null, int? PhrasePauseMilliseconds = null);
+        int? Version = null, string? MicrophoneName = null, int? PhrasePauseMilliseconds = null, int? SetupWizardVersion = null);
 
     private string RecordingPreferencesPath => Path.Combine(controller.Store.RootDirectory, "recording-defaults.json");
 
@@ -928,6 +1120,7 @@ public sealed class MainViewModel : ObservableObject
             savedMicrophoneEnabled = saved.MicrophoneEnabled;
             reduceEcho = saved.ReduceEcho ?? true;
             microphoneName = saved.MicrophoneName?.Trim() ?? "";
+            setupWizardVersion = saved.SetupWizardVersion;
             if (saved.PhrasePauseMilliseconds is { } pause) controller.PhrasePauseMilliseconds = pause;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
@@ -939,7 +1132,8 @@ public sealed class MainViewModel : ObservableObject
         {
             File.WriteAllText(RecordingPreferencesPath, System.Text.Json.JsonSerializer.Serialize(
                 new RecordingPreferences(MicrophoneEnabled, SelectedProvider?.Id, Language.Trim(), ReduceEcho, Version: 2,
-                    MicrophoneName: MicrophoneName.Trim(), PhrasePauseMilliseconds: PhrasePauseMilliseconds)));
+                    MicrophoneName: MicrophoneName.Trim(), PhrasePauseMilliseconds: PhrasePauseMilliseconds,
+                    SetupWizardVersion: setupWizardVersion)));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
     }
@@ -993,6 +1187,7 @@ public sealed class MainViewModel : ObservableObject
         {
             shownWhisperPath = path;
             LocalModel = DescribeModel(path);
+            RefreshProviderDisplayNames();
         }
         var ready = controller.DiarizationModelsReady;
         if (ready != shownDiarizationReady)
@@ -1098,17 +1293,99 @@ public sealed class MainViewModel : ObservableObject
         AudioTranscriber.Audio.MediaToolLocator.MissingMessage(prerequisites.FFmpeg is null ? "ffmpeg" : "ffprobe");
 
     /// <summary>
-    /// Called once after startup (never in smoke mode) so Start recording works with no configuration:
-    /// downloads the default Whisper and speaker models and installs a missing Visual C++ runtime.
+    /// Called once after startup (never in smoke mode): opens the smart first-run setup wizard when
+    /// required local components are missing, or quietly ensures defaults if already configured.
     /// </summary>
-    public Task RunAutomaticSetupAsync()
+    public async Task RunAutomaticSetupAsync()
     {
-        if (closing) return Task.CompletedTask;
-        _ = controller.EnsureDefaultModelsAsync();
+        if (closing) return;
         _ = BackfillVoicesOnceAsync();
         Guard(RefreshSetup);
         CommandManager.InvalidateRequerySuggested();
-        return prerequisites.VcRuntimeReady ? Task.CompletedTask : AutoInstallVcRuntimeAsync();
+
+        if (Plan is null)
+        {
+            try { await controller.RecheckHardwareAsync(); }
+            catch { }
+            Guard(RefreshSetup);
+        }
+
+        var needsWizard = setupWizardVersion is null
+            ? SetupWizardPlanner.NeedsAutomaticSetup(
+                OperatingSystem.IsWindows(),
+                prerequisites.VcRuntimeReady,
+                controller.GpuParakeetInstalled,
+                controller.ParakeetModelReady,
+                controller.DiarizationModelsReady)
+            : setupWizardVersion < CurrentSetupWizardVersion && SetupWizardPlanner.NeedsAutomaticSetup(
+                OperatingSystem.IsWindows(),
+                prerequisites.VcRuntimeReady,
+                controller.GpuParakeetInstalled,
+                controller.ParakeetModelReady,
+                controller.DiarizationModelsReady);
+
+        if (needsWizard && !closing)
+        {
+            gpuOfferAsked = true;
+            await RunSetupWizardAsync(isFirstRun: setupWizardVersion is null);
+            return;
+        }
+
+        _ = controller.EnsureDefaultModelsAsync();
+        if (!prerequisites.VcRuntimeReady) await AutoInstallVcRuntimeAsync();
+    }
+
+    private async Task RunSetupWizardAsync(bool isFirstRun)
+    {
+        if (closing || setupWizardOpen) return;
+        setupWizardOpen = true;
+        gpuOfferAsked = true;
+        CommandManager.InvalidateRequerySuggested();
+        try
+        {
+            if (Plan is null)
+            {
+                try { await controller.RecheckHardwareAsync(); }
+                catch { }
+            }
+            RefreshPrerequisites(announce: false);
+            var result = await dialogs.ShowSetupWizardAsync(
+                controller,
+                Plan,
+                prerequisites,
+                isFirstRun,
+                () => dispatcher.Post(() =>
+                {
+                    RefreshPrerequisites(announce: false);
+                    RefreshSetup();
+                    RefreshProviderDisplayNames();
+                }));
+
+            if (result.Completed || result.Dismissed)
+            {
+                setupWizardVersion = CurrentSetupWizardVersion;
+                if (result.Completed && result.RecommendedProviderId is { } recId &&
+                    Providers.FirstOrDefault(p => p.Id == recId) is { } recProvider)
+                {
+                    SelectedProvider = recProvider;
+                }
+                else
+                {
+                    SaveRecordingPreferences();
+                }
+            }
+
+            RefreshPrerequisites(announce: false);
+            RefreshSetup();
+            RefreshProviderDisplayNames();
+            if (result.Completed)
+                SetStatus("Setup complete. Local transcription and speaker labeling are ready.");
+        }
+        finally
+        {
+            setupWizardOpen = false;
+            CommandManager.InvalidateRequerySuggested();
+        }
     }
 
     private async Task AutoInstallVcRuntimeAsync()
@@ -1350,10 +1627,17 @@ public sealed class MainViewModel : ObservableObject
     private async Task ResplitAsync()
     {
         if (SelectedSession is not { } session) return;
+        var target = SelectedProvider ?? Providers.FirstOrDefault(p => p.Id == session.ProviderId);
+        var targetName = target is not null ? FormatProviderName(target) : session.ProviderId;
+        var currentOption = Providers.FirstOrDefault(p => p.Id == session.ProviderId);
+        var currentName = currentOption is not null ? FormatProviderName(currentOption) : session.ProviderId;
+        var switching = target is not null && !string.Equals(target.Id, session.ProviderId, StringComparison.Ordinal);
+        var providerNote = switching
+            ? $"It will switch this session from {currentName} to {targetName}, cut its audio into phrases ({PhrasePauseMilliseconds:N0} ms pause), and transcribe again from scratch."
+            : $"Its audio is cut again into phrases using the current pause setting ({PhrasePauseMilliseconds:N0} ms, on Record / import) and transcribed again from scratch using {targetName}.";
         if (!await dialogs.ConfirmAsync("Re-transcribe this session?",
                 $"Re-transcribe \"{session.Name}\" ({TranscriptPresentation.Duration(session.DurationTicks)})?\n\n" +
-                $"Its audio is cut again into phrases using the current pause setting ({PhrasePauseMilliseconds:N0} ms, on Record / import) " +
-                "and transcribed again from scratch. Speaker analysis then runs again.\n\n" +
+                providerNote + " Speaker analysis then runs again.\n\n" +
                 "  • Speakers you set by hand carry over to the new lines covering the same time.\n" +
                 "  • Text edits you made to lines are discarded.\n" +
                 "  • Long recordings take a while; lines come back as each phrase is done (see Jobs).\n\n" +
@@ -1361,7 +1645,7 @@ public sealed class MainViewModel : ObservableObject
             return;
         await RunForSessionAsync("Re-cutting the audio into phrases…", async (id, token) =>
         {
-            try { await controller.ResplitSessionAsync(id, new Progress<string>(message => SetStatus(message)), token); }
+            try { await controller.ResplitSessionAsync(id, new Progress<string>(message => SetStatus(message)), token, providerId: target?.Id); }
             catch (InvalidOperationException error) { SetStatus(error.Message, true); }
         });
     }
@@ -1499,6 +1783,7 @@ public sealed class MainViewModel : ObservableObject
             ParakeetDetail = controller.ParakeetModelReady
                 ? "Using the full-precision NVIDIA GPU model. CPU fallback model is also installed."
                 : "Using the full-precision NVIDIA GPU model. CPU fallback model is not installed (only needed if you switch to CPU).";
+            RefreshProviderDisplayNames();
             return;
         }
         if (controller.GpuParakeetEnabled == true)
@@ -1507,12 +1792,14 @@ public sealed class MainViewModel : ObservableObject
             ParakeetDetail = controller.ParakeetModelReady
                 ? "CPU model is installed and handles transcription until the GPU is ready."
                 : "Waiting for GPU Parakeet to start. CPU fallback model is not installed.";
+            RefreshProviderDisplayNames();
             return;
         }
         ParakeetStatus = controller.ParakeetModelReady
             ? "Active on CPU: Parakeet TDT v3 (int8) is installed (about 640 MB on disk, ~1 GB RAM while running)."
-            : "CPU model is not installed yet (465 MiB). It downloads automatically at startup; use Install / repair CPU model… to retry.";
+            : "CPU model is not installed yet (465 MiB). Use Setup wizard or Install / repair CPU model…";
         ParakeetDetail = gpuStatus;
+        RefreshProviderDisplayNames();
     }
 
     /// <summary>The one-time GPU question: large NVIDIA download plus license terms. "No" keeps Parakeet on the CPU.</summary>
@@ -1543,6 +1830,7 @@ public sealed class MainViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException("Enter a NVIDIA API key first.");
         controller.SetNvidiaKey(key, RememberKey);
         Changed(nameof(KeyStatus));
+        Changed(nameof(ActiveTranscriptionSummary));
         SetStatus(RememberKey ? $"Key remembered, {AudioTranscriber.Providers.UserSecretProtection.Description}." : "Key kept in memory only.");
     });
 
@@ -1957,6 +2245,7 @@ public sealed class MainViewModel : ObservableObject
             SetStatus(notification.Message, notification.IsError, persist: false);
             if (!notification.IsError) LogNotification(notification.Message);
             Changed(nameof(IsRecording)); Changed(nameof(CaptureState));
+            Changed(nameof(ActiveRecordingProviderNotice));
         }
     });
     private void OnLevelsChanged(CaptureMeter levels)
@@ -2017,3 +2306,22 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 }
+
+public sealed class ProviderChoice(ProviderOption option, string displayName) : System.ComponentModel.INotifyPropertyChanged
+{
+    private string displayName = displayName;
+    public ProviderOption Option { get; } = option;
+    public string DisplayName
+    {
+        get => displayName;
+        set
+        {
+            if (displayName == value) return;
+            displayName = value;
+            PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(DisplayName)));
+        }
+    }
+    public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+    public override string ToString() => DisplayName;
+}
+

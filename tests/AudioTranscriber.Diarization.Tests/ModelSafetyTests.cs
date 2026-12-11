@@ -63,6 +63,20 @@ public sealed class ModelSafetyTests
         Assert.Equal(new byte[] { 1, 2, 3 }, await File.ReadAllBytesAsync(path));
     }
 
+    [Fact]
+    public async Task DownloadReplacesStaleFileOnDiskWhenManifestChanges()
+    {
+        using var directory = new TestDirectory();
+        var path = System.IO.Path.Combine(directory.Path, "model");
+        await File.WriteAllBytesAsync(path, [9, 9]);
+        var handler = new FakeDownload([1, 2, 3]);
+        using var client = new HttpClient(handler);
+        var hash = Convert.ToHexString(SHA256.HashData(new byte[] { 1, 2, 3 }));
+        await DiarizationModels.DownloadAsync(client, new Uri("https://example.invalid/model"), path, 3, hash);
+        Assert.Equal(1, handler.Calls);
+        Assert.Equal(new byte[] { 1, 2, 3 }, await File.ReadAllBytesAsync(path));
+    }
+
     private sealed class FakeDownload(byte[] bytes) : HttpMessageHandler
     {
         public int Calls { get; private set; }
