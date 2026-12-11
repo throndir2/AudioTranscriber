@@ -1398,6 +1398,10 @@ public sealed class MainViewModel : ObservableObject
                 }
             }
 
+            if (controller.GpuParakeetEnabled == true && controller.GpuParakeetInstalled && !controller.GpuParakeetActive)
+                controller.SetGpuParakeet(true);
+            controller.RetryBlockedLocalWork();
+
             RefreshPrerequisites(announce: false);
             RefreshSetup();
             RefreshProviderDisplayNames();
