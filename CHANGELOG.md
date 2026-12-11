@@ -8,6 +8,8 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+## v0.2.12 - 2026-12-10
+
 ### Added
 
 - Added a hardware-aware **Setup Wizard** that opens on first run (or when required local components are missing), detects your CPU, RAM, and GPU, pre-selects the smartest local setup for your PC, and installs Visual C++ runtime, Parakeet (GPU or CPU), speaker diarization models, and optional Whisper with live progress. Re-run it anytime from **Privacy / models → Transcription → Run setup wizard…**. (#92)
