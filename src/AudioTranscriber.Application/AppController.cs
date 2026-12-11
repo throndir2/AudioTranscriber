@@ -100,14 +100,12 @@ public sealed class AppController : IAppController
     public IReadOnlyList<ProviderOption> Providers { get; } = new ProviderOption[]
         {
             new(SherpaParakeetProvider.ProviderId,
-                OperatingSystem.IsWindows()
-                    ? "Local · CPU (NVIDIA GPU if enabled) — Parakeet TDT v3 · recommended, 25 European languages"
-                    : "Local · CPU — Parakeet TDT v3 · recommended, 25 European languages", false, "Word timestamps"),
+                "Parakeet TDT v3 · Local", false, "Word timestamps"),
             new("local-whisper",
-                "Local · GPU via Vulkan (CPU if no GPU) — Whisper large-v3-turbo · any language", false, "Segment timestamps")
+                "Whisper large-v3-turbo · Local", false, "Segment timestamps")
         }
         .Concat(NvidiaModelCatalog.All.Select(model => new ProviderOption(model.Id,
-            $"Internet · NVIDIA cloud — {model.DisplayName.Replace("Hosted ", "")} · English, needs API key", true,
+            $"{model.DisplayName.Replace("Hosted ", "")} · Cloud (NVIDIA)", true,
             model.VerifiedWordTiming ? "Word timestamps when returned" : "Coarse audio-chunk timestamps")))
         .ToArray();
     public event Action<AppNotification>? Notification;
@@ -269,6 +267,15 @@ public sealed class AppController : IAppController
         progress?.Report("Parakeet TDT v3 (CPU) is installed and verified.");
         Store.ReleaseProviderJobs(SherpaParakeetProvider.ProviderId);
         wake.Release();
+    }
+
+    public async Task InstallGpuParakeetAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default)
+    {
+        var parent = Path.GetDirectoryName(modelDirectory)!;
+        if (!ParakeetGpuPackage.IsInstalled(parent))
+            await ParakeetGpuPackage.InstallAsync(parent, progress, cancellationToken);
+        SetGpuParakeet(true);
+        progress?.Report("Parakeet TDT v3 (NVIDIA GPU) is installed and enabled.");
     }
 
     private async Task SetupDefaultModelsAsync()
@@ -1620,7 +1627,7 @@ public sealed class AppController : IAppController
     /// scratch, then re-runs speaker analysis. Lines the user labeled by hand pass their speaker to the new lines by time;
     /// text edits are discarded. Streams the audio, so multi-hour sessions need little memory.
     /// </summary>
-    public async Task ResplitSessionAsync(Guid sessionId, IProgress<string>? progress = null, CancellationToken cancellationToken = default)
+    public async Task ResplitSessionAsync(Guid sessionId, IProgress<string>? progress = null, CancellationToken cancellationToken = default, string? providerId = null)
     {
         await captureGate.WaitAsync(cancellationToken);
         try
@@ -1631,7 +1638,8 @@ public sealed class AppController : IAppController
                 throw new InvalidOperationException(session.State == "Recoverable"
                     ? $"\"{session.Name}\" has interrupted audio to recover. Resume it (Jobs → Resume) first, then re-transcribe."
                     : $"\"{session.Name}\" is still {session.State.ToLowerInvariant()}. Wait for it to finish, then re-transcribe.");
-            RequireProvider(session.ProviderId);
+            var targetProviderId = string.IsNullOrWhiteSpace(providerId) ? session.ProviderId : providerId.Trim();
+            RequireProvider(targetProviderId);
             var tracks = Store.GetTracks(sessionId).Select(track => (Track: track, Chunks: Store.GetChunks(track.Id)))
                 .Where(item => item.Chunks.Count > 0).ToArray();
             if (tracks.Length == 0) throw new InvalidOperationException("This session has no recorded or imported audio to re-transcribe.");
@@ -1658,6 +1666,11 @@ public sealed class AppController : IAppController
                 }
                 await Task.Run(() => Store.ReplaceTrackChunks(planned), CancellationToken.None);
                 replaced = true;
+                if (!string.Equals(targetProviderId, session.ProviderId, StringComparison.Ordinal))
+                {
+                    Store.SetProvider(sessionId, targetProviderId, session.Language);
+                    session = session with { ProviderId = targetProviderId };
+                }
                 Store.SetProcessingStateOnly(sessionId, "Running");
                 foreach (var chunk in planned.Values.SelectMany(list => list).OrderBy(chunk => chunk.StartTicks)) QueueAsr(chunk, session);
                 if (DiarizationModelsReady) QueueDiarization(sessionId);

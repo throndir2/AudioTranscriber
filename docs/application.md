@@ -1,9 +1,9 @@
 # Application orchestration
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-10
 **Audience:** Contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-10 against b1174a7
 **Code:** `src/AudioTranscriber.Application`, `src/AudioTranscriber.Core`, `src/AudioTranscriber.App`
 
 `AudioTranscriber.Application` coordinates a session from capture or import
@@ -33,8 +33,12 @@ outside Core.
    reads them and writes bounded mono PCM16 chunks at 16 kHz.
 3. The controller queues recognition work for the session's selected provider.
    When diarization models are available, it also queues local speaker work.
-4. The storage layer claims eligible jobs. The controller invokes the selected
-   service, records the response, and commits transcript rows or speaker data.
+4. The storage layer claims eligible jobs, prioritizing chunks from an active
+   `Recording` session ahead of older queued backlogs so live transcription
+   stays responsive. The controller invokes the selected service, records the
+   response, and commits transcript rows or speaker data. `ResplitSessionAsync`
+   can also switch an existing session to a newly selected provider before
+   re-transcribing.
 5. Transcript-change events tell the desktop view models to refresh. Pause,
    resume, cancellation, and cloud consent remain explicit session operations.
 

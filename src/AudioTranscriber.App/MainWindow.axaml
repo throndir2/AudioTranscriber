@@ -132,11 +132,12 @@
                     <Border Classes="card">
                       <StackPanel>
                         <local:SectionHeader Text="New session" />
-                        <Grid ColumnDefinitions="*,*,120">
+                        <Grid ColumnDefinitions="*,1.4*,100">
                           <StackPanel><TextBlock Classes="caption" Text="Session name" /><TextBox x:Name="SessionNameInput" Text="{Binding SessionName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="New session name" /></StackPanel>
-                          <StackPanel Grid.Column="1"><TextBlock Classes="caption" Text="Transcription provider" /><ComboBox x:Name="ProviderInput" ItemsSource="{Binding Providers}" DisplayMemberBinding="{Binding Name}" SelectedItem="{Binding SelectedProvider}" AutomationProperties.Name="New session transcription provider" /></StackPanel>
+                          <StackPanel Grid.Column="1"><TextBlock Classes="caption" Text="Transcription model" /><ComboBox x:Name="ProviderInput" ItemsSource="{Binding ProviderChoices}" DisplayMemberBinding="{Binding DisplayName}" SelectedItem="{Binding SelectedProviderChoice}" AutomationProperties.Name="New session transcription model" /></StackPanel>
                           <StackPanel Grid.Column="2"><TextBlock Classes="caption" Text="Source language" /><TextBox x:Name="LanguageInput" Text="{Binding Language, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Source language" /></StackPanel>
                         </Grid>
+                        <TextBlock Text="{Binding ActiveRecordingProviderNotice}" IsVisible="{Binding IsRecording}" Foreground="{StaticResource Accent}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" />
                         <TextBlock Text="{Binding ProviderHelp}" Classes="help" />
                       </StackPanel>
                     </Border>
@@ -258,11 +259,67 @@
           <TabItem x:Name="ModelsTab" Header="Privacy / models" Tag="&#xE72E;">
             <ScrollViewer><Grid Margin="16,14,16,6" ColumnDefinitions="*,16,*" RowDefinitions="Auto,Auto">
               <StackPanel>
-                <Border Classes="card"><StackPanel><local:SectionHeader Text="Prerequisites" /><TextBlock Text="{Binding PrerequisiteStatus}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{StaticResource Accent}" /><WrapPanel><Button Content="Install Visual C++ runtime…" Command="{Binding InstallVcRuntimeCommand}" IsVisible="{Binding VcRuntimeMissing}" /><Button Content="Re-check prerequisites" Command="{Binding RecheckPrerequisitesCommand}" /></WrapPanel></StackPanel></Border>
-                <Border Classes="card"><StackPanel><local:SectionHeader Text="Updates" /><TextBlock Text="{Binding CurrentVersionText}" Classes="help" /><TextBlock Text="{Binding UpdateStatus}" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" /><CheckBox IsChecked="{Binding AutoUpdate}" Content="Automatically download new releases and install them when the app closes" /><WrapPanel><Button Content="Check for updates now" Command="{Binding CheckForUpdatesCommand}" /><Button Content="{Binding RestartToUpdateLabel}" Command="{Binding RestartToUpdateCommand}" IsVisible="{Binding UpdateReady}" /></WrapPanel></StackPanel></Border>
-                <Border Classes="card"><StackPanel><local:SectionHeader Text="Diagnostics and bug reports" /><TextBlock Classes="help" Text="Save diagnostics as a ZIP for bug reports. The ZIP includes logs, update log, Activity panel and system summary, not audio, transcripts, keys or settings." /><TextBlock Text="{Binding LogFolderText}" Classes="caption" TextWrapping="Wrap" /><WrapPanel><Button Content="Save diagnostics ZIP…" Command="{Binding SaveDiagnosticsCommand}" AutomationProperties.Name="Save diagnostics ZIP" /><Button Content="Open log folder" Command="{Binding OpenLogsFolderCommand}" /></WrapPanel></StackPanel></Border>
-                <Border Classes="card"><StackPanel><local:SectionHeader Text="Local Parakeet" /><TextBlock Classes="help" Text="Default local transcription model. Runs on this PC (NVIDIA GPU or CPU); audio never leaves your computer." /><TextBlock Text="{Binding ParakeetStatus}" TextWrapping="Wrap" FontWeight="SemiBold" /><TextBlock Text="{Binding SetupStatus}" IsVisible="{Binding HasSetupStatus}" Foreground="{StaticResource Accent}" FontWeight="SemiBold" TextWrapping="Wrap" /><TextBlock Text="{Binding ParakeetDetail}" IsVisible="{Binding HasParakeetDetail}" Classes="caption" TextWrapping="Wrap" /><WrapPanel><Button Content="Use NVIDIA GPU…" Command="{Binding UseGpuCommand}" /><Button Content="Use CPU only" Command="{Binding UseCpuCommand}" /><Button Content="Install / repair CPU model…" Command="{Binding InstallParakeetModelCommand}" /></WrapPanel></StackPanel></Border>
-                <Border Classes="card"><StackPanel><local:SectionHeader Text="Local Whisper" /><TextBlock Classes="help" Text="Optional local Whisper model using Vulkan when available." /><WrapPanel><Button Content="Install recommended model…" Command="{Binding InstallWhisperModelCommand}" /><Button Content="Choose existing Whisper model…" Command="{Binding ChooseWhisperModelCommand}" /></WrapPanel><TextBlock Text="{Binding LocalModel}" TextWrapping="Wrap" Foreground="{StaticResource Muted}" /></StackPanel></Border>
+                <Border Classes="card"><StackPanel Spacing="8">
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Run setup wizard…" Command="{Binding RunSetupWizardCommand}" />
+                    <local:SectionHeader Text="Transcription" />
+                  </DockPanel>
+                  <Border Classes="inset" Padding="10,8"><StackPanel Spacing="2">
+                    <TextBlock Text="{Binding ActiveTranscriptionSummary}" FontWeight="SemiBold" Foreground="{StaticResource Accent}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding SetupStatus}" IsVisible="{Binding HasSetupStatus}" Foreground="{StaticResource Ink}" FontSize="12" TextWrapping="Wrap" />
+                  </StackPanel></Border>
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="caption" Text="Where transcription runs" />
+                    <WrapPanel>
+                      <RadioButton GroupName="TranscriptionMode" Content="Local (private, on this PC)" IsChecked="{Binding IsLocalMode}" Margin="0,0,16,0" />
+                      <RadioButton GroupName="TranscriptionMode" Content="Cloud (NVIDIA API)" IsChecked="{Binding IsCloudMode}" />
+                    </WrapPanel>
+                  </StackPanel>
+                  <StackPanel IsVisible="{Binding IsLocalMode}" Spacing="8">
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="caption" Text="Local model" />
+                      <RadioButton GroupName="LocalModel" Content="Parakeet TDT v3 — fast, accurate, 25 European languages (recommended)" IsChecked="{Binding IsLocalParakeetSelected}" />
+                      <RadioButton GroupName="LocalModel" Content="Whisper — supports any language" IsChecked="{Binding IsLocalWhisperSelected}" />
+                    </StackPanel>
+                    <Border Classes="inset" Padding="10,8" IsVisible="{Binding IsLocalParakeetSelected}"><StackPanel Spacing="6">
+                      <TextBlock Text="{Binding ParakeetStatus}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding ParakeetDetail}" IsVisible="{Binding HasParakeetDetail}" Classes="caption" TextWrapping="Wrap" />
+                      <TextBlock Classes="caption" Text="Parakeet hardware" />
+                      <WrapPanel>
+                        <RadioButton GroupName="ParakeetDevice" Content="NVIDIA GPU (CUDA)" IsChecked="{Binding IsParakeetGpuSelected}" IsEnabled="{Binding CanUseParakeetGpu}" Margin="0,0,16,0" />
+                        <RadioButton GroupName="ParakeetDevice" Content="CPU only" IsChecked="{Binding IsParakeetCpuSelected}" />
+                      </WrapPanel>
+                      <WrapPanel><Button Content="Install / repair CPU model…" Command="{Binding InstallParakeetModelCommand}" /></WrapPanel>
+                    </StackPanel></Border>
+                    <Border Classes="inset" Padding="10,8" IsVisible="{Binding IsLocalWhisperSelected}"><StackPanel Spacing="6">
+                      <TextBlock Text="{Binding LocalModel}" TextWrapping="Wrap" Foreground="{StaticResource Muted}" />
+                      <TextBlock Classes="caption" Text="Whisper hardware" />
+                      <WrapPanel>
+                        <RadioButton GroupName="WhisperDevice" Content="GPU (Vulkan)" IsChecked="{Binding WhisperOnGpu}" Margin="0,0,16,0" />
+                        <RadioButton GroupName="WhisperDevice" Content="CPU only" IsChecked="{Binding WhisperOnCpu}" />
+                      </WrapPanel>
+                      <WrapPanel><Button Content="{Binding InstallWhisperLabel}" Command="{Binding InstallWhisperModelCommand}" /><Button Content="Choose existing Whisper model…" Command="{Binding ChooseWhisperModelCommand}" /></WrapPanel>
+                    </StackPanel></Border>
+                  </StackPanel>
+                  <StackPanel IsVisible="{Binding IsCloudMode}" Spacing="8">
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="caption" Text="Cloud model (English)" />
+                      <ComboBox ItemsSource="{Binding CloudProviderChoices}" DisplayMemberBinding="{Binding DisplayName}" SelectedItem="{Binding SelectedCloudProviderChoice}" AutomationProperties.Name="NVIDIA cloud transcription model" />
+                    </StackPanel>
+                    <Border Classes="inset" Padding="10,8"><StackPanel Spacing="6">
+                      <TextBlock Classes="caption" Text="NVIDIA API key" />
+                      <TextBlock Text="{Binding KeyStatus}" Classes="help" />
+                      <WrapPanel><TextBox x:Name="NvidiaKeyInput" Width="280" PasswordChar="●" AutomationProperties.Name="NVIDIA key, password input, never logged" /><Button Content="Use entered key" Click="SaveKeyClick" /><Button Content="Clear key" Click="ClearKeyClick" /></WrapPanel>
+                      <CheckBox Content="Remember key (encrypted for your user account)" IsChecked="{Binding RememberKey}" />
+                    </StackPanel></Border>
+                    <Border Classes="inset" Padding="10,8"><StackPanel Spacing="6">
+                      <TextBlock Classes="caption" Text="Selected-session upload consent" />
+                      <TextBlock Text="{Binding ConsentSummary}" FontWeight="SemiBold" Foreground="{StaticResource Accent}" TextWrapping="Wrap" />
+                      <CheckBox IsChecked="{Binding SelectedCloudConsent}" IsEnabled="{Binding HasSession}" Content="I explicitly permit NVIDIA uploads for the selected session." />
+                      <WrapPanel><Button Content="Grant selected-session consent" Command="{Binding GrantConsentCommand}" /><Button Content="Revoke cloud consent" Command="{Binding RevokeConsentCommand}" /></WrapPanel>
+                    </StackPanel></Border>
+                  </StackPanel>
+                </StackPanel></Border>
                 <Border x:Name="ConnectionsCard" Classes="card" DataContext="{Binding Templates}"><StackPanel>
                   <local:SectionHeader Text="Template LLM connections" />
                   <TextBlock Classes="help" Text="Templates use the connection marked Default unless you pick another one on the template. A new connection becomes the default." />
@@ -303,10 +360,11 @@
                 </StackPanel></Border>
               </StackPanel>
               <StackPanel Grid.Column="2">
-                <Border Classes="card"><StackPanel><local:SectionHeader Text="Your data, your decision" /><TextBlock Text="{Binding ConsentSummary}" FontWeight="SemiBold" Foreground="{StaticResource Accent}" TextWrapping="Wrap" /><CheckBox IsChecked="{Binding SelectedCloudConsent}" IsEnabled="{Binding HasSession}" Content="I explicitly permit NVIDIA uploads for the selected session." /><WrapPanel><Button Content="Grant selected-session consent" Command="{Binding GrantConsentCommand}" /><Button Content="Revoke cloud consent" Command="{Binding RevokeConsentCommand}" /></WrapPanel></StackPanel></Border>
-                <Border Classes="card"><StackPanel><local:SectionHeader Text="NVIDIA key" /><TextBlock Text="{Binding KeyStatus}" Classes="help" /><WrapPanel><TextBox x:Name="NvidiaKeyInput" Width="330" PasswordChar="●" AutomationProperties.Name="NVIDIA key, password input, never logged" /><Button Content="Use entered key" Click="SaveKeyClick" /><Button Content="Clear key" Click="ClearKeyClick" /></WrapPanel><CheckBox Content="Remember key (encrypted for your user account)" IsChecked="{Binding RememberKey}" /></StackPanel></Border>
                 <Border Classes="card"><StackPanel><local:SectionHeader Text="Automatic local speaker analysis" /><TextBlock Text="{Binding ModelStatus}" TextWrapping="Wrap" FontWeight="SemiBold" /><WrapPanel><Button Content="Install small diarization models…" Command="{Binding InstallModelsCommand}" /><Button Content="Analyze selected session speakers" Command="{Binding DiarizeCommand}" /></WrapPanel></StackPanel></Border>
                 <Border Classes="card"><StackPanel><local:SectionHeader Text="Voice library" /><CheckBox IsChecked="{Binding RememberVoices}" Content="Remember speakers I name and recognize them in future recordings" /><TextBlock Text="{Binding VoiceLibrarySummary}" TextWrapping="Wrap" FontWeight="SemiBold" /><ListBox ItemsSource="{Binding Voices}" SelectedItem="{Binding SelectedVoice}" DisplayMemberBinding="{Binding Summary}" MinHeight="60" MaxHeight="180" AutomationProperties.Name="Remembered voices" /><WrapPanel><Button Content="Learn from past sessions" Command="{Binding RememberAllVoicesCommand}" /><Button Content="Rename…" Command="{Binding RenameVoiceCommand}" /><Button Content="Forget selected voice" Command="{Binding ForgetVoiceCommand}" /><Button Content="Forget all voices…" Command="{Binding ForgetAllVoicesCommand}" /></WrapPanel></StackPanel></Border>
+                <Border Classes="card"><StackPanel><local:SectionHeader Text="Prerequisites" /><TextBlock Text="{Binding PrerequisiteStatus}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{StaticResource Accent}" /><WrapPanel><Button Content="Install Visual C++ runtime…" Command="{Binding InstallVcRuntimeCommand}" IsVisible="{Binding VcRuntimeMissing}" /><Button Content="Re-check prerequisites" Command="{Binding RecheckPrerequisitesCommand}" /></WrapPanel></StackPanel></Border>
+                <Border Classes="card"><StackPanel><local:SectionHeader Text="Updates" /><TextBlock Text="{Binding CurrentVersionText}" Classes="help" /><TextBlock Text="{Binding UpdateStatus}" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" /><CheckBox IsChecked="{Binding AutoUpdate}" Content="Automatically download new releases and install them when the app closes" /><WrapPanel><Button Content="Check for updates now" Command="{Binding CheckForUpdatesCommand}" /><Button Content="{Binding RestartToUpdateLabel}" Command="{Binding RestartToUpdateCommand}" IsVisible="{Binding UpdateReady}" /></WrapPanel></StackPanel></Border>
+                <Border Classes="card"><StackPanel><local:SectionHeader Text="Diagnostics and bug reports" /><TextBlock Classes="help" Text="Save diagnostics as a ZIP for bug reports. The ZIP includes logs, update log, Activity panel and system summary, not audio, transcripts, keys or settings." /><TextBlock Text="{Binding LogFolderText}" Classes="caption" TextWrapping="Wrap" /><WrapPanel><Button Content="Save diagnostics ZIP…" Command="{Binding SaveDiagnosticsCommand}" AutomationProperties.Name="Save diagnostics ZIP" /><Button Content="Open log folder" Command="{Binding OpenLogsFolderCommand}" /></WrapPanel></StackPanel></Border>
               </StackPanel>
               <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Text="{Binding DataRoot, StringFormat='Local library: {0}'}" Classes="caption" Margin="2,0,0,8" />
             </Grid></ScrollViewer>

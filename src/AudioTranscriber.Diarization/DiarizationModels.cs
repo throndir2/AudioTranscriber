@@ -15,9 +15,9 @@ public sealed record DiarizationModelPaths(string SegmentationModelPath, string 
 public static class DiarizationModels
 {
     public const string SegmentationArchiveSha256 = "24615ee884c897d9d2ba09bb4d30da6bb1b15e685065962db5b02e76e4996488";
-    public const string EmbeddingSha256 = "e9848563da86f263117134dfd7ad63c92355b37de492b55e325400c9d9c39012";
+    public const string EmbeddingSha256 = "ce2c5db3fb2c438f1d58de35577c951bc27ea0d41ef74968de4a480a1a59e39b";
     public const long SegmentationArchiveBytes = 6_958_444;
-    public const long EmbeddingBytes = 26_530_550;
+    public const long EmbeddingBytes = 26_530_589;
     public const string SegmentationUrl = "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2";
     public const string EmbeddingUrl = "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/wespeaker_en_voxceleb_resnet34_LM.onnx";
     public const string SegmentationModelSha256 = "220ad67ca923bef2fa91f2390c786097bf305bceb5e261d4af67b38e938e1079";
@@ -69,8 +69,16 @@ public static class DiarizationModels
         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
         if (File.Exists(destination))
         {
-            await VerifyFileAsync(destination, expectedBytes, expectedSha256, cancellationToken);
-            return;
+            try
+            {
+                await VerifyFileAsync(destination, expectedBytes, expectedSha256, cancellationToken);
+                return;
+            }
+            catch (InvalidDataException)
+            {
+                // Stale or corrupt local file (for example after an upstream manifest update): replace it cleanly.
+                File.Delete(destination);
+            }
         }
         var partial = destination + "." + Guid.NewGuid().ToString("N") + ".partial";
         try

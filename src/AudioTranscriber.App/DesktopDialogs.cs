@@ -67,6 +67,14 @@ public sealed class DesktopDialogs(Func<Window> owner)
 
     public Task<bool> ConfirmAsync(string title, string message) => ShowConfirmAsync(ownerOrNull(), title, message, NativeDialogIcon.Question);
 
+    public Task<SetupWizardResult> ShowSetupWizardAsync(
+        IAppController controller,
+        AudioTranscriber.Providers.HardwarePlan? plan,
+        Prerequisites.Report prerequisites,
+        bool isFirstRun,
+        Action onProgressChanged) =>
+        SetupWizardDialog.ShowAsync(ownerOrNull(), controller, plan, prerequisites, isFirstRun, onProgressChanged);
+
     public async Task<IReadOnlyList<Guid>?> ChooseSessionsToDeleteAsync(IReadOnlyList<StoredSession> sessions, Guid? recordingSessionId)
     {
         var window = Dialog("Delete sessions", 680);

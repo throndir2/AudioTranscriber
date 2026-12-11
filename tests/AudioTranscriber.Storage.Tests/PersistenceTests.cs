@@ -143,6 +143,28 @@ public sealed class PersistenceTests : IDisposable
         }
     }
 
+    [Fact]
+    public void ClaimNextJobPrioritizesActiveRecordingOverOlderBacklog()
+    {
+        store.SetSessionState(session.Id, "Recorded");
+        var olderChunk = new StoredAudioChunk(Guid.NewGuid(), session.Id, track.Id, "old.pcm16", 0, 16000, 0, "{}");
+        store.AddNormalizedChunk(olderChunk);
+        store.QueueTranscription(olderChunk, "local-whisper", "en", false);
+
+        var live = store.CreateSession("Live", "local-parakeet", "en");
+        store.SetSessionState(live.Id, "Recording");
+        var liveTrack = new StoredTrack(Guid.NewGuid(), live.Id, "Output", "loopback", null, 0, null);
+        store.AddTrack(liveTrack);
+        var liveChunk = new StoredAudioChunk(Guid.NewGuid(), live.Id, liveTrack.Id, "live.pcm16", 0, 16000, 0, "{}");
+        store.AddNormalizedChunk(liveChunk);
+        store.QueueTranscription(liveChunk, "local-parakeet", "en", false);
+
+        var first = Assert.IsType<StoredJob>(store.ClaimNextJob());
+        Assert.Equal(live.Id, first.SessionId);
+        var second = Assert.IsType<StoredJob>(store.ClaimNextJob());
+        Assert.Equal(session.Id, second.SessionId);
+    }
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();

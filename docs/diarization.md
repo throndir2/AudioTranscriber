@@ -1,9 +1,9 @@
 # Local speaker diarization
 
 **Status:** Implemented
-**Last Updated:** 2026-12-06
+**Last Updated:** 2026-12-10
 **Audience:** Contributors
-**Last verified:** 2026-12-06 against e666fee
+**Last verified:** 2026-12-10 against b1174a7
 **Code:** `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Worker`, `src/AudioTranscriber.Application`
 
 ## What runs locally
@@ -52,21 +52,23 @@ $env:DOTNET_CLI_HOME = (Resolve-Path .tools\cli-home).Path
 The API equivalent is `await DiarizationModels.InstallAsync(modelDirectory,
 progress, cancellationToken)`. The installer streams over HTTPS, enforces exact
 byte counts, checks SHA256 before publishing, and deletes failed partial files.
-An existing but incorrect artifact is rejected, not silently trusted or replaced.
+If an existing file on disk does not match the pinned manifest (for example, a
+stale model from an older release), the installer deletes it and downloads a
+fresh verified copy; any mismatch on the freshly downloaded file is rejected.
 The tar must pass its pinned hash before extraction. Extraction rejects links,
 absolute paths, traversal, alternate streams, duplicate paths and reparse-point
 destinations; it limits entry count, expanded data and decompressed bytes.
 Only the verified float model and upstream archive license are installed from
 the extraction staging directory. No scripts from the archive are executed.
 
-Total approved compressed/model download: **33,488,994 bytes (33.49 MB)**.
+Total approved compressed/model download: **33,489,033 bytes (33.49 MB)**.
 Additional space is needed for the archive, staging files and extracted model.
 
 | Artifact | Exact bytes | SHA256 |
 | --- | ---: | --- |
 | `sherpa-onnx-pyannote-segmentation-3-0.tar.bz2` | 6,958,444 | `24615ee884c897d9d2ba09bb4d30da6bb1b15e685065962db5b02e76e4996488` |
 | Extracted `model.onnx` | 5,992,913 | `220ad67ca923bef2fa91f2390c786097bf305bceb5e261d4af67b38e938e1079` |
-| `wespeaker_en_voxceleb_resnet34_LM.onnx` | 26,530,550 | `e9848563da86f263117134dfd7ad63c92355b37de492b55e325400c9d9c39012` |
+| `wespeaker_en_voxceleb_resnet34_LM.onnx` | 26,530,589 | `ce2c5db3fb2c438f1d58de35577c951bc27ea0d41ef74968de4a480a1a59e39b` |
 
 Artifacts, downloaded and independently hashed during implementation:
 
