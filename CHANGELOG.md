@@ -8,6 +8,17 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+## v0.2.15 - 2026-12-10
+
+### Added
+
+- Speakers now fill in automatically in the background as lines are transcribed, when you label or rename a speaker, and on fresh one-click recordings by matching lines directly against remembered voices in your Voice Library. (#96)
+- Audio output and microphone devices now refresh automatically when not recording, so plugging in a headset or USB mic updates the device list without clicking **Refresh devices**. (#96)
+
+### Changed
+
+- Removed the now-redundant **Fill speakers from my labels** and **Analyze speakers** buttons from the main **Transcript** toolbar for a cleaner one-click recording workflow (manual **Fill speakers now** remains available under **Speaker names**, and **Analyze selected session speakers** remains under **Privacy / models**). (#96)
+
 ## v0.2.14 - 2026-12-10
 
 ### Fixed

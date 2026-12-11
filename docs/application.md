@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-10
 **Audience:** Contributors
-**Last verified:** 2026-12-10 against b1174a7
+**Last verified:** 2026-12-10 against 9ba3f31
 **Code:** `src/AudioTranscriber.Application`, `src/AudioTranscriber.Core`, `src/AudioTranscriber.App`
 
 `AudioTranscriber.Application` coordinates a session from capture or import

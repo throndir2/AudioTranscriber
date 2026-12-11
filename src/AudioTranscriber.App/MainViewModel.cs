@@ -207,7 +207,18 @@ public sealed class MainViewModel : ObservableObject
         controller.Notification += OnNotification;
         controller.LevelsChanged += OnLevelsChanged;
         controller.TranscriptChanged += OnTranscriptChanged;
-        refreshTimer = NewTimer(TimeSpan.FromSeconds(3), (_, _) => { if (initialized && !closing) { Guard(RefreshLibrary); Guard(RefreshSetup); Guard(PollActivity); UpdateLiveFile(); } });
+        refreshTimer = NewTimer(TimeSpan.FromSeconds(3), (_, _) =>
+        {
+            if (initialized && !closing)
+            {
+                Guard(RefreshLibrary);
+                Guard(RefreshSetup);
+                Guard(PollActivity);
+                UpdateLiveFile();
+                if (!IsRecording && ++deviceRefreshTicks % 2 == 0)
+                    Guard(() => RefreshDevices(announceMissing: false));
+            }
+        });
         refreshTimer.Stop();
         updateStatus = updater.IsSupported
             ? updater.StagedTag is { } staged ? $"{staged} is downloaded and installs when you close the app." : "Updates have not been checked yet."
@@ -1455,22 +1466,46 @@ public sealed class MainViewModel : ObservableObject
         if (prerequisites.VcRuntimeReady) controller.RetryBlockedLocalWork();
     });
 
-    private void RefreshDevices()
+    private int deviceRefreshTicks;
+
+    private void RefreshDevices() => RefreshDevices(announceMissing: true);
+
+    private void RefreshDevices(bool announceMissing)
     {
-        var outputId = OutputDevice?.Id;
-        var microphoneId = MicrophoneDevice?.Id;
-        Replace(OutputDevices, controller.GetOutputDevices());
-        Replace(MicrophoneDevices, controller.GetMicrophoneDevices());
-        OutputDevice = OutputDevices.FirstOrDefault(x => x.Id == outputId) ?? OutputDevices.FirstOrDefault();
-        MicrophoneDevice = MicrophoneDevices.FirstOrDefault(x => x.Id == microphoneId) ?? MicrophoneDevices.FirstOrDefault();
+        var outputs = controller.GetOutputDevices();
+        var microphones = controller.GetMicrophoneDevices();
+        var outputsChanged = !DevicesEqual(OutputDevices, outputs);
+        var microphonesChanged = !DevicesEqual(MicrophoneDevices, microphones);
+        if (outputsChanged)
+        {
+            var outputId = OutputDevice?.Id;
+            Replace(OutputDevices, outputs);
+            OutputDevice = OutputDevices.FirstOrDefault(x => x.Id == outputId) ?? OutputDevices.FirstOrDefault();
+        }
+        if (microphonesChanged)
+        {
+            var microphoneId = MicrophoneDevice?.Id;
+            Replace(MicrophoneDevices, microphones);
+            MicrophoneDevice = MicrophoneDevices.FirstOrDefault(x => x.Id == microphoneId) ?? MicrophoneDevices.FirstOrDefault();
+        }
         if (!microphoneDefaulted)
         {
             // Capture your own voice by default when a microphone exists; a saved choice wins.
             microphoneDefaulted = true;
             MicrophoneEnabled = (savedMicrophoneEnabled ?? true) && MicrophoneDevices.Count > 0;
         }
-        if (OutputDevices.Count == 0)
+        if (announceMissing && OutputDevices.Count == 0)
             SetStatus("No active output endpoint. Imports still work; connect an output device and refresh.", true);
+    }
+
+    private static bool DevicesEqual(IReadOnlyList<DeviceChoice> current, IReadOnlyList<DeviceChoice> next)
+    {
+        if (current.Count != next.Count) return false;
+        for (var i = 0; i < current.Count; i++)
+            if (!string.Equals(current[i].Id, next[i].Id, StringComparison.Ordinal) ||
+                !string.Equals(current[i].Name, next[i].Name, StringComparison.Ordinal))
+                return false;
+        return true;
     }
 
     private void RefreshLibrary()
@@ -1668,7 +1703,7 @@ public sealed class MainViewModel : ObservableObject
                 "  • Speakers you set by hand carry over to the new lines covering the same time.\n" +
                 "  • Text edits you made to lines are discarded.\n" +
                 "  • Long recordings take a while; lines come back as each phrase is done (see Jobs).\n\n" +
-                "When it finishes, press \"Fill speakers from my labels\" to relabel everything else."))
+                "When it finishes, speakers fill in automatically."))
             return;
         await RunForSessionAsync("Re-cutting the audio into phrases…", async (id, token) =>
         {

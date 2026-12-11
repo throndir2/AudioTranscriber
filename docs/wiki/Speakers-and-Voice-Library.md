@@ -1,9 +1,9 @@
 # Speakers and Voice Library
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-10
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-10 against 9ba3f31
 **Code:** `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.Application/AppController.cs`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Storage`
 
 Speaker labels are editable display labels, not verified identities. The speaker model
@@ -19,21 +19,25 @@ A name that already exists, case-insensitively, reuses that speaker. Choosing th
 of another speaker merges the two after confirmation. Lines you label show **Set by
 you** and later analysis does not change them.
 
-## Fill speakers
+## Fill speakers automatically
 
-The quickest way to label a whole recording:
+Speakers fill in automatically in the background as lines are transcribed, when you
+label or rename a speaker, and as remembered voices are matched from the voice library:
 
-1. Right-click a few lines for each person and **Set speaker**.
-2. Press **Fill speakers from my labels** on the **Transcript** tab.
+1. Right-click a few lines for each person and **Set speaker** (or let remembered voices
+   from the voice library match automatically on a new recording).
+2. Unlabeled lines are matched by voice automatically using cached per-line voice
+   fingerprints, and short unclear gaps between lines of the same speaker are bridged.
 
-Eligible lines are compared with labeled examples of the same track kind.
-Tracks without labeled examples are left unchanged. Lines you labeled are never changed;
-unclear lines keep their label (label a few of
-those and run it again). It runs locally.
+Eligible lines are compared with labeled examples of the same track kind (and with
+remembered voices from the voice library on output and imported tracks when **Remember
+speakers** is on). Microphone tracks without labeled examples are left unchanged. Lines
+you labeled are never changed; unclear lines keep their label. It runs locally.
 
-When you label clear speech, the app also embeds that voice into the speaker's profile
-and re-checks unknown speech windows. **Analyze speakers** re-checks every window with
-the current profiles.
+If you want to force a full pass immediately and see the match summary, use **Speaker
+names → Fill speakers now**. When you label clear speech, the app also embeds that voice
+into the speaker's profile and re-checks unknown speech windows. **Privacy / models →
+Analyze selected session speakers** re-checks every window with the current profiles.
 
 ## Name the microphone
 

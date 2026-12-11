@@ -107,7 +107,7 @@ The speech model downloads by itself the first time you start the app.
 
 ### 🗣️ Knows who's talking
 - **Automatic speaker labels**, worked out on your PC.
-- Right-click a line to **name the speaker**. Name a few lines and **Fill speakers** labels the rest by voice.
+- Right-click a line to **name the speaker**. Matching speakers fill in automatically by voice as lines arrive and as you label them.
 - The **voice library** remembers people, so the next recording names them for you.
 - Gave someone two names? Use the same name twice and they **merge**.
 - Name your **microphone** once and every mic line follows.
