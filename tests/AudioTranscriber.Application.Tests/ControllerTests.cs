@@ -327,6 +327,68 @@ public sealed class ControllerTests
     }
 
     [Fact]
+    public async Task AutoFillRunsAutomaticallyAfterAssigningSpeaker()
+    {
+        await using var fixture = new Fixture();
+        fixture.App.AutoFillDebounce = TimeSpan.FromMilliseconds(50);
+        fixture.Provider.SegmentMilliseconds = 1500;
+        fixture.Provider.Release.TrySetResult();
+        var session = await fixture.App.StartRecordingAsync("Auto fill test", "synthetic-output", null, "local-whisper", "en", false);
+        float[] Voice(double amplitude) => Enumerable.Range(0, 32000).Select(i => (float)(amplitude * Math.Sin(2 * Math.PI * 300 * i / 16000.0))).ToArray();
+        foreach (var loud in new[] { true, false, true, false, true, false }) fixture.Capture.EmitAudio(fixture.Capture.TrackId, Voice(loud ? 0.5 : 0.05));
+        await fixture.App.StopRecordingAsync();
+        await UntilAsync(() => fixture.App.Store.GetProgress(session.Id) is { Pending: 0, Running: 0, Succeeded: > 0 }, 30);
+        var rows = fixture.App.Store.GetTranscriptPage(session.Id);
+        Assert.True(rows.Count >= 6);
+        var alice = fixture.App.GetOrCreateSpeaker(session.Id, "Alice");
+        var bob = fixture.App.GetOrCreateSpeaker(session.Id, "Bob");
+        fixture.App.AssignSpeaker(session.Id, [rows[0].Id], alice.Id);
+        fixture.App.AssignSpeaker(session.Id, [rows[1].Id], bob.Id);
+
+        await UntilAsync(() => fixture.App.Store.GetTranscriptPage(session.Id).Skip(2).Take(4).All(row => row.VoiceFilled), 15);
+
+        var filled = fixture.App.Store.GetTranscriptPage(session.Id);
+        Assert.Equal(["Alice", "Bob", "Alice", "Bob", "Alice", "Bob"], filled.Take(6).Select(row => row.SpeakerName));
+    }
+
+    [Fact]
+    public async Task AutoFillMatchesRememberedVoicesInNewSessionWithoutManualLabels()
+    {
+        await using var fixture = new Fixture();
+        fixture.App.AutoFillDebounce = TimeSpan.FromMilliseconds(50);
+        fixture.Provider.SegmentMilliseconds = 1500;
+        fixture.Provider.Release.TrySetResult();
+        float[] Voice(double amplitude) => Enumerable.Range(0, 32000).Select(i => (float)(amplitude * Math.Sin(2 * Math.PI * 300 * i / 16000.0))).ToArray();
+
+        // Session 1: teach Alice and Bob to the cross-session voice library.
+        var session1 = await fixture.App.StartRecordingAsync("Session 1", "synthetic-output", null, "local-whisper", "en", false);
+        foreach (var loud in new[] { true, false }) fixture.Capture.EmitAudio(fixture.Capture.TrackId, Voice(loud ? 0.5 : 0.05));
+        await fixture.App.StopRecordingAsync();
+        await UntilAsync(() => fixture.App.Store.GetProgress(session1.Id) is { Pending: 0, Running: 0, Succeeded: > 0 }, 30);
+        var rows1 = fixture.App.Store.GetTranscriptPage(session1.Id);
+        Assert.True(rows1.Count >= 2);
+        fixture.App.AssignSpeaker(session1.Id, [rows1[0].Id], fixture.App.GetOrCreateSpeaker(session1.Id, "Alice").Id);
+        fixture.App.AssignSpeaker(session1.Id, [rows1[1].Id], fixture.App.GetOrCreateSpeaker(session1.Id, "Bob").Id);
+        await fixture.App.FillSpeakersFromLabelsAsync(session1.Id);
+        Assert.Equal(["Alice", "Bob"], fixture.App.GetVoiceLibrary().Select(v => v.Name).OrderBy(n => n).ToArray());
+
+        // Session 2: zero manual labels — auto-fill should label lines directly from the Voice Library.
+        var session2 = await fixture.App.StartRecordingAsync("Session 2", "synthetic-output", null, "local-whisper", "en", false);
+        foreach (var loud in new[] { true, false, true, false }) fixture.Capture.EmitAudio(fixture.Capture.TrackId, Voice(loud ? 0.5 : 0.05));
+        await fixture.App.StopRecordingAsync();
+        await UntilAsync(() => fixture.App.Store.GetProgress(session2.Id) is { Pending: 0, Running: 0, Succeeded: > 0 }, 30);
+
+        await UntilAsync(() =>
+        {
+            var page = fixture.App.Store.GetTranscriptPage(session2.Id);
+            return page.Count >= 4 && page.Take(4).All(row => row.VoiceFilled);
+        }, 15);
+
+        var filled2 = fixture.App.Store.GetTranscriptPage(session2.Id);
+        Assert.Equal(["Alice", "Bob", "Alice", "Bob"], filled2.Take(4).Select(row => row.SpeakerName));
+    }
+
+    [Fact]
     public async Task SourceNamedSpeechLabelsExistingAndLaterLinesOfTheTrack()
     {
         await using var fixture = new Fixture();

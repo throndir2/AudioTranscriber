@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-10
 **Audience:** Users
-**Last verified:** 2026-12-10 against b1174a7
+**Last verified:** 2026-12-10 against 9ba3f31
 **Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Discord`, `src/AudioTranscriber.Integrations`
 
 AudioTranscriber is a native .NET 10 x64 Avalonia application for Windows and
@@ -325,8 +325,9 @@ Use **Re-transcribe** to cut recorded or imported audio again with the current
 pause setting. The app removes the old recognition rows and jobs, then queues
 recognition and speaker analysis again. Your original audio stays unchanged.
 Text corrections are discarded. Speakers you set by hand are kept as time-based
-hints and applied to the new lines. Use **Fill speakers from my labels** after
-the new transcript is ready to copy matching labels to other lines.
+hints and applied to the new lines, and matching speakers fill in automatically
+as the new transcript arrives. Audio endpoints also refresh automatically when
+not recording.
 
 ### Session library storage
 

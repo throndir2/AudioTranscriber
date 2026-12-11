@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-10
 **Audience:** Contributors
-**Last verified:** 2026-12-10 against b1174a7
+**Last verified:** 2026-12-10 against 9ba3f31
 **Code:** `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Worker`, `src/AudioTranscriber.Application`
 
 ## What runs locally
@@ -212,15 +212,23 @@ The app never infers identity from names, but user actions feed the registry:
   margin, or `VoiceLibrary.BestMatch` against an automatic "Speaker N"), an
   automatic "Speaker N" is merged into the labeled speaker, while a user-named
   one is only reported.
-- **Fill speakers from my labels** (`FillSpeakersFromLabelsAsync`) also saves up
-  to three diverse embeddings per named speaker to the cross-session voice
-  library when `RememberVoices` is enabled, and runs `RecognizeVoicesLocked`.
+- **Automatic speaker fill** (`FillSpeakersFromLabelsAsync` / `ScheduleAutoFill`)
+  runs continuously in the background (debounced per session) as new lines are
+  transcribed, after diarization completes, and when the user labels or renames a
+  speaker. It matches per-line cached fingerprints against both session manual
+  labels and cross-session voice library voices (`VoiceLibrary.MatchThreshold` for
+  voice-library candidates on output/imported tracks), bridges short unclear gaps,
+  saves up to three diverse embeddings per manually labeled named speaker to the
+  cross-session voice library when `RememberVoices` is enabled, and runs
+  `RecognizeVoicesLocked`. It can also be triggered manually from **Speaker names
+  → Fill speakers now**.
 - **Renaming to an existing name** (`RenameSpeakerAsync`) merges: the dropped
   identity gets `MergedIntoId`, its rows and turns move to the kept ID, and its
   speaker row is removed. The ID with a voice profile is kept.
 - After enrollment or a merge, finished speaker windows that still contain an
-  unattributed turn are re-queued; **Analyze speakers** re-queues every window.
-  Registry reads/writes by analysis, enrollment and merges are serialized.
+  unattributed turn are re-queued; **Privacy / models → Analyze selected session
+  speakers** re-queues every window. Registry reads/writes by analysis, enrollment
+  and merges are serialized.
 
 ## Cross-session voice library
 

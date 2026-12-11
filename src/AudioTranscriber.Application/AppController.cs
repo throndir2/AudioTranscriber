@@ -51,7 +51,10 @@ public sealed class AppController : IAppController
     private readonly SemaphoreSlim registryGate = new(1, 1);
     // Guards read-modify-write of the cross-session voice library. Lock order: registryGate, then voiceGate.
     private readonly object voiceGate = new();
+    private readonly ConcurrentDictionary<Guid, SemaphoreSlim> fillGates = new();
+    private readonly ConcurrentDictionary<Guid, CancellationTokenSource> autoFillPending = new();
     private readonly ConcurrentDictionary<Guid, Task> backgroundTasks = new();
+    public TimeSpan AutoFillDebounce { get; set; } = TimeSpan.FromMilliseconds(1500);
     private readonly WakeSignal wake = new();
     private readonly ConcurrentDictionary<Guid, Task> mediaTasks = new();
     private readonly ConcurrentDictionary<Guid, CancellationTokenSource> mediaCancellation = new();
@@ -515,6 +518,7 @@ public sealed class AppController : IAppController
         progress?.Report("Segmentation and speaker embedding models are installed and hash-verified.");
         Store.ReleaseProviderJobs(DiarizationProvider);
         wake.Release();
+        if (RecordingSessionId is { } active) ScheduleAutoFill(active);
         Notify("Speaker models are ready. Speaker analysis that was waiting for them continues automatically.");
     }
 
@@ -813,6 +817,7 @@ public sealed class AppController : IAppController
         {
             var ids = segmentIds.ToArray();
             StartBackground(token => LearnVoiceAsync(sessionId, speaker, speakerGuid, ids, token));
+            ScheduleAutoFill(sessionId);
         }
     }
 
@@ -840,6 +845,7 @@ public sealed class AppController : IAppController
         }
         finally { registryGate.Release(); }
         TranscriptChanged?.Invoke(sessionId);
+        ScheduleAutoFill(sessionId);
         var memory = remembered is null ? "" : $" Remembered {remembered.Name}'s voice, so future recordings name them automatically.";
         if (existing is null)
         {
@@ -1070,117 +1076,247 @@ public sealed class AppController : IAppController
     private const int VoiceBridgeRows = 3;
     private static readonly long VoiceBridgeTicks = 30 * TimeSpan.TicksPerSecond;
 
+    private const string VoiceCandidatePrefix = "voice:";
+
+    private void ScheduleAutoFill(Guid sessionId)
+    {
+        if (disposed || shutdown.IsCancellationRequested || !DiarizationModelsReady) return;
+        var next = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token);
+        var previous = autoFillPending.AddOrUpdate(sessionId, next, (_, existing) => next);
+        if (previous is not null && !ReferenceEquals(previous, next))
+        {
+            try { previous.Cancel(); } catch (ObjectDisposedException) { }
+            previous.Dispose();
+        }
+        var delay = AutoFillDebounce;
+        StartBackground(async _ =>
+        {
+            try
+            {
+                if (delay > TimeSpan.Zero) await Task.Delay(delay, next.Token);
+                if (next.IsCancellationRequested || shutdown.IsCancellationRequested) return;
+                await FillSpeakersCoreAsync(sessionId, manual: false, progress: null, next.Token);
+            }
+            catch (OperationCanceledException) { }
+            catch (KeyNotFoundException) { }
+            catch (Exception error) when (IsOperational(error))
+            {
+                AppLog.Info($"Automatic speaker fill skipped for session {sessionId}: {error.Message}");
+            }
+            finally
+            {
+                if (autoFillPending.TryRemove(new KeyValuePair<Guid, CancellationTokenSource>(sessionId, next)))
+                    next.Dispose();
+            }
+        });
+    }
+
     /// <summary>
-    /// Uses every line the user labeled as a voice sample of that speaker, then gives each other line the labeled speaker
-    /// whose samples it sounds closest to. Lines the user labeled are never changed; unclear lines keep their label.
-    /// Tracks are matched by kind, so microphone lines are only filled when some microphone line is labeled.
+    /// Uses every line the user labeled (plus remembered voices from the voice library when enabled) as voice samples,
+    /// then gives each other line the speaker whose samples it sounds closest to. Lines the user labeled are never
+    /// changed; unclear lines keep their label. Tracks are matched by kind, so microphone lines are only filled when
+    /// some microphone line is labeled.
     /// </summary>
     public async Task<SpeakerFillSummary> FillSpeakersFromLabelsAsync(Guid sessionId, IProgress<string>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        (await FillSpeakersCoreAsync(sessionId, manual: true, progress, cancellationToken))!;
+
+    private async Task<SpeakerFillSummary?> FillSpeakersCoreAsync(Guid sessionId, bool manual, IProgress<string>? progress,
+        CancellationToken cancellationToken)
     {
         if (!DiarizationModelsReady)
-            throw new InvalidOperationException("The speaker models aren't installed yet. They download automatically; you can also install them from Privacy / models.");
-        var session = Store.GetSession(sessionId);
-        var kinds = Store.GetTracks(sessionId).ToDictionary(track => track.Id, track => track.Kind);
-        var rows = await Task.Run(() => Store.EnumerateTranscript(sessionId)
-            .Where(row => kinds.GetValueOrDefault(row.TrackId) is "Loopback" or "Microphone" or "Imported" &&
-                          !row.Provenance.StartsWith("WebVTT ", StringComparison.Ordinal)).ToArray(), cancellationToken);
-        var labeled = rows.Where(row => row.ManualSpeaker && row.SpeakerId is not null).ToArray();
-        if (labeled.Length == 0)
-            throw new InvalidOperationException("Set the speaker on a few lines first (right-click a line → Set speaker). " +
-                "Those lines are the voice samples the rest of the recording is matched to.");
-        var labeledKinds = labeled.Select(row => kinds[row.TrackId]).ToHashSet();
-        var targets = rows.Where(row => labeledKinds.Contains(kinds[row.TrackId]) && !(row.ManualSpeaker && row.SpeakerId is null) &&
-                                        SampleSpan(row) >= VoiceClipMinSamples).ToArray();
-        var vectors = await EmbedRowsAsync(session, targets, progress, cancellationToken);
-
-        var examples = labeled.Where(row => vectors.GetValueOrDefault(row.Id) is not null).GroupBy(row => kinds[row.TrackId])
-            .ToDictionary(kind => kind.Key, kind => kind.GroupBy(row => row.SpeakerId!)
-                .ToDictionary(speaker => speaker.Key, speaker => speaker.Select(row => vectors[row.Id]!).ToArray()));
-        if (examples.Count == 0)
-            throw new InvalidOperationException("The lines you labeled are too short to learn voices from. Label a few longer lines " +
-                "(at least a second of speech each) and try again.");
-
-        // Leave-one-out: how often a labeled line, matched against the other labeled lines, lands on the speaker you chose.
-        int evaluated = 0, agreed = 0;
-        foreach (var row in labeled)
         {
-            if (vectors.GetValueOrDefault(row.Id) is not { } vector || !examples.TryGetValue(kinds[row.TrackId], out var group) || group.Count < 2) continue;
-            evaluated++;
-            if (PickVoice(vector, group, vector) == row.SpeakerId) agreed++;
+            if (manual)
+                throw new InvalidOperationException("The speaker models aren't installed yet. They download automatically; you can also install them from Privacy / models.");
+            return null;
         }
-
-        var assignments = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var row in rows)
-            if (!row.ManualSpeaker && examples.TryGetValue(kinds[row.TrackId], out var group) &&
-                vectors.GetValueOrDefault(row.Id) is { } vector && PickVoice(vector, group, null) is { } speaker)
-                assignments[row.Id] = speaker;
-        // Short unclear stretches between two lines of the same speaker on a track are that speaker too,
-        // so their lines join into one passage instead of being split by a stray label.
-        foreach (var track in rows.GroupBy(row => row.TrackId))
+        var gate = fillGates.GetOrAdd(sessionId, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken);
+        try
         {
-            if (!examples.ContainsKey(kinds[track.Key])) continue;
-            var ordered = track.OrderBy(row => row.StartTicks).ToArray();
-            string? Known(TranscriptRow row) => row.ManualSpeaker ? row.SpeakerId : assignments.GetValueOrDefault(row.Id);
-            bool Resolved(TranscriptRow row) => row.ManualSpeaker || assignments.ContainsKey(row.Id);
-            for (var start = 1; start < ordered.Length - 1; start++)
-            {
-                if (Resolved(ordered[start])) continue;
-                var end = start;
-                while (end + 1 < ordered.Length && !Resolved(ordered[end + 1])) end++;
-                var (before, after) = (ordered[start - 1], end + 1 < ordered.Length ? ordered[end + 1] : null);
-                if (after is not null && end - start < VoiceBridgeRows && Known(before) is { } speaker && Known(after) == speaker &&
-                    after.StartTicks - before.EndTicks <= VoiceBridgeTicks)
-                    for (var index = start; index <= end; index++) assignments[ordered[index].Id] = speaker;
-                start = end;
-            }
-        }
-
-        var changed = rows.Count(row => assignments.TryGetValue(row.Id, out var speaker) && speaker != row.SpeakerId);
-        var candidates = rows.Count(row => !row.ManualSpeaker && examples.ContainsKey(kinds[row.TrackId]));
-        await Task.Run(() => Store.ApplyVoiceFill(sessionId, assignments.Select(pair => (pair.Key, pair.Value)).ToArray()), CancellationToken.None);
-        if (RememberVoices)
-        {
-            await registryGate.WaitAsync(cancellationToken);
-            try
+            var session = Store.GetSession(sessionId);
+            if (!manual && session.ProcessingState != "Running") return null;
+            var kinds = Store.GetTracks(sessionId).ToDictionary(track => track.Id, track => track.Kind);
+            var rows = await Task.Run(() => Store.EnumerateTranscript(sessionId)
+                .Where(row => kinds.GetValueOrDefault(row.TrackId) is "Loopback" or "Microphone" or "Imported" &&
+                              !row.Provenance.StartsWith("WebVTT ", StringComparison.Ordinal)).ToArray(), cancellationToken);
+            var labeled = rows.Where(row => row.ManualSpeaker && row.SpeakerId is not null).ToArray();
+            (StoredVoice Voice, VoiceLibrary.Print Print)[] rememberedVoices = [];
+            if (RememberVoices)
             {
                 lock (voiceGate)
                 {
-                    var now = DateTimeOffset.UtcNow;
-                    var sessionSpeakers = Store.GetSpeakers(sessionId).ToDictionary(item => item.Id);
-                    var perSpeakerVectors = new Dictionary<string, List<float[]>>(StringComparer.Ordinal);
-                    foreach (var group in examples.Values)
-                        foreach (var (speakerId, vecs) in group)
-                        {
-                            if (!perSpeakerVectors.TryGetValue(speakerId, out var list)) perSpeakerVectors[speakerId] = list = [];
-                            list.AddRange(vecs);
-                        }
-                    foreach (var (speakerId, vecs) in perSpeakerVectors)
+                    rememberedVoices = Store.GetVoices()
+                        .Where(voice => voice.ModelId == DiarizationModels.EmbeddingSha256)
+                        .Select(voice => (Voice: voice, Print: VoiceLibrary.FromSamples(voice.Samples.Select(sample => sample.Values))))
+                        .Where(item => item.Print is not null)
+                        .Select(item => (item.Voice, item.Print!))
+                        .ToArray();
+                }
+            }
+            if (labeled.Length == 0 && rememberedVoices.Length == 0)
+            {
+                if (manual)
+                    throw new InvalidOperationException("Set the speaker on a few lines first (right-click a line → Set speaker). " +
+                        "Those lines are the voice samples the rest of the recording is matched to.");
+                return null;
+            }
+            var eligibleKinds = labeled.Select(row => kinds[row.TrackId]).ToHashSet();
+            if (rememberedVoices.Length > 0)
+            {
+                eligibleKinds.Add("Loopback");
+                eligibleKinds.Add("Imported");
+            }
+            var targets = rows.Where(row => eligibleKinds.Contains(kinds[row.TrackId]) && !(row.ManualSpeaker && row.SpeakerId is null) &&
+                                            SampleSpan(row) >= VoiceClipMinSamples).ToArray();
+            if (targets.Length == 0)
+            {
+                if (!manual) return null;
+                if (labeled.Length > 0)
+                    throw new InvalidOperationException("The lines you labeled are too short to learn voices from. Label a few longer lines " +
+                        "(at least a second of speech each) and try again.");
+                return new(0, 0, 0, 0, 0, null, []);
+            }
+            var vectors = await EmbedRowsAsync(session, targets, progress, cancellationToken);
+
+            var manualExamples = labeled.Where(row => vectors.GetValueOrDefault(row.Id) is not null).GroupBy(row => kinds[row.TrackId])
+                .ToDictionary(kind => kind.Key, kind => kind.GroupBy(row => row.SpeakerId!)
+                    .ToDictionary(speaker => speaker.Key, speaker => speaker.Select(row => vectors[row.Id]!).ToArray(), StringComparer.Ordinal));
+            var sessionSpeakersById = Store.GetSpeakers(sessionId).ToDictionary(item => item.Id);
+            var examples = new Dictionary<string, Dictionary<string, float[][]>>(StringComparer.Ordinal);
+            foreach (var kind in eligibleKinds)
+            {
+                var group = manualExamples.TryGetValue(kind, out var existingGroup)
+                    ? new Dictionary<string, float[][]>(existingGroup, StringComparer.Ordinal)
+                    : new Dictionary<string, float[][]>(StringComparer.Ordinal);
+                if (kind is "Loopback" or "Imported" && rememberedVoices.Length > 0)
+                {
+                    var manualNames = group.Keys
+                        .Select(id => sessionSpeakersById.GetValueOrDefault(id)?.Name)
+                        .Where(name => !string.IsNullOrWhiteSpace(name))
+                        .ToArray();
+                    foreach (var (voice, print) in rememberedVoices)
                     {
-                        if (!sessionSpeakers.TryGetValue(speakerId, out var sp)) continue;
-                        var spName = sp.Name.Trim();
-                        if (IsAutomaticName(spName) || VoiceLibrary.FromSamples(vecs) is not { } print) continue;
-                        var existing = Store.GetVoices().FirstOrDefault(voice => SameName(voice.Name, spName));
-                        SaveVoiceSamplesLocked(sessionId, speakerId, spName, print.Samples, existing, now);
+                        if (manualNames.Any(name => SameName(name!, voice.Name))) continue;
+                        group[VoiceCandidatePrefix + voice.Name] = print.Samples.ToArray();
                     }
                 }
-                RecognizeVoicesLocked(sessionId, force: false);
+                if (group.Count > 0) examples[kind] = group;
             }
-            finally { registryGate.Release(); }
+            if (examples.Count == 0)
+            {
+                if (manual)
+                    throw new InvalidOperationException("The lines you labeled are too short to learn voices from. Label a few longer lines " +
+                        "(at least a second of speech each) and try again.");
+                return null;
+            }
+
+            // Leave-one-out: how often a labeled line, matched against the other labeled lines, lands on the speaker you chose.
+            int evaluated = 0, agreed = 0;
+            foreach (var row in labeled)
+            {
+                if (vectors.GetValueOrDefault(row.Id) is not { } vector || !manualExamples.TryGetValue(kinds[row.TrackId], out var group) || group.Count < 2) continue;
+                evaluated++;
+                if (PickVoice(vector, group, vector) == row.SpeakerId) agreed++;
+            }
+
+            var rawAssignments = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var row in rows)
+                if (!row.ManualSpeaker && examples.TryGetValue(kinds[row.TrackId], out var group) &&
+                    vectors.GetValueOrDefault(row.Id) is { } vector && PickVoice(vector, group, null) is { } speaker)
+                    rawAssignments[row.Id] = speaker;
+
+            var voiceSpeakerIds = new Dictionary<string, string>(StringComparer.Ordinal);
+            var assignments = new Dictionary<string, string>(rawAssignments.Count, StringComparer.Ordinal);
+            foreach (var (rowId, candidate) in rawAssignments)
+            {
+                if (candidate.StartsWith(VoiceCandidatePrefix, StringComparison.Ordinal))
+                {
+                    var voiceName = candidate[VoiceCandidatePrefix.Length..];
+                    if (!voiceSpeakerIds.TryGetValue(voiceName, out var speakerId))
+                        voiceSpeakerIds[voiceName] = speakerId = GetOrCreateSpeaker(sessionId, voiceName).Id;
+                    assignments[rowId] = speakerId;
+                }
+                else assignments[rowId] = candidate;
+            }
+
+            // Short unclear stretches between two lines of the same speaker on a track are that speaker too,
+            // so their lines join into one passage instead of being split by a stray label.
+            foreach (var track in rows.GroupBy(row => row.TrackId))
+            {
+                if (!examples.ContainsKey(kinds[track.Key])) continue;
+                var ordered = track.OrderBy(row => row.StartTicks).ToArray();
+                string? Known(TranscriptRow row) => row.ManualSpeaker ? row.SpeakerId : assignments.GetValueOrDefault(row.Id);
+                bool Resolved(TranscriptRow row) => row.ManualSpeaker || assignments.ContainsKey(row.Id);
+                for (var start = 1; start < ordered.Length - 1; start++)
+                {
+                    if (Resolved(ordered[start])) continue;
+                    var end = start;
+                    while (end + 1 < ordered.Length && !Resolved(ordered[end + 1])) end++;
+                    var (before, after) = (ordered[start - 1], end + 1 < ordered.Length ? ordered[end + 1] : null);
+                    if (after is not null && end - start < VoiceBridgeRows && Known(before) is { } speaker && Known(after) == speaker &&
+                        after.StartTicks - before.EndTicks <= VoiceBridgeTicks)
+                        for (var index = start; index <= end; index++) assignments[ordered[index].Id] = speaker;
+                    start = end;
+                }
+            }
+
+            var changed = rows.Count(row => assignments.TryGetValue(row.Id, out var speaker) && speaker != row.SpeakerId);
+            var candidates = rows.Count(row => !row.ManualSpeaker && examples.ContainsKey(kinds[row.TrackId]));
+            if (manual || changed > 0)
+                await Task.Run(() => Store.ApplyVoiceFill(sessionId, assignments.Select(pair => (pair.Key, pair.Value)).ToArray()), CancellationToken.None);
+            if (RememberVoices && manualExamples.Count > 0)
+            {
+                await registryGate.WaitAsync(cancellationToken);
+                try
+                {
+                    lock (voiceGate)
+                    {
+                        var now = DateTimeOffset.UtcNow;
+                        var sessionSpeakers = Store.GetSpeakers(sessionId).ToDictionary(item => item.Id);
+                        var perSpeakerVectors = new Dictionary<string, List<float[]>>(StringComparer.Ordinal);
+                        foreach (var group in manualExamples.Values)
+                            foreach (var (speakerId, vecs) in group)
+                            {
+                                if (!perSpeakerVectors.TryGetValue(speakerId, out var list)) perSpeakerVectors[speakerId] = list = [];
+                                list.AddRange(vecs);
+                            }
+                        foreach (var (speakerId, vecs) in perSpeakerVectors)
+                        {
+                            if (!sessionSpeakers.TryGetValue(speakerId, out var sp)) continue;
+                            var spName = sp.Name.Trim();
+                            if (IsAutomaticName(spName) || VoiceLibrary.FromSamples(vecs) is not { } print) continue;
+                            var existing = Store.GetVoices().FirstOrDefault(voice => SameName(voice.Name, spName));
+                            SaveVoiceSamplesLocked(sessionId, speakerId, spName, print.Samples, existing, now);
+                        }
+                    }
+                    RecognizeVoicesLocked(sessionId, force: false);
+                }
+                finally { registryGate.Release(); }
+            }
+            if (manual || changed > 0) TranscriptChanged?.Invoke(sessionId);
+            var names = Store.GetSpeakers(sessionId).ToDictionary(speaker => speaker.Id, speaker => speaker.Name.Trim());
+            var perSpeaker = assignments.Values.GroupBy(id => id).OrderByDescending(group => group.Count())
+                .Select(group => (names.GetValueOrDefault(group.Key, "Unknown"), group.Count())).ToArray();
+            var skipped = rows.Count(row => !row.ManualSpeaker && !examples.ContainsKey(kinds[row.TrackId]));
+            var summary = new SpeakerFillSummary(labeled.Length, assignments.Count, changed, candidates - assignments.Count, skipped,
+                evaluated >= 5 ? (int)Math.Round(100.0 * agreed / evaluated) : null, perSpeaker);
+            if (manual)
+            {
+                Notify($"Matched {summary.Filled:N0} line(s) by voice ({summary.Changed:N0} changed)" +
+                    (perSpeaker.Length > 0 ? ": " + string.Join(", ", perSpeaker.Take(6).Select(item => $"{item.Item1} {item.Item2:N0}")) : "") + "." +
+                    (summary.Unmatched > 0 ? $" {summary.Unmatched:N0} unclear line(s) kept their label; labeling a few of them teaches more voices." : "") +
+                    (summary.AgreementPercent is { } agreement ? $" Check: your labeled lines matched their own speaker {agreement}% of the time." : "") +
+                    (skipped > 0 ? $" {skipped:N0} line(s) on tracks with no labeled lines (for example the microphone) were left as they were." : ""));
+            }
+            else if (changed > 0)
+            {
+                Notify($"Auto-filled {changed:N0} line(s) by voice" +
+                    (perSpeaker.Length > 0 ? ": " + string.Join(", ", perSpeaker.Take(6).Select(item => $"{item.Item1} {item.Item2:N0}")) : "") + ".");
+            }
+            return summary;
         }
-        TranscriptChanged?.Invoke(sessionId);
-        var names = Store.GetSpeakers(sessionId).ToDictionary(speaker => speaker.Id, speaker => speaker.Name.Trim());
-        var perSpeaker = assignments.Values.GroupBy(id => id).OrderByDescending(group => group.Count())
-            .Select(group => (names.GetValueOrDefault(group.Key, "Unknown"), group.Count())).ToArray();
-        var skipped = rows.Count(row => !row.ManualSpeaker && !examples.ContainsKey(kinds[row.TrackId]));
-        var summary = new SpeakerFillSummary(labeled.Length, assignments.Count, changed, candidates - assignments.Count, skipped,
-            evaluated >= 5 ? (int)Math.Round(100.0 * agreed / evaluated) : null, perSpeaker);
-        Notify($"Matched {summary.Filled:N0} line(s) to the speakers you labeled ({summary.Changed:N0} changed)" +
-            (perSpeaker.Length > 0 ? ": " + string.Join(", ", perSpeaker.Take(6).Select(item => $"{item.Item1} {item.Item2:N0}")) : "") + "." +
-            (summary.Unmatched > 0 ? $" {summary.Unmatched:N0} unclear line(s) kept their label; labeling a few of them and running this again teaches more voices." : "") +
-            (summary.AgreementPercent is { } agreement ? $" Check: your labeled lines matched their own speaker {agreement}% of the time." : "") +
-            (skipped > 0 ? $" {skipped:N0} line(s) on tracks with no labeled lines (for example the microphone) were left as they were." : ""));
-        return summary;
+        finally { gate.Release(); }
     }
 
     private static long SampleSpan(TranscriptRow row) => Math.Max(0, (row.EndTicks - row.StartTicks) * 16000 / TimeSpan.TicksPerSecond);
@@ -1195,6 +1331,11 @@ public sealed class AppController : IAppController
             })
             .Where(item => !double.IsNegativeInfinity(item.Score)).OrderByDescending(item => item.Score).ToArray();
         if (ranked.Length == 0) return null;
+        if (ranked[0].Speaker.StartsWith(VoiceCandidatePrefix, StringComparison.Ordinal))
+            return ranked[0].Score >= VoiceLibrary.MatchThreshold &&
+                   (ranked.Length == 1 || ranked[0].Score - ranked[1].Score >= VoiceMatchMargin)
+                ? ranked[0].Speaker
+                : null;
         if (ranked.Length == 1) return ranked[0].Score >= VoiceSoloThreshold ? ranked[0].Speaker : null;
         return ranked[0].Score >= VoiceMatchThreshold && ranked[0].Score - ranked[1].Score >= VoiceMatchMargin ? ranked[0].Speaker : null;
     }
@@ -1686,7 +1827,7 @@ public sealed class AppController : IAppController
                 var after = planned.Values.Sum(list => list.Count);
                 Notify($"Re-cut \"{session.Name}\" with a {pause:N0} ms pause: {before:N0} chunks became {after:N0} phrases. " +
                        "They are being transcribed again" + (DiarizationModelsReady ? " and speakers re-analyzed" : "") +
-                       "; lines you labeled keep their speaker. When it finishes, use Fill speakers from my labels.");
+                       "; lines you labeled keep their speaker, and speakers fill in automatically.");
             }
             finally
             {
@@ -2497,6 +2638,7 @@ public sealed class AppController : IAppController
             RefreshSpeakerAssignments(job.SessionId, job.TrackId, chunk.StartTicks,
                 chunk.StartTicks + chunk.SampleCount * TimeSpan.TicksPerSecond / 16000L);
             TranscriptChanged?.Invoke(job.SessionId);
+            ScheduleAutoFill(job.SessionId);
             if (result.Status != TranscriptionStatus.Succeeded || !result.Diagnostics.IsDefaultOrEmpty)
                 Notify($"{provider.Descriptor.Name}: {result.Status}. {string.Join("; ", result.Diagnostics.IsDefault ? [] : result.Diagnostics)}");
         }
@@ -2704,6 +2846,7 @@ public sealed class AppController : IAppController
             try { recognized = RecognizeVoicesLocked(job.SessionId, force: false); }
             catch (Exception error) when (IsOperational(error)) { Notify("Matching remembered voices failed: " + error.Message, error); }
             TranscriptChanged?.Invoke(job.SessionId);
+            ScheduleAutoFill(job.SessionId);
             if (recognized.Count > 0) Notify($"Recognized {string.Join(", ", recognized)} by voice from the voice library.");
             // Routine markers (algorithm version, short-tail padding, silence) are kept in the raw attempt, not announced.
             var notable = (result.Diagnostics.IsDefault ? [] : result.Diagnostics).Where(item => item != SherpaDiarizationService.AlgorithmVersion &&
@@ -2938,6 +3081,10 @@ public sealed class AppController : IAppController
                 finally
                 {
                     credentials.Dispose();
+                    foreach (var pending in autoFillPending.Values) pending.Dispose();
+                    autoFillPending.Clear();
+                    foreach (var gate in fillGates.Values) gate.Dispose();
+                    fillGates.Clear();
                     Store.CloseConnections();
                     libraryLock.Dispose();
                     shutdown.Dispose();
