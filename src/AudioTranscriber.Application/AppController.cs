@@ -256,7 +256,9 @@ public sealed class AppController : IAppController
     public void RetryBlockedLocalWork()
     {
         if (WhisperModelPath is not null) Store.ReleaseProviderJobs("local-whisper");
-        if (ParakeetModelReady || GpuParakeetActive) Store.ReleaseProviderJobs(SherpaParakeetProvider.ProviderId);
+        if (settings.UseGpuParakeet == true && GpuParakeetInstalled && parakeetGpu is null) StartLocalGpu();
+        if (ParakeetModelReady || GpuParakeetActive || (settings.UseGpuParakeet == true && GpuParakeetInstalled))
+            Store.ReleaseProviderJobs(SherpaParakeetProvider.ProviderId);
         if (DiarizationModelsReady) Store.ReleaseProviderJobs(DiarizationProvider);
         wake.Release();
     }
@@ -2401,10 +2403,18 @@ public sealed class AppController : IAppController
             // The GPU worker, when running, decodes without the CPU model.
             if (job.ProviderId == SherpaParakeetProvider.ProviderId && providerOverride is null && parakeetGpu is null && !ParakeetModelReady)
             {
-                if (modelSetup is { IsCompleted: false })
+                if (settings.UseGpuParakeet == true && GpuParakeetInstalled && localGpuStart is null)
+                    StartLocalGpu();
+                if (localGpuStart is { IsCompleted: false })
+                {
+                    Store.DeferJob(job, "Loading Parakeet onto your GPU; transcription starts automatically.", TimeSpan.FromSeconds(15));
+                    if (parakeetGpu is not null) Store.ReleaseProviderJobs(SherpaParakeetProvider.ProviderId);
+                    return;
+                }
+                if (modelSetup is { IsCompleted: false } || cpuParakeetSetup is { IsCompleted: false })
                 {
                     Store.DeferJob(job, "Waiting for the Parakeet model download to finish; transcription starts automatically.", TimeSpan.FromSeconds(60));
-                    if (ParakeetModelReady) Store.ReleaseProviderJobs(SherpaParakeetProvider.ProviderId);
+                    if (ParakeetModelReady || parakeetGpu is not null) Store.ReleaseProviderJobs(SherpaParakeetProvider.ProviderId);
                     return;
                 }
                 Store.FailJob(job, "The Parakeet model is not installed. Install it from Privacy / models (or choose Local Whisper); this audio is transcribed afterward.", "Blocked");
