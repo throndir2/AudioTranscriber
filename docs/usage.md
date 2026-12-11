@@ -13,12 +13,16 @@ output device, your default microphone as a separate track (when one exists),
 local Parakeet, and English. It never starts audio capture or requests cloud
 consent when its window opens. On first start (or when required local components
 are missing), a hardware-aware **Setup Wizard** detects your CPU, RAM, and GPU,
-pre-selects the smartest local setup for this PC (Visual C++ runtime on Windows,
-Parakeet TDT v3 on NVIDIA GPU or CPU, speaker diarization models, and optional
-Whisper), and installs them with live progress. You can re-run the wizard any
-time from **Privacy / models → Transcription → Run setup wizard…**, where a
-single **Transcription** card also lets you choose **Local vs Cloud**, **Parakeet
-vs Whisper**, and **GPU vs CPU** and clearly displays your active configuration.
+lets you choose whether AI summaries/templates use an **External API** (default,
+giving your full GPU to transcription) or **Local AI on this PC (Ollama / LM
+Studio)** (reserving GPU memory for local AI first), pre-selects the smartest
+local setup for this PC (Visual C++ runtime on Windows, Parakeet TDT v3 on
+NVIDIA GPU or CPU, speaker diarization models, and optional Whisper), and
+installs them with live progress. You can re-run the wizard or change the
+**Reserve GPU memory for local AI (Ollama / LM Studio)** preference any time
+from **Privacy / models → Transcription**, where a single **Transcription** card
+also lets you choose **Local vs Cloud**, **Parakeet vs Whisper**, and **GPU vs
+CPU** and clearly displays your active configuration.
 Recording and audio import do not require an NVIDIA key. Existing consented jobs
 may be resumed by the application controller; active recording sessions are
 always prioritized ahead of older queued backlogs. Revoke consent or pause jobs

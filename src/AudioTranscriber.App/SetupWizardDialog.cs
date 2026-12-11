@@ -32,14 +32,8 @@ internal static class SetupWizardDialog
         Action onProgressChanged)
     {
         var isWindows = OperatingSystem.IsWindows();
-        var steps = SetupWizardPlanner.BuildSteps(
-            plan,
-            prerequisites.VcRuntimeReady,
-            controller.GpuParakeetInstalled,
-            controller.ParakeetModelReady,
-            controller.DiarizationModelsReady,
-            controller.WhisperModelPath is not null,
-            isWindows);
+        var reserveGpuForLocalLlm = controller.LocalLlmExpected;
+        var currentPlan = plan;
 
         var window = new Window
         {
@@ -63,12 +57,20 @@ internal static class SetupWizardDialog
             FontWeight = FontWeight.SemiBold
         });
 
-        var hardwareLine = plan is not null
-            ? $"Detected: {plan.Hardware.Describe()}."
+        string FormatRecommendLine(HardwarePlan? p) =>
+            isWindows && p?.ParakeetOnGpu == true
+                ? $"Smart recommendation: Parakeet TDT v3 on your {p.Gpu!.Name} plus local speaker labeling. Everything runs privately on this PC."
+                : "Smart recommendation: Parakeet TDT v3 on CPU plus local speaker labeling. Everything runs privately on this PC.";
+
+        var hardwareLine = currentPlan is not null
+            ? $"Detected: {currentPlan.Hardware.Describe()}."
             : "Detected: Standard PC hardware.";
-        var recommendLine = isWindows && plan?.ParakeetOnGpu == true
-            ? $"Smart recommendation: Parakeet TDT v3 on your {plan.Gpu!.Name} plus local speaker labeling. Everything runs privately on this PC."
-            : "Smart recommendation: Parakeet TDT v3 on CPU plus local speaker labeling. Everything runs privately on this PC.";
+        var recommendText = new TextBlock
+        {
+            Text = FormatRecommendLine(currentPlan),
+            Foreground = Brush("Muted"),
+            TextWrapping = TextWrapping.Wrap
+        };
 
         var hwCard = new Border
         {
@@ -80,66 +82,48 @@ internal static class SetupWizardDialog
                 Children =
                 {
                     new TextBlock { Text = hardwareLine, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap },
-                    new TextBlock { Text = recommendLine, Foreground = Brush("Muted"), TextWrapping = TextWrapping.Wrap }
+                    recommendText
                 }
             }
         };
         root.Children.Add(hwCard);
 
-        var rows = new List<StepRow>();
-        var listPanel = new StackPanel { Spacing = 8 };
-        foreach (var spec in steps)
+        var externalApiRadio = new RadioButton
         {
-            var status = new TextBlock
+            GroupName = "WizardLlmMode",
+            Content = "External API (OpenRouter, NVIDIA, OpenAI, etc.) — leaves full GPU for transcription",
+            IsChecked = !reserveGpuForLocalLlm
+        };
+        var localAiRadio = new RadioButton
+        {
+            GroupName = "WizardLlmMode",
+            Content = "Local AI on this PC (Ollama / LM Studio) — reserves GPU memory for local AI first",
+            IsChecked = reserveGpuForLocalLlm
+        };
+        var llmCard = new Border
+        {
+            Classes = { "inset" },
+            Padding = new Thickness(12, 8),
+            Child = new StackPanel
             {
-                Text = spec.IsInstalled ? "✓ Installed" : spec.SizeLabel,
-                FontSize = 12,
-                FontWeight = spec.IsInstalled ? FontWeight.SemiBold : FontWeight.Normal,
-                Foreground = spec.IsInstalled ? Brush("Accent") ?? Brushes.LightGreen : Brush("Muted"),
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(12, 0, 0, 0)
-            };
-
-            var check = new CheckBox
-            {
-                IsChecked = spec.IsInstalled || spec.RecommendedByDefault,
-                IsEnabled = !spec.IsInstalled,
-                VerticalAlignment = VerticalAlignment.Top
-            };
-            AutomationProperties.SetName(check, spec.Title);
-
-            var textStack = new StackPanel
-            {
-                Spacing = 2,
+                Spacing = 4,
                 Children =
                 {
-                    new TextBlock { Text = spec.Title, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap },
-                    new TextBlock { Text = spec.Description, FontSize = 12, Foreground = Brush("Muted"), TextWrapping = TextWrapping.Wrap }
+                    new TextBlock { Text = "Where will you run AI summaries / templates?", FontWeight = FontWeight.SemiBold },
+                    externalApiRadio,
+                    localAiRadio
                 }
-            };
+            }
+        };
+        root.Children.Add(llmCard);
 
-            var dock = new DockPanel();
-            DockPanel.SetDock(status, Dock.Right);
-            dock.Children.Add(status);
-            dock.Children.Add(textStack);
-            check.Content = dock;
-
-            var rowBorder = new Border
-            {
-                Classes = { "inset" },
-                Padding = new Thickness(10, 8),
-                Child = check
-            };
-            listPanel.Children.Add(rowBorder);
-            rows.Add(new StepRow { Spec = spec, Check = check, Status = status, Succeeded = spec.IsInstalled });
-        }
+        var rows = new List<StepRow>();
+        var listPanel = new StackPanel { Spacing = 8 };
         root.Children.Add(listPanel);
 
         var progressText = new TextBlock
         {
-            Text = rows.All(r => r.Spec.IsInstalled || r.Check.IsChecked != true)
-                ? "Everything recommended is already installed."
-                : "Audio never leaves this PC. All downloads are SHA-256 verified.",
+            Text = "Audio never leaves this PC. All downloads are SHA-256 verified.",
             Foreground = Brush("Muted"),
             TextWrapping = TextWrapping.Wrap
         };
@@ -155,7 +139,7 @@ internal static class SetupWizardDialog
         var skipButton = new Button { Content = isFirstRun ? "Skip for now" : "Close" };
         var installButton = new Button
         {
-            Content = rows.Any(r => !r.Spec.IsInstalled && r.Check.IsChecked == true) ? "Install selected" : "Finish",
+            Content = "Install selected",
             Classes = { "primary" },
             IsDefault = true
         };
@@ -177,7 +161,7 @@ internal static class SetupWizardDialog
         var completed = false;
         var dismissed = false;
         var usedGpu = controller.GpuParakeetEnabled == true || controller.GpuParakeetInstalled;
-        var whisperModelId = plan?.WhisperModelId ?? LocalWhisperModelCatalog.Recommended.Id;
+        var whisperModelId = currentPlan?.WhisperModelId ?? LocalWhisperModelCatalog.Recommended.Id;
 
         void UpdateInstallLabel()
         {
@@ -187,8 +171,92 @@ internal static class SetupWizardDialog
             installButton.Content = failed > 0 ? "Retry failed" : pending > 0 ? "Install selected" : "Finish";
         }
 
-        foreach (var row in rows)
-            row.Check.IsCheckedChanged += (_, _) => UpdateInstallLabel();
+        void RebuildSteps()
+        {
+            var steps = SetupWizardPlanner.BuildSteps(
+                currentPlan,
+                prerequisites.VcRuntimeReady,
+                controller.GpuParakeetInstalled,
+                controller.ParakeetModelReady,
+                controller.DiarizationModelsReady,
+                controller.WhisperModelPath is not null,
+                isWindows);
+
+            rows.Clear();
+            listPanel.Children.Clear();
+            foreach (var spec in steps)
+            {
+                var status = new TextBlock
+                {
+                    Text = spec.IsInstalled ? "✓ Installed" : spec.SizeLabel,
+                    FontSize = 12,
+                    FontWeight = spec.IsInstalled ? FontWeight.SemiBold : FontWeight.Normal,
+                    Foreground = spec.IsInstalled ? Brush("Accent") ?? Brushes.LightGreen : Brush("Muted"),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(12, 0, 0, 0)
+                };
+
+                var check = new CheckBox
+                {
+                    IsChecked = spec.IsInstalled || spec.RecommendedByDefault,
+                    IsEnabled = !spec.IsInstalled,
+                    VerticalAlignment = VerticalAlignment.Top
+                };
+                AutomationProperties.SetName(check, spec.Title);
+                check.IsCheckedChanged += (_, _) => UpdateInstallLabel();
+
+                var textStack = new StackPanel
+                {
+                    Spacing = 2,
+                    Children =
+                    {
+                        new TextBlock { Text = spec.Title, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap },
+                        new TextBlock { Text = spec.Description, FontSize = 12, Foreground = Brush("Muted"), TextWrapping = TextWrapping.Wrap }
+                    }
+                };
+
+                var dock = new DockPanel();
+                DockPanel.SetDock(status, Dock.Right);
+                dock.Children.Add(status);
+                dock.Children.Add(textStack);
+                check.Content = dock;
+
+                var rowBorder = new Border
+                {
+                    Classes = { "inset" },
+                    Padding = new Thickness(10, 8),
+                    Child = check
+                };
+                listPanel.Children.Add(rowBorder);
+                rows.Add(new StepRow { Spec = spec, Check = check, Status = status, Succeeded = spec.IsInstalled });
+            }
+
+            recommendText.Text = FormatRecommendLine(currentPlan);
+            whisperModelId = currentPlan?.WhisperModelId ?? LocalWhisperModelCatalog.Recommended.Id;
+            progressText.Text = rows.All(r => r.Spec.IsInstalled || r.Check.IsChecked != true)
+                ? "Everything recommended is already installed."
+                : "Audio never leaves this PC. All downloads are SHA-256 verified.";
+            UpdateInstallLabel();
+        }
+
+        RebuildSteps();
+
+        void OnLlmModeChanged()
+        {
+            if (installing) return;
+            var nextLocal = localAiRadio.IsChecked == true;
+            if (nextLocal == reserveGpuForLocalLlm) return;
+            reserveGpuForLocalLlm = nextLocal;
+            controller.LocalLlmExpected = reserveGpuForLocalLlm;
+            currentPlan = controller.HardwarePlan ?? (currentPlan is not null
+                ? HardwareAdvisor.Plan(currentPlan.Hardware, reserveGpuForLocalLlm, parakeetGpuSupported: isWindows)
+                : null);
+            RebuildSteps();
+            onProgressChanged();
+        }
+
+        externalApiRadio.IsCheckedChanged += (_, _) => OnLlmModeChanged();
+        localAiRadio.IsCheckedChanged += (_, _) => OnLlmModeChanged();
 
         skipButton.Click += (_, _) =>
         {
@@ -216,6 +284,8 @@ internal static class SetupWizardDialog
             var token = cts.Token;
             installButton.IsEnabled = false;
             skipButton.IsEnabled = false;
+            externalApiRadio.IsEnabled = false;
+            localAiRadio.IsEnabled = false;
             cancelButton.IsVisible = true;
             progressBar.IsVisible = true;
             foreach (var r in rows) r.Check.IsEnabled = false;
@@ -279,9 +349,9 @@ internal static class SetupWizardDialog
                 }
             }
 
-            if (plan is not null)
+            if (currentPlan is not null)
             {
-                try { controller.SetWhisperGpu(plan.WhisperOnGpu); }
+                try { controller.SetWhisperGpu(currentPlan.WhisperOnGpu); }
                 catch { }
             }
             if (!usedGpu && rows.Any(r => r.Spec.Id == SetupWizardPlanner.ParakeetCpuId && r.Succeeded) && controller.GpuParakeetEnabled is null)
@@ -300,6 +370,8 @@ internal static class SetupWizardDialog
             cancelButton.IsVisible = false;
             installButton.IsEnabled = true;
             skipButton.IsEnabled = true;
+            externalApiRadio.IsEnabled = true;
+            localAiRadio.IsEnabled = true;
             foreach (var r in rows) r.Check.IsEnabled = !r.Succeeded;
 
             if (!anyFailed && !token.IsCancellationRequested)
@@ -322,7 +394,8 @@ internal static class SetupWizardDialog
             completed,
             dismissed,
             usedGpu,
-            SherpaParakeetProvider.ProviderId);
+            SherpaParakeetProvider.ProviderId,
+            reserveGpuForLocalLlm);
     }
 
     private static IBrush? Brush(string key) =>

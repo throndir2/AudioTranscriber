@@ -3,7 +3,12 @@ using AudioTranscriber.Providers;
 
 namespace AudioTranscriber.App;
 
-public sealed record SetupWizardResult(bool Completed, bool Dismissed, bool UsedGpuParakeet, string? RecommendedProviderId);
+public sealed record SetupWizardResult(
+    bool Completed,
+    bool Dismissed,
+    bool UsedGpuParakeet,
+    string? RecommendedProviderId,
+    bool ReserveGpuForLocalLlm = false);
 
 public sealed record SetupStepSpec(
     string Id,
@@ -32,6 +37,7 @@ public static class SetupWizardPlanner
         bool isWindows)
     {
         var steps = new List<SetupStepSpec>();
+        var cudaGpu = isWindows ? plan?.Hardware.Gpus.FirstOrDefault(g => g.CanRunParakeet) : null;
         var recommendGpu = isWindows && plan?.ParakeetOnGpu == true;
         var whisper = LocalWhisperModelCatalog.All.FirstOrDefault(m => m.Id == plan?.WhisperModelId)
                       ?? LocalWhisperModelCatalog.Recommended;
@@ -48,16 +54,17 @@ public static class SetupWizardPlanner
                 Required: true));
         }
 
-        if (recommendGpu)
+        if (cudaGpu is not null)
         {
-            var gpuName = plan?.Gpu?.Name ?? "NVIDIA GPU";
             steps.Add(new SetupStepSpec(
                 ParakeetGpuId,
-                $"Parakeet TDT v3 · NVIDIA GPU ({gpuName})",
-                "Recommended for this PC: fast, private local transcription on your GPU (25 European languages). Includes CUDA runtime + model.",
+                $"Parakeet TDT v3 · NVIDIA GPU ({cudaGpu.Name})",
+                recommendGpu
+                    ? "Recommended for this PC: fast, private local transcription on your GPU (25 European languages). Includes CUDA runtime + model."
+                    : $"Optional GPU acceleration ({plan?.ParakeetReason ?? "leaves less GPU memory for local AI"}). Includes CUDA runtime + model.",
                 $"~{ParakeetGpuPackage.DownloadBytes / 1e9:0.0} GB",
                 gpuParakeetInstalled,
-                RecommendedByDefault: !gpuParakeetInstalled));
+                RecommendedByDefault: recommendGpu && !gpuParakeetInstalled));
         }
 
         steps.Add(new SetupStepSpec(
