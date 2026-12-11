@@ -8,12 +8,20 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+### Added
+
+- Added a hardware-aware **Setup Wizard** that opens on first run (or when required local components are missing), detects your CPU, RAM, and GPU, pre-selects the smartest local setup for your PC, and installs Visual C++ runtime, Parakeet (GPU or CPU), speaker diarization models, and optional Whisper with live progress. Re-run it anytime from **Privacy / models → Transcription → Run setup wizard…**. (#92)
+
 ### Changed
 
+- Unified **Privacy / models** into a single **Transcription** card at the top showing your active configuration summary with clear **Local vs Cloud**, **Parakeet vs Whisper**, and **GPU vs CPU** choices, and updated the **Record / import** provider dropdown to show live model and device labels plus a notice when changing providers mid-recording. (#92)
 - Combined **Local Parakeet** and **Parakeet on the NVIDIA GPU** into a single **Local Parakeet** card on **Privacy / models** that clearly shows whether Parakeet is active on your NVIDIA GPU or CPU, and skips downloading the 465 MiB CPU model at startup when GPU Parakeet is already installed. (#91)
+- **Re-transcribe…** can now switch an existing session to your currently selected transcription provider. (#92)
 
 ### Fixed
 
+- Active recording sessions are now prioritized ahead of older queued backlogs so live transcription continues immediately without waiting for previous sessions to finish. (#92)
+- Updated the pinned speaker diarization model manifest (`wespeaker_en_voxceleb_resnet34_LM.onnx`) to match the current upstream release and automatically replace stale/mismatched model files on disk so speaker labeling works again. (#92)
 - Updated the pinned Local Parakeet CPU model manifest (`sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2`) to match the current upstream release so automatic and manual CPU model downloads succeed again. (#91)
 
 ## v0.2.11 - 2026-12-06
