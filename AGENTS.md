@@ -1,13 +1,15 @@
 # AudioTranscriber agent bootstrap
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-14
 **Audience:** Coding agents
-**Last verified:** 2026-11-14 against dd2b650
-**Code:** `.github/github-app.yml`, `.github/mcp.json`, `scripts/kb/check_kb.py`
+**Last verified:** 2026-12-14 against 82ded2f
+**Code:** `.github/github-app.yml`, `.github/mcp.json`, `scripts/kb/check_task.py`, `scripts/kb/check_kb.py`
 
 Follow the repository rules in [.github/copilot-instructions.md](.github/copilot-instructions.md).
-Start at [docs/README.md](docs/README.md) for the source map.
+Use the [source map](docs/README.md) and the [agent workflow](docs/internal/agent-workflow.md).
+Before editing, record `goal`, `inputs`, `output`, `constraints` and `done_when` outside Git.
+Run `python scripts\kb\check_task.py --plan $task` with the path to that record.
 
 ## Knowledge Base First (Required)
 
@@ -30,5 +32,8 @@ Use [the KB contract](docs/internal/knowledge-base.md) and [local check](docs/in
 
 ## Definition of done
 
-Check the change locally. Update the KB and run its check before committing, pushing, and merging.
-Follow the existing merge and cleanup rules. Do not run hosted validation or change workflows for KB work.
+Run the [local checks](docs/internal/agent-workflow.md#choose-the-check-first) for each criterion.
+Run `python scripts\kb\check_task.py $task` to check the recorded evidence.
+Update the KB and run its check before committing, pushing, and merging.
+Follow the existing merge and [cleanup](docs/cleanup.md) rules. Never run GitHub Actions or hosted validation.
+Do not change workflows for KB work.
