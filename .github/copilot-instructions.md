@@ -1,15 +1,18 @@
 # AudioTranscriber repository instructions
 
 **Status:** Implemented
-**Last Updated:** 2026-12-06
+**Last Updated:** 2026-12-14
 **Audience:** Contributors and coding agents
-**Last verified:** 2026-12-06 against caedfed
-**Code:** `.github/github-app.yml`, `.github/mcp.json`, `scripts/Setup.ps1`, `scripts/kb/check_kb.py`
+**Last verified:** 2026-12-14 against 82ded2f
+**Code:** `.github/github-app.yml`, `.github/mcp.json`, `scripts/Setup.ps1`, `scripts/kb/check_kb.py`, `scripts/kb/check_task.py`
 
 AudioTranscriber is a public, Windows and Linux x64 (.NET/Avalonia) recording-first audio
 transcriber with local/hosted speech recognition, speaker diarization, a session
 library, output templates, and an MCP server. Releases are public on GitHub and
 installed copies self-update from the latest release.
+
+Follow the [agent workflow](../docs/internal/agent-workflow.md) for repository changes.
+Check the task contract before edits and the local evidence before publication.
 
 ## Layout
 
@@ -75,5 +78,5 @@ notes, and the release fails if that section is missing.
 ## Definition of done and merge
 
 - Check the requested change locally, update the KB, and run its check before merge.
-- Commit, push, and open a pull request against `main`. Merge your own locally checked changes without waiting for review.
+- Commit, push, and open a pull request against `main`. Merge your own checked changes without waiting for GitHub review.
 - Use squash merge. Do not start hosted validation. Keep the existing cleanup and public-data rules.
