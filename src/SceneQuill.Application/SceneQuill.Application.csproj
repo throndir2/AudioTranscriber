@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="SceneQuill.Application.Tests" />
     <ProjectReference Include="..\SceneQuill.Core\SceneQuill.Core.csproj" />
     <ProjectReference Include="..\SceneQuill.Audio\SceneQuill.Audio.csproj" />
     <ProjectReference Include="..\SceneQuill.Providers\SceneQuill.Providers.csproj" />

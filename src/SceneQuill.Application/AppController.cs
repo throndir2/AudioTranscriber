@@ -52,7 +52,7 @@ public sealed class AppController : IAppController
     // Guards read-modify-write of the cross-session voice library. Lock order: registryGate, then voiceGate.
     private readonly object voiceGate = new();
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> fillGates = new();
-    private readonly ConcurrentDictionary<Guid, CancellationTokenSource> autoFillPending = new();
+    private readonly ConcurrentDictionary<Guid, object> autoFillPending = new();
     private readonly ConcurrentDictionary<Guid, Task> backgroundTasks = new();
     public TimeSpan AutoFillDebounce { get; set; } = TimeSpan.FromMilliseconds(1500);
     private readonly WakeSignal wake = new();
@@ -79,7 +79,11 @@ public sealed class AppController : IAppController
     private readonly Func<string, ITranscriptionProvider>? providerOverride;
     private readonly Func<IDiarizationService>? diarizationOverride;
     // Speech recognition and speaker analysis run in independent lanes so text is never queued behind speaker work.
-    private readonly JobLane speechLane = new(), speakerLane = new();
+    private readonly JobLane speechLane = new();
+    private readonly JobLane[] speakerLanes = [new(), new(), new(), new()];
+    private IEnumerable<JobLane> AllLanes => speakerLanes.Prepend(speechLane);
+    private readonly SpeakerBudget speakerBudget = new();
+    private readonly SpeakerAnalysisCache analysisCache = new();
     private readonly Task scheduler, speakerScheduler;
     private Guid? microphoneTrackId;
     private volatile LocalSettings settings;
@@ -171,8 +175,8 @@ public sealed class AppController : IAppController
         this.capture.Fault += OnCaptureFault;
         if (this.playback is AudioPlaybackService player)
             player.PlaybackFailed += error => Notify("Playback failed: " + error.Message, true);
-        scheduler = Task.Run(() => SchedulerAsync(speechLane, null, DiarizationProvider));
-        speakerScheduler = Task.Run(() => SchedulerAsync(speakerLane, DiarizationProvider, null));
+        scheduler = Task.Run(() => SchedulerAsync([speechLane], null, DiarizationProvider));
+        speakerScheduler = Task.Run(() => SchedulerAsync(speakerLanes, DiarizationProvider, null));
         if (providerOverride is null) hardwareProbe = RecheckHardwareAsync();
     }
 
@@ -609,7 +613,8 @@ public sealed class AppController : IAppController
                 PauseSplitAfterMilliseconds: LivePauseSplitAfterMilliseconds, SessionOffsetTicks: offsetTicks,
                 PauseMilliseconds: PhrasePauseMilliseconds), cancellationToken);
             Store.SetSessionState(session.Id, "Recording");
-            CancelActiveJobs(lane => lane.Interruptible && lane.Session != session.Id);
+            CancelActiveJobs(lane => lane.Interruptible && (lane.Session != session.Id ||
+                (lane != speechLane && lane != speakerLanes[0])));
             wake.Release();
             Notify("Live recording has priority. Other sessions' queued transcription and speaker jobs resume when recording stops.");
             Notify((offsetTicks > 0 ? $"Continuing \"{session.Name}\" at {Clock(offsetTicks)}: recording" : "Recording") +
@@ -1110,21 +1115,17 @@ public sealed class AppController : IAppController
     private void ScheduleAutoFill(Guid sessionId)
     {
         if (disposed || shutdown.IsCancellationRequested || !DiarizationModelsReady) return;
-        var next = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token);
-        var previous = autoFillPending.AddOrUpdate(sessionId, next, (_, existing) => next);
-        if (previous is not null && !ReferenceEquals(previous, next))
-        {
-            try { previous.Cancel(); } catch (ObjectDisposedException) { }
-            previous.Dispose();
-        }
+        var next = new object();
+        autoFillPending[sessionId] = next;
         var delay = AutoFillDebounce;
-        StartBackground(async _ =>
+        StartBackground(async pendingToken =>
         {
             try
             {
-                if (delay > TimeSpan.Zero) await Task.Delay(delay, next.Token);
-                if (next.IsCancellationRequested || shutdown.IsCancellationRequested) return;
-                await FillSpeakersCoreAsync(sessionId, manual: false, progress: null, next.Token);
+                if (delay > TimeSpan.Zero) await Task.Delay(delay, pendingToken);
+                if (pendingToken.IsCancellationRequested || !autoFillPending.TryGetValue(sessionId, out var latest) ||
+                    !ReferenceEquals(latest, next)) return;
+                await FillSpeakersCoreAsync(sessionId, manual: false, progress: null, pendingToken, next);
             }
             catch (OperationCanceledException) { }
             catch (KeyNotFoundException) { }
@@ -1134,8 +1135,7 @@ public sealed class AppController : IAppController
             }
             finally
             {
-                if (autoFillPending.TryRemove(new KeyValuePair<Guid, CancellationTokenSource>(sessionId, next)))
-                    next.Dispose();
+                autoFillPending.TryRemove(new KeyValuePair<Guid, object>(sessionId, next));
             }
         });
     }
@@ -1151,8 +1151,9 @@ public sealed class AppController : IAppController
         (await FillSpeakersCoreAsync(sessionId, manual: true, progress, cancellationToken))!;
 
     private async Task<SpeakerFillSummary?> FillSpeakersCoreAsync(Guid sessionId, bool manual, IProgress<string>? progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, object? generation = null)
     {
+        bool Superseded() => !manual && (!autoFillPending.TryGetValue(sessionId, out var current) || current != generation);
         if (!DiarizationModelsReady)
         {
             if (manual)
@@ -1163,6 +1164,7 @@ public sealed class AppController : IAppController
         await gate.WaitAsync(cancellationToken);
         try
         {
+            if (Superseded()) return null;
             var session = Store.GetSession(sessionId);
             if (!manual && session.ProcessingState != "Running") return null;
             var kinds = Store.GetTracks(sessionId).ToDictionary(track => track.Id, track => track.Kind);
@@ -1255,6 +1257,7 @@ public sealed class AppController : IAppController
                     vectors.GetValueOrDefault(row.Id) is { } vector && PickVoice(vector, group, null) is { } speaker)
                     rawAssignments[row.Id] = speaker;
 
+            if (Superseded()) return null;
             var voiceSpeakerIds = new Dictionary<string, string>(StringComparer.Ordinal);
             var assignments = new Dictionary<string, string>(rawAssignments.Count, StringComparer.Ordinal);
             foreach (var (rowId, candidate) in rawAssignments)
@@ -1290,6 +1293,7 @@ public sealed class AppController : IAppController
                 }
             }
 
+            if (Superseded()) return null;
             var changed = rows.Count(row => assignments.TryGetValue(row.Id, out var speaker) && speaker != row.SpeakerId);
             var candidates = rows.Count(row => !row.ManualSpeaker && examples.ContainsKey(kinds[row.TrackId]));
             if (manual || changed > 0)
@@ -1638,7 +1642,7 @@ public sealed class AppController : IAppController
                 if (Store.GetTurns(group.Key, chunks[first].StartTicks, end).Any(turn => turn.SpeakerId is null)) selected.Add(job.Id);
             }
         }
-        var count = selected.Count == 0 ? 0 : Store.RequeueJobs(selected);
+        var count = Store.RequeueJobs(selected, onlyUnresolved ? sessionId : null);
         if (count > 0) wake.Release();
         return count;
     }
@@ -1698,7 +1702,7 @@ public sealed class AppController : IAppController
         CancelActiveJobs(lane => lane.Session is { } session && ids.Contains(session));
         // Let canceled work release its files before they are removed; voice learning is not per-session cancelable.
         var running = ids.Select(id => mediaTasks.TryGetValue(id, out var task) ? task : null)
-            .Concat(new[] { speechLane, speakerLane }.Where(lane => lane.Session is { } s && ids.Contains(s)).Select(lane => lane.Task))
+            .Concat(AllLanes.Where(lane => lane.Session is { } s && ids.Contains(s)).Select(lane => lane.Task))
             .Concat(backgroundTasks.Values)
             .OfType<Task>().ToArray();
         if (running.Length > 0)
@@ -1718,6 +1722,7 @@ public sealed class AppController : IAppController
         {
             var merged = Store.GetMergedFolders(id);
             var directory = await Task.Run(() => Store.DeleteSession(id), CancellationToken.None);
+            analysisCache.Forget(id);
             if (directory is null) continue;
             deleted++;
             foreach (var folder in merged.Prepend(directory))
@@ -1772,7 +1777,7 @@ public sealed class AppController : IAppController
         Store.SetProcessingStateOnly(source.Id, "Paused");
         try
         {
-            for (var i = 0; i < 200 && new[] { speechLane, speakerLane }.Any(lane => lane.Session == source.Id); i++)
+            for (var i = 0; i < 200 && AllLanes.Any(lane => lane.Session == source.Id); i++)
             {
                 CancelActiveJobs(lane => lane.Session == source.Id);
                 await Task.Delay(50, cancellationToken);
@@ -1823,7 +1828,7 @@ public sealed class AppController : IAppController
             Store.SetProcessingStateOnly(sessionId, "Paused");
             try
             {
-                for (var i = 0; i < 200 && new[] { speechLane, speakerLane }.Any(lane => lane.Session == sessionId); i++)
+                for (var i = 0; i < 200 && AllLanes.Any(lane => lane.Session == sessionId); i++)
                 {
                     CancelActiveJobs(lane => lane.Session == sessionId);
                     await Task.Delay(50, cancellationToken);
@@ -2495,18 +2500,38 @@ public sealed class AppController : IAppController
     {
         lock (jobGate)
         {
-            foreach (var lane in new[] { speechLane, speakerLane })
+            foreach (var lane in AllLanes)
                 if (lane.Cancellation is { } cancellation && predicate(lane)) _ = cancellation.CancelAsync();
         }
     }
 
-    private async Task SchedulerAsync(JobLane lane, string? provider, string? excludeProvider)
+    private async Task SchedulerAsync(JobLane[] lanes, string? provider, string? excludeProvider)
     {
         var signal = provider == DiarizationProvider ? wake.Speaker : wake.Speech;
         while (!shutdown.IsCancellationRequested && !stopping)
         {
-            StoredJob? job;
-            try { job = Store.ClaimNextJob(provider, excludeProvider, RecordingSessionId); }
+            var batch = Task.CompletedTask;
+            var count = 0;
+            try
+            {
+                var limit = 1;
+                for (; count < limit && !stopping; count++)
+                {
+                    if (count > 0 && IsRecording) break;
+                    var job = Store.ClaimNextJob(provider, excludeProvider, RecordingSessionId);
+                    if (job is null) break;
+                    // Inference overlaps, but each commit waits for every earlier claim, including failed jobs.
+                    var current = RunClaimAsync(lanes[count], job, batch);
+                    batch = Task.WhenAll(batch, current);
+                    if (count == 0 && provider == DiarizationProvider && diarizationOverride is null)
+                    {
+                        var speech = speechLane.Job;
+                        limit = await speakerBudget.LimitAsync(IsRecording, speech is not null,
+                            GpuParakeetActive && (speech is null || speech.ProviderId == SherpaParakeetProvider.ProviderId), shutdown.Token);
+                    }
+                }
+            }
+            catch (OperationCanceledException) when (shutdown.IsCancellationRequested) { break; }
             catch (Exception error) when (error is Microsoft.Data.Sqlite.SqliteException or IOException or UnauthorizedAccessException)
             {
                 Notify("The durable job queue is unavailable; capture retains its own originals. " + error.Message, true);
@@ -2514,61 +2539,75 @@ public sealed class AppController : IAppController
                 catch (OperationCanceledException) when (shutdown.IsCancellationRequested) { break; }
                 continue;
             }
-            if (job is null)
+            finally { await batch; }
+            for (var i = count; i < lanes.Length; i++)
+            {
+                if (i == 0 && RecordingSessionId is { } live && lanes[i].WorkerSession == live) continue;
+                try { await lanes[i].ReleaseWorkerAsync(); }
+                catch (Exception error) when (IsOperational(error))
+                {
+                    Notify("Idle speaker worker cleanup failed; the next analysis will use a new worker.", error);
+                }
+            }
+            if (count == 0)
             {
                 try { await signal.WaitAsync(TimeSpan.FromSeconds(2), shutdown.Token); }
                 catch (OperationCanceledException) when (shutdown.IsCancellationRequested) { break; }
-                continue;
-            }
-            using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token);
-            lock (jobGate)
-            {
-                // Capture can start while SQLite claims a job. Do not start a stale claim.
-                if (!stopping && (recordingSessionId is null || recordingSessionId == job.SessionId))
-                {
-                    lane.Job = job;
-                    lane.Interruptible = job.ProviderId is "local-whisper" or DiarizationProvider;
-                    lane.Cancellation = cancellation;
-                }
-            }
-            try
-            {
-                if (lane.Job is null)
-                {
-                    Store.DeferJob(job, "Waiting for live recording or shutdown.", TimeSpan.Zero);
-                    continue;
-                }
-                lane.Task = ProcessJobAsync(job, cancellation.Token);
-                await lane.Task;
-            }
-            catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-            {
-                Notify("The active job was interrupted; its durable source remains available.");
-            }
-            catch (Exception error) when (IsOperational(error))
-            {
-                Notify("Job bookkeeping failed; the scheduler will continue from durable checkpoints: " + error.Message, error);
-                try { Store.FailJob(job, error.Message, "RetryWaiting", TimeSpan.FromSeconds(5)); }
-                catch (Exception checkpointError) when (IsOperational(checkpointError))
-                {
-                    Notify("The job checkpoint is temporarily unavailable; lease recovery remains pending: " + checkpointError.Message, true);
-                }
-            }
-            finally
-            {
-                lock (jobGate)
-                {
-                    lane.Task = null;
-                    lane.Cancellation = null;
-                    lane.Job = null;
-                    lane.HostedFallback = false;
-                    lane.Interruptible = false;
-                }
             }
         }
     }
 
-    private async Task ProcessJobAsync(StoredJob job, CancellationToken cancellationToken)
+    private async Task RunClaimAsync(JobLane lane, StoredJob job, Task prior)
+    {
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token);
+        lock (jobGate)
+        {
+            // Capture can start while SQLite claims a job. Do not start a stale claim.
+            if (!stopping && (recordingSessionId is null || (recordingSessionId == job.SessionId &&
+                (lane == speechLane || lane == speakerLanes[0]))))
+            {
+                lane.Job = job;
+                lane.Interruptible = job.ProviderId is "local-whisper" or DiarizationProvider;
+                lane.Cancellation = cancellation;
+            }
+        }
+        try
+        {
+            if (lane.Job is null)
+            {
+                Store.DeferJob(job, "Waiting for live recording or shutdown.", TimeSpan.Zero);
+                return;
+            }
+            lane.Task = ProcessJobAsync(job, lane, prior, cancellation.Token);
+            await lane.Task;
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            Notify("The active job was interrupted; its durable source remains available.");
+        }
+        catch (Exception error) when (IsOperational(error))
+        {
+            Notify("Job bookkeeping failed; the scheduler will continue from durable checkpoints: " + error.Message, error);
+            try { Store.FailJob(job, error.Message, "RetryWaiting", TimeSpan.FromSeconds(5)); }
+            catch (Exception checkpointError) when (IsOperational(checkpointError))
+            {
+                Notify("The job checkpoint is temporarily unavailable; lease recovery remains pending: " + checkpointError.Message, true);
+            }
+        }
+        finally
+        {
+            lock (jobGate)
+            {
+                lane.Task = null;
+                lane.Cancellation = null;
+                lane.Job = null;
+                lane.HostedFallback = false;
+                lane.Interruptible = false;
+            }
+        }
+    }
+
+    private async Task ProcessJobAsync(StoredJob job, JobLane lane, Task prior, CancellationToken cancellationToken)
     {
         using var operation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         cancellationToken = operation.Token;
@@ -2597,7 +2636,7 @@ public sealed class AppController : IAppController
                     Store.FailJob(job, "Install the local speaker-labeling models (Privacy / models) to assign automatic speakers.", "Blocked");
                     return;
                 }
-                await ProcessDiarizationAsync(job, chunk, cancellationToken);
+                await ProcessDiarizationAsync(job, chunk, lane, prior, cancellationToken);
                 return;
             }
             if (job.ProviderId == "local-whisper" && providerOverride is null && WhisperModelPath is null && StartWhisperDownload())
@@ -2847,47 +2886,37 @@ public sealed class AppController : IAppController
         }
     }
 
-    private async Task ProcessDiarizationAsync(StoredJob job, StoredAudioChunk chunk, CancellationToken cancellationToken)
-    {
-        // The registry is read before inference and replaced after it; user merges/enrollment must not interleave.
-        await registryGate.WaitAsync(cancellationToken);
-        try { await ProcessDiarizationCoreAsync(job, chunk, cancellationToken); }
-        finally { registryGate.Release(); }
-    }
-
     private SpeakerRegistrySnapshot LoadRegistry(Guid sessionId, out string? json)
     {
         json = Store.GetSpeakerRegistry(sessionId);
         var registry = json is null ? new SpeakerRegistrySnapshot(sessionId, 0, []) : CoreRegistrySerializer.Deserialize(json);
         var names = Store.GetSpeakers(sessionId).ToDictionary(speaker => speaker.Id, speaker => speaker.Name);
-        return registry with { Speakers = registry.Speakers.Select(entry =>
+        return registry with
+        {
+            Speakers = registry.Speakers.Select(entry =>
             names.TryGetValue(entry.Identity.Id.ToString("D"), out var name)
-                ? entry with { Identity = entry.Identity with { DisplayName = name } } : entry).ToImmutableArray() };
+                ? entry with { Identity = entry.Identity with { DisplayName = name } } : entry).ToImmutableArray()
+        };
     }
 
-    private async Task ProcessDiarizationCoreAsync(StoredJob job, StoredAudioChunk chunk, CancellationToken cancellationToken)
+    private async Task ProcessDiarizationAsync(StoredJob job, StoredAudioChunk chunk, JobLane lane, Task prior, CancellationToken cancellationToken)
     {
         var window = DiarizationWindow(job, chunk);
         var first = window[0];
         var source = JsonSerializer.Deserialize<NormalizedChunk>(first.MetadataJson)
             ?? throw new InvalidDataException("Normalized source timing metadata is missing.");
-        var registry = LoadRegistry(job.SessionId, out var previous);
         var sampleCount = window.Sum(item => item.SampleCount);
         var startTicks = first.StartTicks;
         var endTicks = Math.Max(chunk.StartTicks + chunk.SampleCount * TimeSpan.TicksPerSecond / 16000L,
             startTicks + sampleCount * TimeSpan.TicksPerSecond / 16000L);
         var silent = true;
         foreach (var item in window) silent &= await IsSilentChunkAsync(item, cancellationToken);
-        if (silent)
-        {
-            Store.CompleteDiarizationJob(job, previous ?? CoreRegistrySerializer.Serialize(registry), [], [], startTicks, endTicks);
-            return;
-        }
         var audioPath = chunk.Path;
         string? workPath = null;
+        var locked = false;
         try
         {
-            if (window.Count > 1)
+            if (!silent && window.Count > 1)
             {
                 workPath = Path.Combine(Store.GetSession(job.SessionId).Directory, "work", job.Id.ToString("N") + ".speakers.pcm16");
                 Directory.CreateDirectory(Path.GetDirectoryName(workPath)!);
@@ -2901,13 +2930,46 @@ public sealed class AppController : IAppController
                     }
                 audioPath = workPath;
             }
-            await using var service = CreateDiarizer(job.SessionId);
-            var result = await service.DiarizeAsync(new(job.SessionId, job.TrackId, audioPath, sampleCount, startTicks,
-                NormalizedStartSample: first.StartSample, SourceFrameOffset: source.SourceFrameOffset, SourceSampleRate: source.SourceFormat.SampleRate),
-                registry, cancellationToken);
+            var request = new DiarizationRequest(job.SessionId, job.TrackId, audioPath, sampleCount, startTicks,
+                NormalizedStartSample: first.StartSample, SourceFrameOffset: source.SourceFrameOffset, SourceSampleRate: source.SourceFormat.SampleRate);
+            SpeakerAnalysis? analysis = null;
+            if (!silent && diarizationOverride is null)
+            {
+                analysis = await analysisCache.GetAsync(request, async () =>
+                {
+                    if (lane.WorkerSession != job.SessionId) await lane.ReleaseWorkerAsync();
+                    lane.WorkerSession = job.SessionId;
+                    lane.Worker ??= CreateSpeakerWorker(job.SessionId);
+                    return await lane.Worker.AnalyzeAsync(request, cancellationToken);
+                }, cancellationToken);
+            }
+            await prior.WaitAsync(cancellationToken);
+            await registryGate.WaitAsync(cancellationToken);
+            locked = true;
+            var registry = LoadRegistry(job.SessionId, out var previous);
+            if (silent)
+            {
+                Store.CompleteDiarizationJob(job, previous ?? CoreRegistrySerializer.Serialize(registry), [], [], startTicks, endTicks);
+                return;
+            }
+            DiarizationResult result;
+            if (analysis is not null)
+            {
+                result = SherpaDiarizationService.Match(request, registry, analysis, new(), cancellationToken);
+                DiarizationWorkerProtocol.ValidateResult(result, request, registry.Revision);
+            }
+            else
+            {
+                await using var service = CreateDiarizer(job.SessionId);
+                result = await service.DiarizeAsync(request, registry, cancellationToken);
+            }
+            cancellationToken.ThrowIfCancellationRequested();
             Store.SaveRawAttempt(job, JsonSerializer.Serialize(new
             {
-                Version = 1, Source = source, WindowChunks = window.Select(item => item.Id), result.Turns,
+                Version = 1,
+                Source = source,
+                WindowChunks = window.Select(item => item.Id),
+                result.Turns,
                 Diagnostics = result.Diagnostics.IsDefault ? [] : result.Diagnostics,
                 SegmentationSha256 = DiarizationModels.SegmentationModelSha256,
                 DiarizationModels.EmbeddingSha256
@@ -2944,6 +3006,7 @@ public sealed class AppController : IAppController
         }
         finally
         {
+            if (locked) registryGate.Release();
             if (workPath is not null && File.Exists(workPath)) File.Delete(workPath);
         }
     }
@@ -3106,9 +3169,10 @@ public sealed class AppController : IAppController
         return null;
     }
 
-    private IDiarizationService CreateDiarizer(Guid sessionId)
+    private IDiarizationService CreateDiarizer(Guid sessionId) => diarizationOverride?.Invoke() ?? CreateSpeakerWorker(sessionId);
+
+    private WorkerDiarizationService CreateSpeakerWorker(Guid sessionId)
     {
-        if (diarizationOverride is not null) return diarizationOverride();
         var (worker, host) = FindWorker();
         return new WorkerDiarizationService(worker, Path.Combine(Store.GetSession(sessionId).Directory, "workers"),
             DiarizationModelPaths.InDirectory(modelDirectory), dotnetHostPath: host);
@@ -3164,6 +3228,8 @@ public sealed class AppController : IAppController
                 try
                 {
                     var cleanup = new List<Task> { playback.DisposeAsync().AsTask(), capture.DisposeAsync().AsTask() };
+                    cleanup.AddRange(speakerLanes.Select(lane => lane.ReleaseWorkerAsync()));
+                    analysisCache.Clear();
                     if (timelinePlayer is not null) cleanup.Add(timelinePlayer.DisposeAsync().AsTask());
                     cleanup.AddRange(providerCache.Values.Select(provider => provider.DisposeAsync().AsTask()));
                     if (Interlocked.Exchange(ref parakeetGpu, null) is { } gpu) cleanup.Add(gpu.DisposeAsync().AsTask());
@@ -3172,7 +3238,6 @@ public sealed class AppController : IAppController
                 finally
                 {
                     credentials.Dispose();
-                    foreach (var pending in autoFillPending.Values) pending.Dispose();
                     autoFillPending.Clear();
                     foreach (var gate in fillGates.Values) gate.Dispose();
                     fillGates.Clear();
@@ -3196,6 +3261,17 @@ public sealed class AppController : IAppController
     }
     private sealed class JobLane
     {
+        public WorkerDiarizationService? Worker;
+        public Guid? WorkerSession;
+
+        public async Task ReleaseWorkerAsync()
+        {
+            if (Worker is not { } worker) return;
+            Worker = null;
+            WorkerSession = null;
+            await worker.DisposeAsync();
+        }
+
         public volatile Task? Task;
         public CancellationTokenSource? Cancellation;
         public volatile StoredJob? Job;

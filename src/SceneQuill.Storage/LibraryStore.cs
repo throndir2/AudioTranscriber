@@ -767,7 +767,7 @@ public sealed class LibraryStore
             ("$session", sessionId), ("$provider", providerId));
 
     /// <summary>Runs completed jobs again (for example speaker analysis after the voice profiles improved).</summary>
-    public int RequeueJobs(IReadOnlyCollection<Guid> jobIds)
+    public int RequeueJobs(IReadOnlyCollection<Guid> jobIds, Guid? automaticSpeakerSession = null)
     {
         ArgumentNullException.ThrowIfNull(jobIds);
         lock (gate)
@@ -775,11 +775,18 @@ public sealed class LibraryStore
             using var connection = Open();
             using var transaction = connection.BeginTransaction();
             var count = 0;
+            var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            var ready = automaticSpeakerSession is null ? 0 : now + 5000;
+            if (automaticSpeakerSession is { } session)
+                Execute(connection, """
+                    UPDATE jobs SET next_attempt=$ready WHERE session_id=$session AND provider='local-diarization'
+                    AND state='Pending' AND attempts>0 AND error IS NULL AND next_attempt>$now
+                    """, ("$ready", ready), ("$session", session), ("$now", now));
             foreach (var id in jobIds)
                 count += Execute(connection, """
-                    UPDATE jobs SET state='Pending',next_attempt=0,error=NULL,lease=NULL,lease_until=NULL
+                    UPDATE jobs SET state='Pending',next_attempt=$ready,error=NULL,lease=NULL,lease_until=NULL
                     WHERE id=$id AND state='Succeeded'
-                    """, ("$id", id));
+                    """, ("$id", id), ("$ready", ready));
             transaction.Commit();
             return count;
         }

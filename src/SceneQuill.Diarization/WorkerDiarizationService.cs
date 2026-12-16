@@ -15,6 +15,8 @@ public sealed class WorkerDiarizationService : IDiarizationService, ISpeakerEnro
     private readonly CancellationTokenSource shutdown = new();
     private readonly SemaphoreSlim gate = new(1, 1);
     private bool disposed;
+    private Process? server;
+    private Task? serverErrors;
     public event Action<int>? WorkerStarted;
 
     public WorkerDiarizationService(string workerExecutable, string workDirectory, DiarizationModelPaths models,
@@ -80,6 +82,57 @@ public sealed class WorkerDiarizationService : IDiarizationService, ISpeakerEnro
         return response.Result;
     }
 
+    public Task<SpeakerAnalysis> AnalyzeAsync(DiarizationRequest request, CancellationToken cancellationToken)
+    {
+        SherpaDiarizationService.ValidateRequest(request, new(request.SessionId, 0, []));
+        return RunWorkerAsync<AnalysisRequest, SpeakerAnalysis>("--speaker-server",
+            new(DiarizationWorkerProtocol.Version, request with { AudioPath = Path.GetFullPath(request.AudioPath) }, models, matching), cancellationToken);
+    }
+
+    private Process StartWorker(string mode, params string[] paths)
+    {
+        var process = new Process
+        {
+            StartInfo = new ProcessStartInfo
+            {
+                FileName = executable,
+                WorkingDirectory = Path.GetDirectoryName(executable)!,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                RedirectStandardInput = true
+            }
+        };
+        var inherited = process.StartInfo.Environment;
+        var runtimeKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "SystemRoot", "WINDIR", "PATH", "ProgramFiles", "ProgramFiles(x86)",
+            "DOTNET_ROOT", "DOTNET_ROOT_X64", "HOME", "TMPDIR", "LD_LIBRARY_PATH", "LANG"
+        };
+        foreach (var name in inherited.Keys.Where(name => !runtimeKeys.Contains(name)).ToArray())
+            inherited.Remove(name);
+        if (workerAssembly is not null) process.StartInfo.ArgumentList.Add(workerAssembly);
+        process.StartInfo.ArgumentList.Add(mode);
+        foreach (var path in paths) process.StartInfo.ArgumentList.Add(path);
+        if (!process.Start()) throw new InvalidOperationException("Local diarization worker did not start.");
+        try { process.PriorityClass = ProcessPriorityClass.BelowNormal; }
+        catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        return process;
+    }
+
+    private async Task StopServerAsync()
+    {
+        if (server is not { } process) return;
+        server = null;
+        using (process)
+        {
+            KillOwnedProcess(process);
+            await process.WaitForExitAsync();
+            if (serverErrors is not null) await serverErrors;
+        }
+    }
+
     private async Task<TResponse> RunWorkerAsync<TRequest, TResponse>(string mode, TRequest workerRequest, CancellationToken cancellationToken)
     {
         using var deadline = new CancellationTokenSource(timeout);
@@ -93,36 +146,37 @@ public sealed class WorkerDiarizationService : IDiarizationService, ISpeakerEnro
             var requestPath = Path.Combine(jobDirectory, "request.json");
             var resultPath = Path.Combine(jobDirectory, "result.json");
             await DiarizationWorkerProtocol.WriteAsync(requestPath, workerRequest, linked.Token);
-            using var process = new Process
-            {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = executable,
-                    WorkingDirectory = Path.GetDirectoryName(executable)!,
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    RedirectStandardInput = true
-                }
-            };
-            var inherited = process.StartInfo.Environment;
-            var runtimeKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            {
-                "SystemRoot", "WINDIR", "PATH", "ProgramFiles", "ProgramFiles(x86)",
-                "DOTNET_ROOT", "DOTNET_ROOT_X64", "HOME", "TMPDIR", "LD_LIBRARY_PATH", "LANG"
-            };
-            foreach (var name in inherited.Keys.Where(name => !runtimeKeys.Contains(name)).ToArray())
-                inherited.Remove(name);
-            if (workerAssembly is not null) process.StartInfo.ArgumentList.Add(workerAssembly);
-            process.StartInfo.ArgumentList.Add(mode);
-            process.StartInfo.ArgumentList.Add(requestPath);
-            process.StartInfo.ArgumentList.Add(resultPath);
             linked.Token.ThrowIfCancellationRequested();
-            if (!process.Start()) throw new InvalidOperationException("Local diarization worker did not start.");
-            // Speaker analysis is off the transcript's critical path; never let it slow recognition.
-            try { process.PriorityClass = ProcessPriorityClass.BelowNormal; }
-            catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            if (mode == "--speaker-server")
+            {
+                var success = false;
+                try
+                {
+                    if (server is { HasExited: true }) await StopServerAsync();
+                    if (server is null)
+                    {
+                        server = StartWorker(mode);
+                        serverErrors = DrainBoundedAsync(server.StandardError, server, CancellationToken.None);
+                        WorkerStarted?.Invoke(server.Id);
+                    }
+                    using var stop = linked.Token.Register(static state => KillOwnedProcess((Process)state!), server);
+                    await server.StandardInput.WriteLineAsync(System.Text.Json.JsonSerializer.Serialize(jobDirectory).AsMemory(), linked.Token);
+                    var ack = new char[1];
+                    var read = await server.StandardOutput.ReadAsync(ack, linked.Token);
+                    linked.Token.ThrowIfCancellationRequested();
+                    if (read != 1 || ack[0] != '1')
+                        throw new InvalidDataException("Local speaker worker failed to complete analysis.");
+                    var response = await DiarizationWorkerProtocol.ReadAsync<TResponse>(resultPath, linked.Token);
+                    success = true;
+                    return response;
+                }
+                catch (IOException) when (linked.IsCancellationRequested)
+                {
+                    throw new OperationCanceledException(linked.Token);
+                }
+                finally { if (!success) await StopServerAsync(); }
+            }
+            using var process = StartWorker(mode, requestPath, resultPath);
             process.StandardInput.Close();
             using var registration = linked.Token.Register(() => KillOwnedProcess(process));
             try
@@ -148,8 +202,8 @@ public sealed class WorkerDiarizationService : IDiarizationService, ISpeakerEnro
         }
         finally
         {
-            if (Directory.Exists(jobDirectory)) Directory.Delete(jobDirectory, true);
-            gate.Release();
+            try { if (Directory.Exists(jobDirectory)) Directory.Delete(jobDirectory, true); }
+            finally { gate.Release(); }
         }
     }
 
@@ -179,6 +233,7 @@ public sealed class WorkerDiarizationService : IDiarizationService, ISpeakerEnro
         disposed = true;
         await shutdown.CancelAsync();
         await gate.WaitAsync();
-        gate.Release();
+        try { await StopServerAsync(); }
+        finally { gate.Release(); }
     }
 }

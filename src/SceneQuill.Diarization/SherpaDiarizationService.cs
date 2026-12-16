@@ -5,6 +5,8 @@ using SherpaOnnx;
 
 namespace SceneQuill.Diarization;
 
+public sealed record SpeakerAnalysis(LocalSpeakerTurn[] Turns, SpeakerEvidence[] Evidence, string[] Diagnostics);
+
 /// <summary>In-process engine for the isolated worker and tests, not UI-process inference.</summary>
 public sealed class SherpaDiarizationService(DiarizationModelPaths models, SpeakerMatchingOptions? matchingOptions = null)
     : IDiarizationService, ISpeakerEnrollmentService, ISpeakerEmbeddingService
@@ -23,55 +25,75 @@ public sealed class SherpaDiarizationService(DiarizationModelPaths models, Speak
         CancellationToken cancellationToken = default)
     {
         ValidateRequest(request, registry);
+        var analysis = await AnalyzeAsync(request, cancellationToken);
+        return Match(request, registry, analysis, options, cancellationToken);
+    }
+
+    public async Task<SpeakerAnalysis> AnalyzeAsync(DiarizationRequest request, CancellationToken cancellationToken)
+    {
+        ValidateRequest(request, new(request.SessionId, 0, []));
         await gate.WaitAsync(cancellationToken);
         try
         {
             ObjectDisposedException.ThrowIf(disposed, this);
             options.Validate();
-            var state = CoreRegistrySerializer.ToState(registry);
             var (samples, turns) = await SegmentAsync(request, cancellationToken);
             var diagnostics = new List<string> { AlgorithmVersion };
             var evidence = ExtractEvidence(samples, turns, diagnostics, cancellationToken);
-            var matches = new SpeakerReconciler(options).Reconcile(state, turns, evidence, cancellationToken);
-            var snapshot = CoreRegistrySerializer.ToSnapshot(state, registry, request, evidence, matches);
-            var coreStart = request.CoreStartSample / 16000.0;
-            var coreEnd = (request.CoreStartSample + (request.CoreSampleCount ?? request.SampleCount - request.CoreStartSample)) / 16000.0;
-            var output = ImmutableArray.CreateBuilder<SpeakerTurn>();
-            foreach (var turn in turns)
-            {
-                var match = matches.Single(m => m.LocalSpeaker == turn.LocalSpeaker);
-                var number = match.SpeakerId is null ? (int?)null : int.Parse(match.SpeakerId.AsSpan(7));
-                var stable = number is null ? null : snapshot.Speakers.Single(s => s.Identity.Number == number).Identity;
-                foreach (var (start, end, overlap) in CleanSpeech.SplitAtOverlap(turn, turns))
-                {
-                    var from = Math.Max(coreStart, start);
-                    var to = Math.Min(coreEnd, end);
-                    if (to <= from) continue;
-                    var startSample = (long)Math.Round(from * 16000);
-                    var endSample = (long)Math.Round(to * 16000);
-                    if (endSample <= startSample) continue;
-                    var quality = SpeakerQualityFlags.None;
-                    if (overlap) quality |= SpeakerQualityFlags.Overlap | SpeakerQualityFlags.Ambiguous;
-                    if (match.Quality == "InsufficientCleanSpeech") quality |= SpeakerQualityFlags.InsufficientEvidence;
-                    else if (stable is null) quality |= SpeakerQualityFlags.Ambiguous;
-                    if (end - start < 1.5) quality |= SpeakerQualityFlags.ShortTurn;
-                    output.Add(new(request.TrackId,
-                        checked(request.SessionStartTicks + AudioTime.FramesToTicks(startSample, 16000)),
-                        checked(request.SessionStartTicks + AudioTime.FramesToTicks(endSample, 16000)),
-                        stable?.Id, $"{AlgorithmVersion}:{turn.LocalSpeaker}", quality, match.Similarity,
-                        checked(request.NormalizedStartSample + startSample), checked(request.NormalizedStartSample + endSample),
-                        request.SourceSampleRate is { } startRate
-                            ? checked(request.SourceFrameOffset + AudioTime.Scale(startSample, startRate, 16000)) : null,
-                        request.SourceSampleRate is { } endRate
-                            ? checked(request.SourceFrameOffset + AudioTime.Scale(endSample, endRate, 16000)) : null));
-                }
-            }
-            cancellationToken.ThrowIfCancellationRequested();
             if (samples.Length < 30 * 16000) diagnostics.Add("ShortInputSilencePaddedTo30Seconds;OutputClippedToOwnedCore");
-            if (output.Count == 0) diagnostics.Add("NoSpeechDetected");
-            return new(output.OrderBy(t => t.StartTicks).ThenBy(t => t.EndTicks).ToImmutableArray(), snapshot, diagnostics.ToImmutableArray());
+            return new(turns, evidence.ToArray(), diagnostics.ToArray());
         }
         finally { gate.Release(); }
+    }
+
+    public static DiarizationResult Match(DiarizationRequest request, SpeakerRegistrySnapshot registry,
+        SpeakerAnalysis analysis, SpeakerMatchingOptions options, CancellationToken cancellationToken)
+    {
+        ValidateRequest(request, registry);
+        var state = CoreRegistrySerializer.ToState(registry);
+        var (turns, evidence, messages) = analysis;
+        if (turns is null || evidence is null || messages is null || turns.Length > 2048 ||
+            turns.Any(t => t is null || t.EndSeconds > request.SampleCount / 16000.0) ||
+            evidence.Any(e => e is null || e.Embedding is null) || messages.Any(m => m is null))
+            throw new InvalidDataException("Invalid speaker analysis.");
+        var diagnostics = messages.ToList();
+        var matches = new SpeakerReconciler(options).Reconcile(state, turns, evidence, cancellationToken);
+        var snapshot = CoreRegistrySerializer.ToSnapshot(state, registry, request, evidence, matches);
+        var coreStart = request.CoreStartSample / 16000.0;
+        var coreEnd = (request.CoreStartSample + (request.CoreSampleCount ?? request.SampleCount - request.CoreStartSample)) / 16000.0;
+        var output = ImmutableArray.CreateBuilder<SpeakerTurn>();
+        foreach (var turn in turns)
+        {
+            var match = matches.Single(m => m.LocalSpeaker == turn.LocalSpeaker);
+            var number = match.SpeakerId is null ? (int?)null : int.Parse(match.SpeakerId.AsSpan(7));
+            var stable = number is null ? null : snapshot.Speakers.Single(s => s.Identity.Number == number).Identity;
+            foreach (var (start, end, overlap) in CleanSpeech.SplitAtOverlap(turn, turns))
+            {
+                var from = Math.Max(coreStart, start);
+                var to = Math.Min(coreEnd, end);
+                if (to <= from) continue;
+                var startSample = (long)Math.Round(from * 16000);
+                var endSample = (long)Math.Round(to * 16000);
+                if (endSample <= startSample) continue;
+                var quality = SpeakerQualityFlags.None;
+                if (overlap) quality |= SpeakerQualityFlags.Overlap | SpeakerQualityFlags.Ambiguous;
+                if (match.Quality == "InsufficientCleanSpeech") quality |= SpeakerQualityFlags.InsufficientEvidence;
+                else if (stable is null) quality |= SpeakerQualityFlags.Ambiguous;
+                if (end - start < 1.5) quality |= SpeakerQualityFlags.ShortTurn;
+                output.Add(new(request.TrackId,
+                    checked(request.SessionStartTicks + AudioTime.FramesToTicks(startSample, 16000)),
+                    checked(request.SessionStartTicks + AudioTime.FramesToTicks(endSample, 16000)),
+                    stable?.Id, $"{AlgorithmVersion}:{turn.LocalSpeaker}", quality, match.Similarity,
+                    checked(request.NormalizedStartSample + startSample), checked(request.NormalizedStartSample + endSample),
+                    request.SourceSampleRate is { } startRate
+                        ? checked(request.SourceFrameOffset + AudioTime.Scale(startSample, startRate, 16000)) : null,
+                    request.SourceSampleRate is { } endRate
+                        ? checked(request.SourceFrameOffset + AudioTime.Scale(endSample, endRate, 16000)) : null));
+            }
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        if (output.Count == 0) diagnostics.Add("NoSpeechDetected");
+        return new(output.OrderBy(t => t.StartTicks).ThenBy(t => t.EndTicks).ToImmutableArray(), snapshot, diagnostics.ToImmutableArray());
     }
 
     /// <summary>Adds the dominant clean voice in the request audio to the named identity (created if missing).</summary>

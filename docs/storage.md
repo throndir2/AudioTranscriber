@@ -3,12 +3,17 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 682f5be
-**Code:** `src/SceneQuill.Storage`, `src/SceneQuill.Storage/LibraryStore.cs`, `src/SceneQuill.Application`, `src/SceneQuill.App`
+**Last verified:** 2026-12-15 against 6947a9e
+**Code:** `src/SceneQuill.Storage`, `src/SceneQuill.Storage/LibraryStore.cs`, `src/SceneQuill.Application`, `src/SceneQuill.Application/SpeakerAnalysisCache.cs`, `src/SceneQuill.App`
 
 The library stores session records in SQLite and stores audio files separately
 in the library's session folders. The app uses this data to restore sessions,
 transcripts, jobs, and speaker profiles.
+
+Automatic speaker rechecks share a five-second `next_attempt` delay in the session's
+existing jobs. Another edit extends pending rechecks without creating duplicate jobs
+or delaying new chunks. The [analysis cache](diarization.md#speaker-queue-and-rechecks)
+does not add voice data to SQLite.
 
 ## Library location and ownership
 

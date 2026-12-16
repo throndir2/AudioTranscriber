@@ -15,6 +15,109 @@ namespace SceneQuill.Application.Tests;
 public sealed class ControllerTests
 {
     [Fact]
+    public void SpeakerPoolReservesHeadroomForRecordingGamesAndRecognition()
+    {
+        const long spare = 4L << 30;
+        Assert.Equal(4, SpeakerBudget.Workers(24, 20, spare, false, false, true, true));
+        Assert.Equal(2, SpeakerBudget.Workers(24, 20, spare, false, false, true, false));
+        Assert.Equal(1, SpeakerBudget.Workers(24, 20, spare, true, false, true, true));
+        Assert.Equal(1, SpeakerBudget.Workers(24, 20, spare, false, true, false, false));
+        Assert.Equal(1, SpeakerBudget.Workers(24, 80, spare, false, false, true, true));
+        Assert.Equal(1, SpeakerBudget.Workers(24, 20, 1L << 30, false, false, true, true));
+        Assert.Equal(1, SpeakerBudget.Workers(8, 20, spare, false, false, false, false));
+    }
+
+    [Fact]
+    public async Task SpeakerCacheReusesOnlyUnchangedAudioInTheSameSession()
+    {
+        await using var fixture = new Fixture();
+        var cache = new SpeakerAnalysisCache();
+        var path = Path.Combine(fixture.Root, "test.pcm");
+        await File.WriteAllBytesAsync(path, [0, 0]);
+        var request = new DiarizationRequest(Guid.NewGuid(), Guid.NewGuid(), path, 1, 0);
+        var calls = 0;
+        Task<SpeakerAnalysis> Analyze() => Task.FromResult(new SpeakerAnalysis([], [], [(++calls).ToString()]));
+        async Task<string> Read(DiarizationRequest audio) =>
+            Assert.Single((await cache.GetAsync(audio, Analyze, CancellationToken.None)).Diagnostics);
+        Assert.Equal("1", await Read(request));
+        Assert.Equal("1", await Read(request with { SessionStartTicks = 100 }));
+        Assert.Equal("2", await Read(request with { SessionId = Guid.NewGuid() }));
+        await File.WriteAllBytesAsync(path, [1, 0]);
+        Assert.Equal("3", await Read(request));
+        cache.Forget(request.SessionId);
+        Assert.Equal("4", await Read(request));
+    }
+
+    [Fact]
+    public async Task RepeatedVoiceEditsShareOneDurableDelayedRecheck()
+    {
+        await using var fixture = new Fixture();
+        fixture.Provider.Release.TrySetResult();
+        var session = await fixture.App.StartRecordingAsync("Edit", "synthetic-output", null, "local-whisper", "en", false);
+        fixture.Capture.Emit(32000);
+        await fixture.App.StopRecordingAsync();
+        await UntilAsync(() => fixture.App.Store.GetProgress(session.Id).Succeeded == 3);
+        var job = Assert.Single(fixture.App.Store.GetProviderJobs(session.Id, "local-diarization"));
+        Assert.Equal(1, fixture.App.Store.RequeueJobs([job.Id], session.Id));
+        Assert.Equal(0, fixture.App.Store.RequeueJobs([job.Id], session.Id));
+        Assert.Null(fixture.App.Store.ClaimNextJob("local-diarization"));
+        Assert.Equal("Pending", Assert.Single(fixture.App.Store.GetProviderJobs(session.Id, "local-diarization")).State);
+        await UntilAsync(() => fixture.App.Store.GetProgress(session.Id).Succeeded == 3, 10);
+    }
+
+    private sealed class SpeakerQueueFactAttribute : FactAttribute
+    {
+        public SpeakerQueueFactAttribute()
+        {
+            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("AUDIOTRANSCRIBER_DEV_MODELS")) ||
+                !File.Exists(Environment.GetEnvironmentVariable("DIARIZATION_SYNTHETIC_PCM")))
+                Skip = "Requires explicit synthetic speech and development models.";
+        }
+    }
+
+    [SpeakerQueueFact]
+    public async Task NativeQueueCommitsInClaimOrderAndRechecksWithoutWorkers()
+    {
+        await using var fixture = new Fixture(native: true);
+        var app = fixture.App;
+        var session = app.Store.CreateSession("Synthetic batch", "local-whisper", "en");
+        var track = Guid.NewGuid();
+        app.Store.AddTrack(new(track, session.Id, "Imported", "Synthetic", null, 0, null));
+        app.Store.PauseJobs(session.Id);
+        var bytes = await File.ReadAllBytesAsync(Environment.GetEnvironmentVariable("DIARIZATION_SYNTHETIC_PCM")!);
+        var samples = bytes.Length / 2;
+        var ids = new List<Guid>();
+        for (var i = 0; i < 5; i++)
+        {
+            var path = Path.Combine(session.Directory, $"{i}.pcm");
+            bytes[0] = (byte)i;
+            await File.WriteAllBytesAsync(path, bytes);
+            var start = i * samples;
+            var ticks = AudioTime.FramesToTicks(start, 16000);
+            var metadata = new NormalizedChunk(Guid.NewGuid(), track, path, start, samples, start, samples, AudioFormat.Pcm16Mono16K, ticks);
+            var chunk = new StoredAudioChunk(metadata.Id, session.Id, track, path, start, samples, ticks, JsonSerializer.Serialize(metadata));
+            app.Store.AddNormalizedChunk(chunk);
+            app.Store.QueueTranscription(chunk, "local-diarization", "en", false);
+            ids.Add(chunk.Id);
+        }
+        var committed = new ConcurrentQueue<int>();
+        app.TranscriptChanged += id =>
+        {
+            if (id == session.Id)
+                committed.Enqueue(ids.FindLastIndex(chunk => app.Store.HasCompletedJob(chunk, "local-diarization")));
+        };
+        app.Store.ResumeJobs(session.Id);
+        await UntilAsync(() => committed.Count >= ids.Count, 90);
+        Assert.Equal(Enumerable.Range(0, ids.Count), committed);
+        var first = CoreRegistrySerializer.Deserialize(app.Store.GetSpeakerRegistry(session.Id)!);
+        Assert.NotEmpty(first.Speakers);
+        app.Store.RequeueJobs(app.Store.GetProviderJobs(session.Id, "local-diarization").Select(j => j.Id).ToArray());
+        await UntilAsync(() => committed.Count >= 2 * ids.Count, 15);
+        var second = CoreRegistrySerializer.Deserialize(app.Store.GetSpeakerRegistry(session.Id)!);
+        Assert.Equal(first.Speakers.Select(s => s.Identity.Id), second.Speakers.Select(s => s.Identity.Id));
+    }
+
+    [Fact]
     public async Task NewRecordingYieldsOldWorkUntilCaptureStops()
     {
         await using var fixture = new Fixture();
@@ -726,10 +829,10 @@ public sealed class ControllerTests
         public FakeProvider Provider { get; }
         public AppController App { get; }
         public ConcurrentQueue<AppNotification> Notifications { get; } = new();
-        public Fixture(string provider = "local-whisper", Guid? speakerId = null)
+        public Fixture(string provider = "local-whisper", Guid? speakerId = null, bool native = false)
         {
             Provider = new(provider);
-            App = new(Root, Capture, Media, Playback, _ => Provider, () => new FakeDiarizer(speakerId));
+            App = new(Root, Capture, Media, Playback, _ => Provider, native ? null : () => new FakeDiarizer(speakerId));
             App.Notification += Notifications.Enqueue;
         }
         public void Sql(string commandText)
