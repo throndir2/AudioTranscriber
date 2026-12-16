@@ -8,6 +8,8 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+## v0.2.22 - 2026-12-15
+
 ### Changed
 - The app and speaker worker now appear as SceneQuill.App and SceneQuill.Worker. Your library, settings and old shortcuts still work. (#111)
 
