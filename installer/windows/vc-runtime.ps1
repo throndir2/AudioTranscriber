@@ -1,5 +1,5 @@
 # Run by setup: installs Microsoft's x64 Visual C++ runtime when it is missing or older than the app needs.
-# Keep the file list and minimum version in step with src\AudioTranscriber.App\Prerequisites.cs.
+# Keep the file list and minimum version in step with src\SceneQuill.App\Prerequisites.cs.
 $minimum = [version]'14.40'
 $ready = $true
 foreach ($file in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll', 'vcomp140.dll') {

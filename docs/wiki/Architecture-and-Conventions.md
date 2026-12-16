@@ -1,25 +1,25 @@
 # Architecture and Conventions
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-15 against 682f5be
 **Code:** `src`, `tools`
 
 The solution contains these main projects:
 
-- `AudioTranscriber.Core`
-- `AudioTranscriber.Audio`
-- `AudioTranscriber.Providers`
-- `AudioTranscriber.Diarization`
-- `AudioTranscriber.Worker`
-- `AudioTranscriber.Storage`
-- `AudioTranscriber.Integrations`
-- `AudioTranscriber.Discord`
-- `AudioTranscriber.Application`
-- `AudioTranscriber.App`
-- `tools\AudioTranscriber.Benchmarks`
-- `tools\AudioTranscriber.UiMcp`
+- `SceneQuill.Core`
+- `SceneQuill.Audio`
+- `SceneQuill.Providers`
+- `SceneQuill.Diarization`
+- `SceneQuill.Worker`
+- `SceneQuill.Storage`
+- `SceneQuill.Integrations`
+- `SceneQuill.Discord`
+- `SceneQuill.Application`
+- `SceneQuill.App`
+- `tools\SceneQuill.Benchmarks`
+- `tools\SceneQuill.UiMcp`
 
 Test projects cover Storage, Application, Audio, Providers, Diarization, and App.
 
@@ -42,7 +42,7 @@ Test projects cover Storage, Application, Audio, Providers, Diarization, and App
 
 ## Core boundaries
 
-`AudioTranscriber.Core` has no UI, capture, inference, or native dependencies. Native
+`SceneQuill.Core` has no UI, capture, inference, or native dependencies. Native
 frames, track-global normalized samples, and session-relative 100 ns ticks are distinct
 64-bit coordinates.
 

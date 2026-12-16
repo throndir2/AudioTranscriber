@@ -1,9 +1,9 @@
 # Historical first-version validation
 
 **Status:** Superseded
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-15 against 682f5be
 **Code:** `tests`, `scripts/Test.ps1`, `scripts/Start-App.ps1`, `scripts/Publish.ps1`, `scripts/Release.ps1`
 
 This page preserves an earlier validation report. Its test counts, environment
@@ -57,10 +57,10 @@ models through the app first, then prepare public and synthetic inputs:
 
 ```powershell
 .\scripts\Compare-Models.ps1 -PrepareOnly -OutputDirectory 'artifacts\public-fixture'
-$fixture = & .\tests\AudioTranscriber.Diarization.Tests\Create-SyntheticFixture.ps1
+$fixture = & .\tests\SceneQuill.Diarization.Tests\Create-SyntheticFixture.ps1
 $env:AUDIO_RUN_SOAK = '1'
 $env:DIARIZATION_MODEL_DIRECTORY = Join-Path $PWD '.models\diarization'
-$env:DIARIZATION_WORKER_EXE = Join-Path $PWD 'src\AudioTranscriber.Worker\bin\Release\net10.0-windows\win-x64\AudioTranscriber.Worker.dll'
+$env:DIARIZATION_WORKER_EXE = Join-Path $PWD 'src\SceneQuill.Worker\bin\Release\net10.0-windows\win-x64\SceneQuill.Worker.dll'
 $env:DIARIZATION_DOTNET_HOST = Join-Path $PWD '.tools\dotnet\dotnet.exe'
 $env:DIARIZATION_SYNTHETIC_PCM = $fixture.Path
 $env:DIARIZATION_PUBLIC_PCM = Join-Path $PWD 'artifacts\public-fixture\fixture\1272-128104-0000.pcm'

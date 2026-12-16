@@ -3,10 +3,10 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users
-**Last verified:** 2026-12-15 against a982055
-**Code:** `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.App/MainWindow.axaml`, `src/AudioTranscriber.App/MainWindow.axaml.cs`, `src/AudioTranscriber.App/TranscriptPresentation.cs`, `tests/AudioTranscriber.App.Tests/PresentationTests.cs`, `src/AudioTranscriber.App`, `src/AudioTranscriber.App/AppUpdater.cs`, `src/AudioTranscriber.App/Templates/TemplateModels.cs`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Discord`, `src/AudioTranscriber.Integrations`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.App/MainWindow.axaml`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/TranscriptPresentation.cs`, `tests/SceneQuill.App.Tests/PresentationTests.cs`, `src/SceneQuill.App`, `src/SceneQuill.App/AppUpdater.cs`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.Application`, `src/SceneQuill.Audio`, `src/SceneQuill.Storage`, `src/SceneQuill.Providers`, `src/SceneQuill.Diarization`, `src/SceneQuill.Discord`, `src/SceneQuill.Integrations`
 
-Scenequill is a native .NET 10 x64 Avalonia application for Windows and
+SceneQuill is a native .NET 10 x64 Avalonia application for Windows and
 Linux. It works out of the
 box: open it and click **Start recording**. Defaults are the default system
 output device, your default microphone as a separate track (when one exists),
@@ -53,7 +53,7 @@ and the **Live activity** log, sized to the window, on the right.
 ## Prerequisites
 
 Release ZIPs bundle FFmpeg/FFprobe (an unmodified LGPL shared build) in the
-`ffmpeg` folder next to `AudioTranscriber.App.exe`; keep that folder with the app.
+`ffmpeg` folder next to `SceneQuill.App.exe`; keep that folder with the app.
 FFmpeg is resolved in this order: the bundled `ffmpeg` folder, the app folder,
 the process PATH, the current user/machine PATH from the registry (so a newly
 installed FFmpeg is found even if Explorer's environment is stale), then WinGet,
@@ -72,7 +72,7 @@ recording. Choose **Resume transcription** after fixing the prerequisite to repl
 
 ## Updates
 
-Automatic updates are off by default. Scenequill keeps your saved choice.
+Automatic updates are off by default. SceneQuill keeps your saved choice.
 Release builds can update from the repository's **latest GitHub release**
 (drafts and prereleases are ignored). This includes copies installed with the
 Windows setup, the ZIP, the Linux tarball, and the `.deb`/`.rpm` packages. The
@@ -103,15 +103,18 @@ From the worktree, use the pinned SDK and the shared NuGet package cache:
 $env:DOTNET_ROOT = Join-Path $PWD '.tools\dotnet'
 $env:DOTNET_CLI_HOME = Join-Path $PWD '.tools\cli-home'
 $env:NUGET_PACKAGES = Join-Path $HOME '.nuget\packages'
-& .\.tools\dotnet\dotnet.exe run --project src\AudioTranscriber.App -- --data-root "$PWD\artifacts\desktop-library"
+& .\.tools\dotnet\dotnet.exe run --project src\SceneQuill.App -- --data-root "$PWD\artifacts\desktop-library"
 ```
 
+The app process is `SceneQuill.App` and its worker is `SceneQuill.Worker`.
+Existing installations keep their data paths. A Windows firewall rule for the previous executable does not cover the new executable.
+If you use Discord voice, check the firewall status in the Discord panel after you update.
 Without `--data-root`, the app uses `%LOCALAPPDATA%\AudioTranscriber` on Windows.
 On Linux, it appends `AudioTranscriber` to the platform's local application data
 directory. Never put credentials on the command line.
 
 ```powershell
-& .\.tools\dotnet\dotnet.exe run --project src\AudioTranscriber.App -- --smoke --data-root "$PWD\artifacts\desktop-smoke"
+& .\.tools\dotnet\dotnet.exe run --project src\SceneQuill.App -- --smoke --data-root "$PWD\artifacts\desktop-smoke"
 Get-Content .\artifacts\desktop-smoke\app-smoke.json
 ```
 
@@ -256,7 +259,7 @@ profiles that speaker analysis already stores, so it is instant.
   to the new name. Renaming a speaker back to "Speaker N" keeps it unnamed for good.
 - **Speaker names → Match known voices** applies the library to the open session
   now, including one you are still recording or an older one.
-  You do not need to save a named voice manually. Scenequill waits for enough clear speech.
+  You do not need to save a named voice manually. SceneQuill waits for enough clear speech.
 - Speakers you named before the voice library existed are learned automatically
   the first time the app starts with remembering on (oldest session first, so
   each voice keeps its newest samples). **Privacy / models → Voice library →

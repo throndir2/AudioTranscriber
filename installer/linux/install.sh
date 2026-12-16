@@ -41,15 +41,16 @@ install_prereqs() {
 }
 missing=$(missing_prereqs || true)
 if [ -n "$missing" ]; then
-  echo "Scenequill prerequisites appear to be missing:$missing"
+  echo "SceneQuill prerequisites appear to be missing:$missing"
   if [ "$YES" -eq 1 ]; then install_prereqs || true
   else printf 'Install prerequisites now? [y/N] '; read ans; case "$ans" in y|Y|yes|YES) install_prereqs || true ;; esac; fi
 fi
 as_root mkdir -p "$PREFIX" "$BIN_DIR" "$APP_DIR" "$META_DIR"
 as_root cp -a "$SRC_DIR"/. "$PREFIX"/
 as_root rm -f "$PREFIX/install.sh" "$PREFIX/uninstall.sh"
-as_root chmod 755 "$PREFIX/AudioTranscriber.App" "$PREFIX/AudioTranscriber.Worker" "$PREFIX/ffmpeg/ffmpeg" "$PREFIX/ffmpeg/ffprobe" 2>/dev/null || true
-as_root ln -sfn "$PREFIX/AudioTranscriber.App" "$BIN_DIR/audiotranscriber"
+as_root chmod 755 "$PREFIX/SceneQuill.App" "$PREFIX/SceneQuill.Worker" "$PREFIX/ffmpeg/ffmpeg" "$PREFIX/ffmpeg/ffprobe" 2>/dev/null || true
+as_root ln -sfn "$PREFIX/SceneQuill.App" "$BIN_DIR/audiotranscriber"
+as_root ln -sfn "$PREFIX/SceneQuill.App" "$BIN_DIR/scenequill"
 if [ -f "$SRC_DIR/audiotranscriber.desktop" ]; then as_root cp "$SRC_DIR/audiotranscriber.desktop" "$APP_DIR/audiotranscriber.desktop"; fi
 if [ -f "$SRC_DIR/io.github.throndir2.AudioTranscriber.metainfo.xml" ]; then as_root cp "$SRC_DIR/io.github.throndir2.AudioTranscriber.metainfo.xml" "$META_DIR/io.github.throndir2.AudioTranscriber.metainfo.xml"; fi
 if [ -d "$SRC_DIR/icons" ]; then
@@ -65,4 +66,4 @@ elif [ -f "$SRC_DIR/AppIcon.png" ]; then
 fi
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APP_DIR" >/dev/null 2>&1 || true
 command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t -f "$ICON_ROOT" >/dev/null 2>&1 || true
-echo "Installed Scenequill to $PREFIX. Run: audiotranscriber"
+echo "Installed SceneQuill to $PREFIX. Run: scenequill"

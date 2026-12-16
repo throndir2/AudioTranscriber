@@ -1,15 +1,15 @@
 # Troubleshooting / FAQ
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
-**Code:** `src/AudioTranscriber.App/AppDiagnostics.cs`, `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.Application`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.App/AppDiagnostics.cs`, `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.Application`
 
 ## Reporting a problem (diagnostics ZIP)
 
 Open **Privacy / models → Diagnostics and bug reports**, choose **Save diagnostics
-ZIP…**, and attach the ZIP to a [GitHub issue](https://github.com/throndir2/AudioTranscriber/issues).
+ZIP…**, and attach the ZIP to a [GitHub issue](https://github.com/throndir2/Scenequill/issues).
 It holds the app's local logs (last 14 days), the updater log, the Activity panel
 without transcript lines, and a system summary (version, operating system, .NET, GPU,
 FFmpeg, prerequisites, and model status). It does not include the audio, database, or
@@ -21,7 +21,7 @@ folder; if the app cannot start, the startup error names that folder.
 ## The app says FFmpeg is missing
 
 Release ZIPs include FFmpeg/FFprobe in the `ffmpeg` folder. Keep that folder next to
-`AudioTranscriber.App.exe`. Development runs look in the bundled folder, app folder,
+`SceneQuill.App.exe`. Development runs look in the bundled folder, app folder,
 PATH, registry PATH, WinGet, Scoop, Chocolatey, and `C:\ffmpeg\bin`.
 
 After fixing FFmpeg, choose **Resume transcription** for sessions whose normalization

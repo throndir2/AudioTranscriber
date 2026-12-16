@@ -46,10 +46,10 @@ foreach ($root in $roots) {
         continue
     }
     $gitFile = [IO.Path]::Combine($root, '.git')
-    $isCheckout = (Test-Path -LiteralPath ([IO.Path]::Combine($root, 'AudioTranscriber.slnx'))) -or
+    $isCheckout = (Test-Path -LiteralPath ([IO.Path]::Combine($root, 'SceneQuill.slnx'))) -or
         ((Test-Path -LiteralPath $gitFile -PathType Leaf) -and ((Get-Content -LiteralPath $gitFile -Raw) -match 'AudioTranscriber'))
     if (-not $isCheckout) {
-        Write-Warning "Skipped $root because it is not an AudioTranscriber checkout or worktree."
+        Write-Warning "Skipped $root because it is not a SceneQuill checkout or worktree."
         continue
     }
 

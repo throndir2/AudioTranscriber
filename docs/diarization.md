@@ -3,12 +3,12 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Contributors
-**Last verified:** 2026-12-15 against 8cb7c0b
-**Code:** `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Worker`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Application/IAppController.cs`, `src/AudioTranscriber.Storage/LibraryStore.cs`, `tests/AudioTranscriber.Application.Tests/ControllerTests.cs`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.Diarization`, `src/SceneQuill.Worker`, `src/SceneQuill.Application`, `src/SceneQuill.Application/IAppController.cs`, `src/SceneQuill.Storage/LibraryStore.cs`, `tests/SceneQuill.Application.Tests/ControllerTests.cs`
 
 ## What runs locally
 
-`AudioTranscriber.Diarization` implements the Core `IDiarizationService`.
+`SceneQuill.Diarization` implements the Core `IDiarizationService`.
 Production callers must use `WorkerDiarizationService`; the in-process
 `SherpaDiarizationService` is for the owned worker and controlled tests. Neither
 transmits audio, calls an ASR provider, nor downloads models during inference.
@@ -43,9 +43,9 @@ run from the repository with the local SDK environment configured:
 $env:DOTNET_ROOT = (Resolve-Path .tools\dotnet).Path
 $env:NUGET_PACKAGES = Join-Path $HOME '.nuget\packages'
 $env:DOTNET_CLI_HOME = (Resolve-Path .tools\cli-home).Path
-& .tools\dotnet\dotnet.exe build src\AudioTranscriber.Worker --verbosity quiet
+& .tools\dotnet\dotnet.exe build src\SceneQuill.Worker --verbosity quiet
 & .tools\dotnet\dotnet.exe `
-    .\src\AudioTranscriber.Worker\bin\Debug\net10.0-windows\win-x64\AudioTranscriber.Worker.dll `
+    .\src\SceneQuill.Worker\bin\Debug\net10.0-windows\win-x64\SceneQuill.Worker.dll `
     --install-models .models\diarization
 ```
 
@@ -81,7 +81,7 @@ The release artifacts are anonymously downloadable. The original
 is **gated**; the installer does not access or bypass that gate.
 Preserve both the [original MIT CNRS 2023 notice](https://huggingface.co/pyannote/segmentation-3.0/blob/main/LICENSE)
 and the conversion archive's MIT CNRS **2022** notice. These are separately
-bundled under `src\AudioTranscriber.Diarization\Licenses` and installed next to
+bundled under `src\SceneQuill.Diarization\Licenses` and installed next to
 the models; the archive's original `LICENSE` is retained verbatim.
 
 The WeSpeaker model is **CC BY 4.0**, not the project's separate Apache-2.0
@@ -96,8 +96,8 @@ and the [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/).
 ## Calling and persisting the service
 
 ```csharp
-using AudioTranscriber.Core;
-using AudioTranscriber.Diarization;
+using SceneQuill.Core;
+using SceneQuill.Diarization;
 
 var registry = savedJson is null
     ? new SpeakerRegistrySnapshot(sessionId, 0, [])
@@ -347,15 +347,15 @@ To run unit tests and explicitly enable installed-model tests:
 ```powershell
 $env:DIARIZATION_MODEL_DIRECTORY = (Resolve-Path .models\diarization).Path
 $env:DIARIZATION_WORKER_EXE = (Resolve-Path `
-    src\AudioTranscriber.Worker\bin\Debug\net10.0-windows\win-x64\AudioTranscriber.Worker.dll).Path
+    src\SceneQuill.Worker\bin\Debug\net10.0-windows\win-x64\SceneQuill.Worker.dll).Path
 $env:DIARIZATION_DOTNET_HOST = (Resolve-Path .tools\dotnet\dotnet.exe).Path
 # Optional: local synthetic speech, raw mono16k PCM16, <=60 seconds.
-$fixture = & .\tests\AudioTranscriber.Diarization.Tests\Create-SyntheticFixture.ps1
+$fixture = & .\tests\SceneQuill.Diarization.Tests\Create-SyntheticFixture.ps1
 $env:DIARIZATION_SYNTHETIC_PCM = $fixture.Path
 # Optional, only after the public benchmark fixture has been prepared:
 $env:DIARIZATION_PUBLIC_PCM = (Resolve-Path `
-    tools\AudioTranscriber.Benchmarks\artifacts\public-validation\fixture\1272-128104-0000.pcm).Path
-& .tools\dotnet\dotnet.exe test tests\AudioTranscriber.Diarization.Tests --verbosity minimal
+    tools\SceneQuill.Benchmarks\artifacts\public-validation\fixture\1272-128104-0000.pcm).Path
+& .tools\dotnet\dotnet.exe test tests\SceneQuill.Diarization.Tests --verbosity minimal
 ```
 
 Native tests explicitly skip when their paths are not supplied; they do not

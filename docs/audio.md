@@ -1,14 +1,14 @@
 # Audio capture, archive, and playback
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Contributors
-**Last verified:** 2026-11-14 against b3ed981
-**Code:** `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Core`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.Audio`, `src/SceneQuill.Core`
 
 ## Application integration
 
-The production implementations in `AudioTranscriber.Audio` implement the shared
+The production implementations in `SceneQuill.Audio` implement the shared
 Core contracts:
 
 ```csharp
@@ -272,7 +272,7 @@ $env:DOTNET_ROOT = Join-Path $PWD '.tools\dotnet'
 $env:DOTNET_CLI_HOME = Join-Path $PWD '.tools\cli-home'
 $env:NUGET_PACKAGES = Join-Path $HOME '.nuget\packages'
 $env:AUDIO_RUN_SOAK = '1' # optional: actually writes and deletes slightly over 4 GiB
-& .tools\dotnet\dotnet.exe test tests\AudioTranscriber.Audio.Tests\AudioTranscriber.Audio.Tests.csproj
+& .tools\dotnet\dotnet.exe test tests\SceneQuill.Audio.Tests\SceneQuill.Audio.Tests.csproj
 ```
 
 Live device startup/removal, audible multi-track playback, actual disk exhaustion

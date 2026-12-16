@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SceneQuill.Core\SceneQuill.Core.csproj" />
+    <ProjectReference Include="..\SceneQuill.Audio\SceneQuill.Audio.csproj" />
+    <ProjectReference Include="..\SceneQuill.Providers\SceneQuill.Providers.csproj" />
+    <ProjectReference Include="..\SceneQuill.Diarization\SceneQuill.Diarization.csproj" />
+    <ProjectReference Include="..\SceneQuill.Worker\SceneQuill.Worker.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\SceneQuill.Storage\SceneQuill.Storage.csproj" />
+    <ProjectReference Include="..\SceneQuill.Integrations\SceneQuill.Integrations.csproj" />
+    <!-- WebRTC AEC3 (BSD) via SoundFlow's MIT wrapper; removes speaker audio from the microphone before ASR. -->
+    <PackageReference Include="SoundFlow.Extensions.WebRtc.Apm" Version="1.4.0" />
+  </ItemGroup>
+</Project>

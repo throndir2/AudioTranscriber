@@ -1,10 +1,10 @@
 # Discord
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
-**Code:** `src/AudioTranscriber.Discord`, `src/AudioTranscriber.App/DiscordViewModel.cs`, `src/AudioTranscriber.Providers/UserSecretProtection.cs`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.Discord`, `src/SceneQuill.App/DiscordViewModel.cs`, `src/SceneQuill.Providers/UserSecretProtection.cs`
 
 The **Discord** tab records a voice channel in a Discord server through **your own
 Discord bot**. Discord sends each person's voice as a separate stream, so every

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Publishes docs\wiki\*.md to the GitHub Wiki (https://github.com/throndir2/AudioTranscriber/wiki).
+Publishes docs\wiki\*.md to the GitHub Wiki (https://github.com/throndir2/Scenequill/wiki).
 
 .DESCRIPTION
 Clones the wiki repository, replaces its pages with docs\wiki, commits and pushes. GitHub creates the wiki
@@ -11,8 +11,8 @@ param([string]$Message = 'Update wiki from docs/wiki')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $work = Join-Path ([IO.Path]::GetTempPath()) ('AudioTranscriber.Wiki.' + [guid]::NewGuid().ToString('N'))
-git clone -q https://github.com/throndir2/AudioTranscriber.wiki.git $work
-if ($LASTEXITCODE -ne 0) { throw 'Could not clone the wiki. Create its first page at https://github.com/throndir2/AudioTranscriber/wiki, then rerun.' }
+git clone -q https://github.com/throndir2/Scenequill.wiki.git $work
+if ($LASTEXITCODE -ne 0) { throw 'Could not clone the wiki. Create its first page at https://github.com/throndir2/Scenequill/wiki, then rerun.' }
 try {
     Get-ChildItem $work -Filter *.md | Remove-Item
     Copy-Item (Join-Path $root 'docs\wiki\*.md') $work -Exclude README.md

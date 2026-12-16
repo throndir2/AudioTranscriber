@@ -3,10 +3,10 @@
 **Status:** Partial
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 19b53cd
-**Code:** `tools/AudioTranscriber.Benchmarks`, `scripts/Compare-Models.ps1`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `tools/SceneQuill.Benchmarks`, `scripts/Compare-Models.ps1`
 
-Scenequill keeps benchmark details in source-controlled docs so claims stay
+SceneQuill keeps benchmark details in source-controlled docs so claims stay
 bounded.
 
 ## Initial hosted ASR baseline

@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 8cb7c0b
-**Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Storage`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.App`, `src/SceneQuill.Application`, `src/SceneQuill.Storage`
 
 These checked-in pages are the source documents. The optional wiki mirror is not
 available: its Git repository returns "Repository not found".
@@ -24,7 +24,7 @@ available: its Git repository returns "Repository not found".
 - [Notes and templates](Output-Templates.md): How do I select tasks, change live mode, and edit templates?
 - [Privacy and uploads](Privacy-and-Uploads.md): When does a configured key allow NVIDIA uploads?
 - [Recording and importing](Recording-and-Importing.md): How does a user capture devices or import media?
-- [Releasing](Releasing.md): Which Scenequill downloads and compatibility copies are published?
+- [Releasing](Releasing.md): Which SceneQuill downloads and compatibility copies are published?
 - [Speakers and voice library](Speakers-and-Voice-Library.md): How do I name, preview, and correct remembered voices?
 - [Transcription providers](Transcription-Providers.md): How does a user select a local or hosted recognizer?
 - [Transcripts and search](Transcripts-and-Search.md): How does a user correct, search, play, and export text?

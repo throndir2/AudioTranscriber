@@ -1,0 +1,20 @@
+<Solution>
+  <Project Path="src\SceneQuill.Core\SceneQuill.Core.csproj" />
+  <Project Path="src\SceneQuill.Audio\SceneQuill.Audio.csproj" />
+  <Project Path="src\SceneQuill.Providers\SceneQuill.Providers.csproj" />
+  <Project Path="src\SceneQuill.Diarization\SceneQuill.Diarization.csproj" />
+  <Project Path="src\SceneQuill.Worker\SceneQuill.Worker.csproj" />
+  <Project Path="src\SceneQuill.Storage\SceneQuill.Storage.csproj" />
+  <Project Path="src\SceneQuill.Integrations\SceneQuill.Integrations.csproj" />
+  <Project Path="src\SceneQuill.Discord\SceneQuill.Discord.csproj" />
+  <Project Path="src\SceneQuill.Application\SceneQuill.Application.csproj" />
+  <Project Path="src\SceneQuill.App\SceneQuill.App.csproj" />
+  <Project Path="tools\SceneQuill.UiMcp\SceneQuill.UiMcp.csproj" />
+  <Project Path="tools\SceneQuill.Benchmarks\SceneQuill.Benchmarks.csproj" />
+  <Project Path="tests\SceneQuill.Storage.Tests\SceneQuill.Storage.Tests.csproj" />
+  <Project Path="tests\SceneQuill.Application.Tests\SceneQuill.Application.Tests.csproj" />
+  <Project Path="tests\SceneQuill.Audio.Tests\SceneQuill.Audio.Tests.csproj" />
+  <Project Path="tests\SceneQuill.Providers.Tests\SceneQuill.Providers.Tests.csproj" />
+  <Project Path="tests\SceneQuill.Diarization.Tests\SceneQuill.Diarization.Tests.csproj" />
+  <Project Path="tests\SceneQuill.App.Tests\SceneQuill.App.Tests.csproj" />
+</Solution>

@@ -74,9 +74,12 @@ Test-Case 'Debian package writer emits ar package metadata' {
     $assets = Join-Path $base 'assets'
     Remove-Item -LiteralPath $base -Recurse -Force -ErrorAction SilentlyContinue
     foreach ($dir in @($publish, (Join-Path $publish 'ffmpeg'), (Join-Path $publish 'licenses\models'))) { New-Item -ItemType Directory -Force $dir | Out-Null }
-    foreach ($file in @('AudioTranscriber.App','AudioTranscriber.App.dll','AudioTranscriber.App.deps.json','AudioTranscriber.App.runtimeconfig.json','AudioTranscriber.Worker','AudioTranscriber.Worker.dll','AudioTranscriber.Worker.deps.json','AudioTranscriber.Worker.runtimeconfig.json','libcoreclr.so','libhostpolicy.so','libe_sqlite3.so','libsherpa-onnx-c-api.so','libonnxruntime.so','ffmpeg\ffmpeg','ffmpeg\ffprobe','licenses\FFmpeg-LICENSE.txt','licenses\FFmpeg-provenance.md','README.md','licenses\PACKAGE-INVENTORY.txt','licenses\SQLite-provenance.md','licenses\models\Segmentation-original-MIT.txt','licenses\models\WeSpeaker-NOTICE.txt')) {
+    foreach ($file in @('SceneQuill.App','SceneQuill.App.dll','SceneQuill.App.deps.json','SceneQuill.App.runtimeconfig.json','SceneQuill.Worker','SceneQuill.Worker.dll','SceneQuill.Worker.deps.json','SceneQuill.Worker.runtimeconfig.json','libcoreclr.so','libhostpolicy.so','libe_sqlite3.so','libsherpa-onnx-c-api.so','libonnxruntime.so','ffmpeg\ffmpeg','ffmpeg\ffprobe','licenses\FFmpeg-LICENSE.txt','licenses\FFmpeg-provenance.md','README.md','licenses\PACKAGE-INVENTORY.txt','licenses\SQLite-provenance.md','licenses\models\Segmentation-original-MIT.txt','licenses\models\WeSpeaker-NOTICE.txt')) {
         $path = Join-Path $publish $file; New-Item -ItemType Directory -Force (Split-Path $path -Parent) | Out-Null; Set-Content -LiteralPath $path -Value '{}' -Encoding utf8NoBOM
     }
+    Assert-Equal (Get-LinuxMode 'SceneQuill.App') 493
+    Assert-Equal (Get-LinuxMode 'AudioTranscriber.App') 493
+    Copy-Item (Join-Path $publish 'SceneQuill.App') (Join-Path $publish 'AudioTranscriber.App')
     New-Item -ItemType Directory -Force $assets | Out-Null
     $deb = New-DebianPackage $version $commit $publish $assets ([DateTimeOffset]'2026-01-01T00:00:00Z')
     $bytes = [IO.File]::ReadAllBytes($deb)

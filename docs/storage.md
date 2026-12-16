@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 8cb7c0b
-**Code:** `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Storage/LibraryStore.cs`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.App`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.Storage`, `src/SceneQuill.Storage/LibraryStore.cs`, `src/SceneQuill.Application`, `src/SceneQuill.App`
 
 The library stores session records in SQLite and stores audio files separately
 in the library's session folders. The app uses this data to restore sessions,

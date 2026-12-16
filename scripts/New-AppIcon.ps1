@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Regenerates the AudioTranscriber app icon (multi-size .ico plus a 256 px PNG preview).
+Regenerates the SceneQuill app icon (multi-size .ico plus a 256 px PNG preview).
 
 .DESCRIPTION
 Draws the icon with WPF vector primitives: a navy-to-teal rounded tile holding
@@ -9,7 +9,7 @@ Sizes 16-24 px use a hand-tuned, pixel-snapped layout so they stay crisp.
 #>
 [CmdletBinding()]
 param(
-    [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\src\AudioTranscriber.App\Assets')
+    [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\src\SceneQuill.App\Assets')
 )
 
 $ErrorActionPreference = 'Stop'

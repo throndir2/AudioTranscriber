@@ -1,10 +1,10 @@
 # Developer Guide
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
-**Code:** `scripts`, `global.json`, `tools/AudioTranscriber.UiMcp`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `scripts`, `global.json`, `tools/SceneQuill.UiMcp`
 
 Use PowerShell from the repository root on Windows x64.
 
@@ -63,7 +63,7 @@ Keep the entire output directory together. It
 includes FFmpeg/FFprobe, docs, model notices, dependency license files, package
 inventory, and provenance.
 
-`tools\AudioTranscriber.UiMcp` (the UI Automation MCP) is Windows-only.
+`tools\SceneQuill.UiMcp` (the UI Automation MCP) is Windows-only.
 
 Native apphost or image-loading failures were observed intermittently on the development
 machine despite valid on-disk bytes. Published executables are a separate validation

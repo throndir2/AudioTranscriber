@@ -12,7 +12,7 @@ $root = Split-Path $PSScriptRoot -Parent
 $useLocalSdk = [string]::IsNullOrWhiteSpace($DotnetPath)
 $dotnet = if ($useLocalSdk) { Join-Path $root '.tools\dotnet\dotnet.exe' }
     else { (Get-Command $DotnetPath -ErrorAction Stop).Source }
-$project = Join-Path $root 'src\AudioTranscriber.App\AudioTranscriber.App.csproj'
+$project = Join-Path $root 'src\SceneQuill.App\SceneQuill.App.csproj'
 $destination = if ([string]::IsNullOrWhiteSpace($OutputDirectory)) { Join-Path $root "artifacts\publish\$Runtime" }
     else { [IO.Path]::GetFullPath($OutputDirectory) }
 if (-not (Test-Path $dotnet)) { throw 'Run .\scripts\Setup.ps1 first to install the pinned local SDK.' }
@@ -133,7 +133,7 @@ try {
     $actualSdk = & $dotnet --version
     if ($LASTEXITCODE -ne 0 -or $actualSdk -ne $sdkVersion) { throw "The build requires SDK $sdkVersion from global.json." }
     [string[]]$targeting = if ((-not $IsWindows) -and $Runtime -eq 'win-x64') { @('-p:EnableWindowsTargeting=true') } else { @() }
-    $worker = Join-Path $root 'src\AudioTranscriber.Worker\AudioTranscriber.Worker.csproj'
+    $worker = Join-Path $root 'src\SceneQuill.Worker\SceneQuill.Worker.csproj'
     if (-not (Test-Path $worker)) { throw 'The required speaker worker project is missing.' }
     & $dotnet restore $project --locked-mode --nologo @targeting
     if ($LASTEXITCODE -ne 0) { throw "Locked $Runtime restore failed. Run Setup.ps1 after intentional dependency changes." }
@@ -142,10 +142,13 @@ try {
             --no-restore --output $destination --nologo -p:PublishSingleFile=false @targeting
         if ($LASTEXITCODE -ne 0) { throw "$Runtime publish failed: $item" }
     }
-    foreach ($name in @('AudioTranscriber.App', 'AudioTranscriber.Worker')) {
+    foreach ($name in @('SceneQuill.App', 'SceneQuill.Worker')) {
         $runtimeConfig = Get-Content (Join-Path $destination "$name.runtimeconfig.json") -Raw | ConvertFrom-Json
         if (-not $runtimeConfig.runtimeOptions.includedFrameworks) { throw "$name was not published self-contained." }
     }
+    # Older updaters verify and relaunch this path. The apphost still loads SceneQuill.App.dll.
+    $suffix = if ($Runtime -eq 'win-x64') { '.exe' } else { '' }
+    Copy-Item -LiteralPath (Join-Path $destination "SceneQuill.App$suffix") -Destination (Join-Path $destination "AudioTranscriber.App$suffix")
     # RID-agnostic libraries copy both platforms' vendored natives (SQLite, Discord libdave); keep only this platform's.
     $otherNatives = if ($Runtime -eq 'win-x64') { @('libe_sqlite3.so', 'libdave.so') } else { @('e_sqlite3.dll', 'libdave.dll') }
     foreach ($native in $otherNatives) { Remove-Item -LiteralPath (Join-Path $destination $native) -Force -ErrorAction SilentlyContinue }
@@ -153,13 +156,13 @@ try {
     Copy-Item -LiteralPath (Join-Path $root 'docs') -Destination $destination -Recurse -Force
     $licenses = Join-Path $destination 'licenses'
     New-Item -ItemType Directory -Force $licenses | Out-Null
-    Get-ChildItem (Join-Path $root 'src\AudioTranscriber.Providers\Protocol') -File -Filter 'LICENSE-*' |
+    Get-ChildItem (Join-Path $root 'src\SceneQuill.Providers\Protocol') -File -Filter 'LICENSE-*' |
         Copy-Item -Destination $licenses -Force
     $modelNotices = Join-Path $licenses 'models'
     New-Item -ItemType Directory -Force $modelNotices | Out-Null
-    Get-ChildItem (Join-Path $root 'src\AudioTranscriber.Diarization\Licenses') -File |
+    Get-ChildItem (Join-Path $root 'src\SceneQuill.Diarization\Licenses') -File |
         Copy-Item -Destination $modelNotices -Force
-    Copy-Item -LiteralPath (Join-Path $root 'src\AudioTranscriber.Storage\NativeSqlite\README.md') `
+    Copy-Item -LiteralPath (Join-Path $root 'src\SceneQuill.Storage\NativeSqlite\README.md') `
         -Destination (Join-Path $licenses 'SQLite-provenance.md') -Force
     $downloadCache = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { Join-Path $root '.tools\downloads' }
     New-Item -ItemType Directory -Force $downloadCache | Out-Null
