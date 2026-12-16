@@ -10,7 +10,7 @@
   <launchable type="desktop-id">audiotranscriber.desktop</launchable>
   <url type="homepage">https://github.com/throndir2/Scenequill</url>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>LicenseRef-Proprietary</project_license>
+  <project_license>MIT</project_license>
   <developer id="io.github.throndir2">
     <name>throndir2</name>
   </developer>

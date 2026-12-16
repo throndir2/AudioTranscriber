@@ -1,10 +1,10 @@
 # Local release build
 
 **Status:** Implemented
-**Last Updated:** 2026-12-15
+**Last Updated:** 2026-12-16
 **Audience:** Contributors
-**Last verified:** 2026-12-15 against 682f5be
-**Code:** `.github/workflows/release.yml`, `scripts/Release.ps1`, `scripts/Publish.ps1`, `scripts/Setup.ps1`, `installer`, `tests/Release.Tests.ps1`, `src/SceneQuill.App/AppUpdater.cs`
+**Last verified:** 2026-12-16 against ae1b886
+**Code:** `LICENSE`, `.github/workflows/release.yml`, `scripts/Release.ps1`, `scripts/Publish.ps1`, `scripts/Setup.ps1`, `installer`, `installer/linux/io.github.throndir2.AudioTranscriber.metainfo.xml.in`, `tests/Release.Tests.ps1`, `src/SceneQuill.App/AppUpdater.cs`
 
 **Build and publish all releases locally.** Do not run `.github\workflows\release.yml` in GitHub Actions; this repository is on a free plan and must not spend GitHub Actions minutes. The workflow has no tag-push trigger (`workflow_dispatch` only) so pushing a version tag never starts a hosted run.
 
@@ -107,6 +107,10 @@ README, model-license notices, package licenses, and provenance
 inventory. It does not install or execute the application.
 
 ## Release assets and reruns
+
+`Publish.ps1` copies the project's MIT `LICENSE` next to the application. Packaging requires it on Windows and Linux.
+The Linux application metadata and RPM identify the project license as MIT.
+Keep the separate third-party notices in `licenses`. The project license does not replace those terms.
 
 The desktop process is `SceneQuill.App`. The speaker process is `SceneQuill.Worker`.
 Keep the `AudioTranscriber.App` launcher in both packages. Older updaters check this file before installation.

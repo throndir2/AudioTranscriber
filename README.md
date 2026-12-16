@@ -6,11 +6,11 @@
 
 **Status:** Implemented
 
-**Last Updated:** 2026-12-15
+**Last Updated:** 2026-12-16
 
 **Audience:** Users and contributors
 
-**Last verified:** 2026-12-15 against d32ca08
+**Last verified:** 2026-12-16 against ae1b886
 
 **Code:** `src/SceneQuill.App`, `src/SceneQuill.Application`, `src/SceneQuill.Audio`, `src/SceneQuill.Diarization`, `src/SceneQuill.Providers`, `src/SceneQuill.Storage`, `src/SceneQuill.Integrations`, `src/SceneQuill.Discord`
 
@@ -243,3 +243,9 @@ are in [`docs`](docs).
 .\scripts\Publish.ps1    # build artifacts\publish\win-x64 (-Runtime linux-x64 for Linux)
 .\scripts\Clean.ps1      # delete build output; -All also deletes .tools and .models (docs\cleanup.md)
 ```
+
+## License
+
+SceneQuill uses the [MIT License](LICENSE). You may use, modify and distribute it, including for commercial purposes.
+Keep the copyright and permission notices with copies or substantial portions of the software.
+Third-party libraries, tools and models retain their own licenses. See the `licenses` folder in the download and the notices supplied with each model.
