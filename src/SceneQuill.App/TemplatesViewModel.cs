@@ -86,6 +86,19 @@ public sealed class TemplatesViewModel : ObservableObject
         {
             await DesktopDialogs.SetClipboardTextAsync(SelectedTemplate?.Output ?? "");
         }, () => !string.IsNullOrEmpty(SelectedTemplate?.Output));
+        ExportOutputCommand = new AsyncCommand(async () =>
+        {
+            if (SelectedTemplate is not { } task) return;
+            var output = task.Output;
+            if (await dialogs.SaveNoteAsync(task.Name) is not { } path) return;
+            if (Path.GetExtension(path).ToLowerInvariant() is not (".md" or ".txt"))
+            {
+                await DesktopDialogs.ShowMessageAsync("Export note", "Choose a .md or .txt file.", NativeDialogIcon.Warning);
+                return;
+            }
+            await File.WriteAllTextAsync(path, output);
+            log($"Exported a copy of {task.Name}.", false);
+        }, () => !string.IsNullOrWhiteSpace(SelectedTemplate?.Output) && !closing);
         timer = NewTimer(TimeSpan.FromSeconds(4), (_, _) => _ = TickAsync());
         timer.Stop();
         Templates.CollectionChanged += (_, _) => { RebuildInputOptions(); QueueTreeRebuild(); };
@@ -170,6 +183,7 @@ public sealed class TemplatesViewModel : ObservableObject
     public ICommand BrowseFolderCommand { get; }
     public ICommand AddPinnedFilesCommand { get; }
     public ICommand CopyOutputCommand { get; }
+    public ICommand ExportOutputCommand { get; }
 
     public LlmConnection? SelectedConnection
     {

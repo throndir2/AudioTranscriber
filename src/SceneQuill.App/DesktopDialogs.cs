@@ -24,8 +24,14 @@ public sealed class DesktopDialogs(Func<Window> owner)
 
     public Task<string?> OpenWhisperModelAsync() => PickFileAsync("Choose an existing compatible whisper.cpp model (no download)", ["*.bin"]);
 
-    public Task<string?> SaveExportAsync(string sessionName) => SaveFileAsync("Export the complete selected-session transcript",
-        Safe(sessionName, "transcript"), ["*.txt", "*.json", "*.srt", "*.vtt"]);
+    public Task<string?> SaveExportAsync(string sessionName, string? extension, bool selection) =>
+        SaveFileAsync(selection ? "Export selected transcript lines" : "Export the complete selected-session transcript",
+            Safe(sessionName, "transcript") + (selection ? " - selection" : "") + extension,
+            extension is null ? ["*.txt", "*.json", "*.srt", "*.vtt"] : ["*" + extension],
+            defaultExtension: extension?.TrimStart('.'));
+
+    public Task<string?> SaveNoteAsync(string name) =>
+        SaveFileAsync("Export a copy of the note", Safe(name, "note") + ".md", ["*.md", "*.txt"], defaultExtension: "md");
 
     public Task<string?> ChooseLiveFolderAsync(string currentPath) => ChooseFolderAsync(
         LiveTranscriptFile.IsFolder(currentPath) ? currentPath.Trim() : StartFolder(currentPath) ?? "",
@@ -250,12 +256,14 @@ public sealed class DesktopDialogs(Func<Window> owner)
         return result.FirstOrDefault()?.TryGetLocalPath();
     }
 
-    private async Task<string?> SaveFileAsync(string title, string name, IReadOnlyList<string> patterns, string? startFolder = null, bool overwritePrompt = true)
+    private async Task<string?> SaveFileAsync(string title, string name, IReadOnlyList<string> patterns, string? startFolder = null,
+        bool overwritePrompt = true, string? defaultExtension = null)
     {
         var result = await owner().StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = title,
             SuggestedFileName = name,
+            DefaultExtension = defaultExtension,
             SuggestedStartLocation = await StorageFolderAsync(startFolder),
             ShowOverwritePrompt = overwritePrompt,
             FileTypeChoices = [new FilePickerFileType(title) { Patterns = patterns }, FilePickerFileTypes.All]

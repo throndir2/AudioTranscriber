@@ -8,6 +8,12 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+### Added
+- Right-click a session, transcript lines or a note to export the full transcript, a selected passage or the note output. (#123)
+
+### Changed
+- Live transcript files are on by default for new setups. SceneQuill keeps your saved choice. (#123)
+
 ## v0.2.26 - 2026-12-15
 
 ### Fixed

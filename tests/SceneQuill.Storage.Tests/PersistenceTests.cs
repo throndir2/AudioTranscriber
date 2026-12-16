@@ -144,6 +144,34 @@ public sealed class PersistenceTests : IDisposable
     }
 
     [Fact]
+    public async Task SelectionExportsOnlyDisplayedTextAndKeepsOriginalCaptionCues()
+    {
+        store.UpsertSpeaker(new("s1", session.Id, "Alice", null, "Synthetic"));
+        store.ImportCue(session.Id, track.Id, "first", new(0, 10_000_000, "private raw", "s1", "Segment", "Synthetic"));
+        store.ImportCue(session.Id, track.Id, "second", new(20_000_000, 30_000_000, "second line", "s1", "Segment", "Synthetic"));
+        store.ImportCue(session.Id, track.Id, "other", new(40_000_000, 50_000_000, "private line", null, "Segment", "Synthetic"));
+        store.CorrectSegment(store.EnumerateTranscript(session.Id).First().Id, "first line");
+        var selected = TranscriptLine.Group(store.EnumerateTranscript(session.Id).Take(2)).ToArray();
+        Assert.Single(selected);
+        foreach (var extension in new[] { ".txt", ".srt", ".vtt" })
+        {
+            var path = Path.Combine(root, "selection" + extension);
+            await TranscriptExporter.ExportSelectionAsync(store, session.Id, path, selected);
+            var text = await File.ReadAllTextAsync(path);
+            Assert.DoesNotContain("private", text);
+            Assert.DoesNotContain(session.Name, text);
+            Assert.False(File.Exists(path + ".provenance.json"));
+            Assert.Contains("Alice", text);
+            Assert.Contains("first line", text);
+            Assert.Contains("second line", text);
+            if (extension == ".txt") Assert.Single(File.ReadAllLines(path));
+            else Assert.Equal(2, text.Split("-->").Length - 1);
+        }
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            TranscriptExporter.ExportSelectionAsync(store, session.Id, Path.Combine(root, "selection.json"), selected));
+    }
+
+    [Fact]
     public void ClaimNextJobPrioritizesActiveRecordingOverOlderBacklog()
     {
         store.SetSessionState(session.Id, "Recorded");

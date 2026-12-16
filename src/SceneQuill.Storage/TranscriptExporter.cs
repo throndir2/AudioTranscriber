@@ -7,10 +7,24 @@ namespace SceneQuill.Storage;
 
 public static class TranscriptExporter
 {
-    public static async Task ExportAsync(LibraryStore store, Guid sessionId, string destination,
-        CancellationToken cancellationToken = default)
+    public static Task ExportAsync(LibraryStore store, Guid sessionId, string destination,
+        CancellationToken cancellationToken = default) =>
+        ExportAsync(store, sessionId, destination, null, cancellationToken);
+
+    public static Task ExportSelectionAsync(LibraryStore store, Guid sessionId, string destination,
+        IReadOnlyList<TranscriptLine> lines, CancellationToken cancellationToken = default)
+    {
+        if (lines.Count == 0 || lines.Any(line => line.Rows.Any(row => row.SessionId != sessionId)))
+            throw new ArgumentException("Select lines from one session.", nameof(lines));
+        return ExportAsync(store, sessionId, destination, lines, cancellationToken);
+    }
+
+    private static async Task ExportAsync(LibraryStore store, Guid sessionId, string destination,
+        IReadOnlyList<TranscriptLine>? selection, CancellationToken cancellationToken)
     {
         var extension = Path.GetExtension(destination).ToLowerInvariant();
+        if (selection is not null && extension is not (".txt" or ".srt" or ".vtt"))
+            throw new ArgumentException("Choose a .txt, .srt, or .vtt file for selected lines.");
         if (extension is not (".txt" or ".json" or ".srt" or ".vtt"))
             throw new ArgumentException("Choose a .txt, .json, .srt, or .vtt export.");
         var session = store.GetSession(sessionId);
@@ -47,18 +61,18 @@ public static class TranscriptExporter
                 {
                     await using var writer = new StreamWriter(stream, new UTF8Encoding(false), 65_536, leaveOpen: true);
                     if (extension == ".vtt") await writer.WriteLineAsync("WEBVTT\n");
-                    if (extension == ".txt")
+                    if (extension == ".txt" && selection is null)
                         await writer.WriteLineAsync($"{session.Name}\nSource language: {session.Language}\n");
                     var index = 0;
                     if (extension == ".txt")
                     {
-                        foreach (var line in TranscriptLine.Group(store.EnumerateTranscript(sessionId)))
+                        foreach (var line in selection ?? TranscriptLine.Group(store.EnumerateTranscript(sessionId)))
                         {
                             cancellationToken.ThrowIfCancellationRequested();
                             await writer.WriteLineAsync(TextLine(line));
                         }
                     }
-                    else foreach (var row in store.EnumerateTranscript(sessionId))
+                    else foreach (var row in selection?.SelectMany(line => line.Rows) ?? store.EnumerateTranscript(sessionId))
                     {
                         cancellationToken.ThrowIfCancellationRequested();
                         if (extension == ".srt") await writer.WriteLineAsync((++index).ToString(CultureInfo.InvariantCulture));
@@ -74,7 +88,7 @@ public static class TranscriptExporter
                 stream.Flush(true);
             }
             File.Move(temporary, destination, true);
-            if (extension != ".json")
+            if (extension != ".json" && selection is null)
             {
                 var provenance = new
                 {
