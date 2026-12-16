@@ -10,7 +10,7 @@
 
 **Audience:** Users and contributors
 
-**Last verified:** 2026-12-15 against dd5510f
+**Last verified:** 2026-12-15 against 2a42bfe
 
 **Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Integrations`, `src/AudioTranscriber.Discord`
 
@@ -207,7 +207,7 @@ page in the wiki walks through your first session.
 ## 🔒 Private by design
 
 - **Local by default.** Recording, transcription and speaker labels all run on your PC.
-- **Nothing uploads without your say-so.** Cloud models need consent for each session, and it's off by default.
+- **Local by default.** Starting a desktop recording or import with NVIDIA cloud selected and a configured key permits upload of all enabled audio tracks.
 - **Keys stay out of files.** An NVIDIA key is kept in memory unless you ask the app to remember it, encrypted for your user account.
 - **Your audio is safe.** Originals stay on disk with checksums, so transcripts can be rebuilt at any time.
 

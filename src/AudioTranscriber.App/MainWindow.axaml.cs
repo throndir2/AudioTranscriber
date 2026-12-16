@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using AudioTranscriber.App.Templates;
 
 namespace AudioTranscriber.App;
 
@@ -24,7 +25,9 @@ public partial class MainWindow : Window
         // Rows and list items handle right presses themselves, so listen in the tunnel phase to select the
         // row first; the menus are then built when they open (mouse, Menu key or Shift+F10).
         TranscriptGrid.AddHandler(PointerPressedEvent, TranscriptPointerPressed, RoutingStrategies.Tunnel);
-        SessionList.AddHandler(PointerPressedEvent, SessionListPointerPressed, RoutingStrategies.Tunnel);
+        SessionList.AddHandler(PointerPressedEvent, SelectContextRow, RoutingStrategies.Tunnel);
+        NoteTasks.AddHandler(PointerPressedEvent, SelectContextRow, RoutingStrategies.Tunnel);
+        NoteTasks.ContextMenu!.Opening += (_, e) => e.Cancel = !BuildTaskMenu();
         TranscriptGrid.ContextMenu!.Opening += (_, e) => e.Cancel = !BuildTranscriptMenu();
         SessionList.ContextMenu!.Opening += (_, e) => e.Cancel = !BuildSessionMenu();
         if (OperatingSystem.IsWindows()) UseCustomTitleBar();
@@ -67,7 +70,9 @@ public partial class MainWindow : Window
         viewModel.Templates.SetKey("");
     }
 
-    private void EditNotesClick(object? sender, RoutedEventArgs e)
+    private void EditNotesClick(object? sender, RoutedEventArgs e) => EditNotes();
+
+    private void EditNotes()
     {
         viewModel.Templates.EditingNotes = true;
         NoteEditor.ScrollToHome();
@@ -165,14 +170,39 @@ public partial class MainWindow : Window
         return true;
     }
 
-    private void SessionListPointerPressed(object? sender, PointerPressedEventArgs e)
+    private static void SelectContextRow(object? sender, PointerPressedEventArgs e)
     {
-        if (!e.GetCurrentPoint(SessionList).Properties.IsRightButtonPressed) return;
+        if (sender is not ListBox list || !e.GetCurrentPoint(list).Properties.IsRightButtonPressed) return;
         if (FindAncestor<ListBoxItem>(e.Source as Avalonia.Visual) is { } item)
         {
-            if (!item.IsSelected) SessionList.SelectedItem = item.DataContext;
+            if (!item.IsSelected) list.SelectedItem = item.DataContext;
             item.Focus();
         }
+    }
+
+    private bool BuildTaskMenu()
+    {
+        var tasks = NoteTasks.SelectedItems?.OfType<OutputTemplate>().ToArray() ?? [];
+        if (tasks.Length == 0 || NoteTasks.ContextMenu is not { } menu) return false;
+        var notes = viewModel.Templates;
+        menu.Items.Clear();
+        if (tasks.Length > 1)
+            menu.Items.Add(new MenuItem { Header = $"{tasks.Length} tasks selected", IsEnabled = false });
+        menu.Items.Add(Item("Set to live (automatic)", () => notes.SetLive(tasks, true), enabled: tasks.Any(t => !t.AutoUpdate)));
+        menu.Items.Add(Item("Set to manual", () => notes.SetLive(tasks, false), enabled: tasks.Any(t => t.AutoUpdate)));
+        menu.Items.Add(Item("Stop running tasks", () => notes.StopTasks(tasks), enabled: tasks.Any(t => t.IsRunning)));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(Item("Add to favorites", () => notes.SetFavorites(tasks, true), enabled: tasks.Any(t => !t.IsFavorite)));
+        menu.Items.Add(Item("Remove from favorites", () => notes.SetFavorites(tasks, false), enabled: tasks.Any(t => t.IsFavorite)));
+        if (tasks.Length == 1)
+        {
+            menu.Items.Add(new Separator());
+            menu.Items.Add(Item("Update now", () => notes.RunTemplateCommand.Execute(null), enabled: !tasks[0].IsRunning));
+            menu.Items.Add(Item("Edit prompt and inputs", EditNotes));
+            menu.Items.Add(Item("Duplicate", () => notes.DuplicateTemplateCommand.Execute(null)));
+            menu.Items.Add(Item("Copy output", () => notes.CopyOutputCommand.Execute(null), enabled: notes.CopyOutputCommand.CanExecute(null)));
+        }
+        return true;
     }
 
     private void SessionListSelectionChanged(object? sender, SelectionChangedEventArgs e) =>

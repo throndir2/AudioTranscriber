@@ -1,10 +1,10 @@
 # ASR providers
 
 **Status:** Partial
-**Last Updated:** 2026-12-06
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-06 against 69a5280
-**Code:** `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Diarization`, `tools/AudioTranscriber.Benchmarks`
+**Last verified:** 2026-12-15 against 2a42bfe
+**Code:** `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Diarization/ParakeetSpeech.cs`, `tools/AudioTranscriber.Benchmarks`
 
 Metadata checked **2026-09-11 UTC**. Catalog identity is not a guarantee of
 availability on a particular account, a runtime model name, or free quota.
@@ -255,6 +255,9 @@ Larger models exceed 1 GiB and can require substantial memory. No weights were
 downloaded merely to validate the build.
 
 ## Local Parakeet (default)
+
+When the selected GPU package is installed, queued Parakeet jobs wait for GPU startup instead of loading the CPU model in parallel.
+A failure from a retired worker cannot disable its replacement. Changing the Whisper device interrupts local decoding and retries the chunk with the new selection.
 
 `SherpaParakeetProvider` (id `local-parakeet`, in `AudioTranscriber.Diarization`) is
 the default for new sessions. It runs NVIDIA **Parakeet TDT 0.6B v3** on the CPU

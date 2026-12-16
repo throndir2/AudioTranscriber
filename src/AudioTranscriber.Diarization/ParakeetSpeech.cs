@@ -97,7 +97,7 @@ public sealed class SherpaParakeetProvider : ITranscriptionProvider
     private readonly int threads;
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly Func<ParakeetGpuWorker?>? gpu;
-    private readonly Action<string>? gpuFailed;
+    private readonly Action<ParakeetGpuWorker, string>? gpuFailed;
     private OfflineRecognizer? recognizer;
     private bool disposed;
 
@@ -106,7 +106,7 @@ public sealed class SherpaParakeetProvider : ITranscriptionProvider
 
     /// <param name="gpu">Returns the running GPU worker, if any; its failures fall back to the CPU model.</param>
     public SherpaParakeetProvider(string modelsParent, int? threads = null, Func<ParakeetGpuWorker?>? gpu = null,
-        Action<string>? gpuFailed = null)
+        Action<ParakeetGpuWorker, string>? gpuFailed = null)
     {
         modelDirectory = ParakeetModels.ModelDirectory(Path.GetFullPath(modelsParent));
         // ONNX Runtime's worker threads spin: 4 threads is ~1.4x faster than 2 but uses ~2x the CPU (measured).
@@ -137,7 +137,7 @@ public sealed class SherpaParakeetProvider : ITranscriptionProvider
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
             catch (Exception error) when (error is InvalidOperationException or IOException or TimeoutException or
                 JsonException or InvalidDataException or KeyNotFoundException or OperationCanceledException)
-            { gpuFailed?.Invoke(error.Message); }
+            { gpuFailed?.Invoke(worker, error.Message); }
         }
         if (!File.Exists(Path.Combine(modelDirectory, "encoder.int8.onnx")))
             throw Failure(ProviderErrorCode.ModelUnavailable, "The Parakeet model is not installed yet; it downloads automatically.");

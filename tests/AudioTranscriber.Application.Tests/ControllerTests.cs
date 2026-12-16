@@ -15,6 +15,76 @@ namespace AudioTranscriber.Application.Tests;
 public sealed class ControllerTests
 {
     [Fact]
+    public async Task NewRecordingYieldsOldWorkUntilCaptureStops()
+    {
+        await using var fixture = new Fixture();
+        var previous = await fixture.App.StartRecordingAsync("Older", "synthetic-output", null, "local-whisper", "en", false);
+        fixture.Capture.Emit(32000);
+        await fixture.App.StopRecordingAsync();
+        await UntilAsync(() => fixture.Provider.Calls > 0);
+
+        var live = await fixture.App.StartRecordingAsync("Live", "synthetic-output", null, "local-whisper", "en", false);
+        await UntilAsync(() => fixture.Provider.WasCanceled, 3);
+        fixture.Provider.Release.TrySetResult();
+        fixture.Capture.Emit(32000);
+        await UntilAsync(() => fixture.App.Store.GetTranscriptPage(live.Id).Count > 0);
+        Assert.Empty(fixture.App.Store.GetTranscriptPage(previous.Id));
+
+        await fixture.App.StopRecordingAsync();
+        await UntilAsync(() => fixture.App.Store.GetProgress(previous.Id).Succeeded == 3);
+        Assert.Equal(2, fixture.App.Store.GetTranscriptPage(previous.Id).Count);
+    }
+
+    [Fact]
+    public async Task WhisperDeviceChangeRetriesInterruptedChunk()
+    {
+        await using var fixture = new Fixture();
+        fixture.App.SetWhisperGpu(false);
+        var session = await fixture.App.StartRecordingAsync("Change device", "synthetic-output", null, "local-whisper", "en", false);
+        fixture.Capture.Emit(32000);
+        await fixture.App.StopRecordingAsync();
+        await UntilAsync(() => fixture.Provider.Calls > 0);
+        fixture.App.SetWhisperGpu(true);
+        await UntilAsync(() => fixture.Provider.WasCanceled && fixture.Provider.Calls > 1, 3);
+        fixture.Provider.Release.TrySetResult();
+        await UntilAsync(() => fixture.App.Store.GetProgress(session.Id).Succeeded == 3);
+        Assert.Equal(2, fixture.App.Store.GetTranscriptPage(session.Id).Count);
+    }
+
+    [Fact]
+    public async Task ClosingLetsAnAlreadySubmittedHostedJobFinish()
+    {
+        await using var fixture = new Fixture("nvidia-parakeet-tdt-v3");
+        var session = await fixture.App.StartRecordingAsync("Hosted", "synthetic-output", null,
+            "nvidia-parakeet-tdt-v3", "en", true);
+        fixture.Capture.Emit(32000);
+        await fixture.App.StopRecordingAsync();
+        await UntilAsync(() => fixture.Provider.Calls > 0);
+        var closing = fixture.App.DisposeAsync().AsTask();
+        fixture.Provider.Release.TrySetResult();
+        await closing.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.False(fixture.Provider.WasCanceled);
+        Assert.Single(fixture.App.Store.GetTranscriptPage(session.Id));
+    }
+
+    [Fact]
+    public async Task CloseInterruptsSlowLocalWorkAndReleasesLibrary()
+    {
+        await using var fixture = new Fixture();
+        var session = await fixture.App.StartRecordingAsync("Closing", "synthetic-output", null, "local-whisper", "en", false);
+        fixture.Capture.Emit(32000);
+        await fixture.App.StopRecordingAsync();
+        await UntilAsync(() => fixture.Provider.Calls > 0);
+        var close = fixture.App.DisposeAsync().AsTask();
+        try { await close.WaitAsync(TimeSpan.FromSeconds(3)); }
+        finally { fixture.Provider.Release.TrySetResult(); await close; }
+        Assert.True(fixture.Provider.WasCanceled);
+        await using var reopened = new AppController(fixture.Root, new FakeCapture(), new FakeMedia(), new FakePlayback(),
+            _ => fixture.Provider, () => new FakeDiarizer());
+        await UntilAsync(() => reopened.Store.GetProgress(session.Id).Succeeded == 3);
+    }
+
+    [Fact]
     public async Task StopSealsTailWithoutCancelingSlowRecognition()
     {
         await using var fixture = new Fixture();

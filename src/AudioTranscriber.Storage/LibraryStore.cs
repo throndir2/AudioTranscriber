@@ -293,7 +293,7 @@ public sealed class LibraryStore
             r => r.GetInt64(0) != 0, ("$chunk", chunkId), ("$provider", providerId)).Single();
 
     // provider/excludeProvider let independent scheduler lanes (e.g. speech vs. speaker analysis) claim disjoint work.
-    public StoredJob? ClaimNextJob(string? provider = null, string? excludeProvider = null)
+    public StoredJob? ClaimNextJob(string? provider = null, string? excludeProvider = null, Guid? sessionId = null)
     {
         lock (gate)
         {
@@ -308,8 +308,9 @@ public sealed class LibraryStore
                 AND (j.cloud=0 OR s.consent=1)
                 AND ($provider IS NULL OR j.provider=$provider)
                 AND ($exclude IS NULL OR j.provider<>$exclude)
+                AND ($session IS NULL OR j.session_id=$session)
                 ORDER BY CASE WHEN s.state='Recording' THEN 0 ELSE 1 END, j.rowid LIMIT 1
-                """, ("$now", now), ("$provider", provider), ("$exclude", excludeProvider));
+                """, ("$now", now), ("$provider", provider), ("$exclude", excludeProvider), ("$session", sessionId));
             StoredJob? job;
             using (var reader = command.ExecuteReader()) job = reader.Read() ? ReadJob(reader) : null;
             if (job is null) return null;

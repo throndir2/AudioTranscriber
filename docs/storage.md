@@ -1,10 +1,10 @@
 # Session storage
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
-**Code:** `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.App`
+**Last verified:** 2026-12-15 against 2a42bfe
+**Code:** `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Storage/LibraryStore.cs`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.App`
 
 The library stores session records in SQLite and stores audio files separately
 in the library's session folders. The app uses this data to restore sessions,
@@ -21,6 +21,9 @@ The app opens `library.lock` with exclusive access. Do not start two app
 processes against the same library at the same time.
 
 ## SQLite contents
+
+`ClaimNextJob` can restrict a claim to one recording session. It does not change the processing state of other sessions.
+`DeferJob` returns interrupted local work to the queue only if the job still owns its lease.
 
 `LibraryStore` stores the session and track catalog, audio-file references,
 normalized audio chunks, transcription jobs and attempts, provider results,

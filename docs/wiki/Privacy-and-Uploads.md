@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 19b53cd
-**Code:** `src/AudioTranscriber.Providers`, `src/AudioTranscriber.App/AppDiagnostics.cs`, `src/AudioTranscriber.App/Templates`, `src/AudioTranscriber.Discord`
+**Last verified:** 2026-12-15 against 2a42bfe
+**Code:** `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.App/MainWindow.axaml`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.App/AppDiagnostics.cs`, `src/AudioTranscriber.App/Templates`, `src/AudioTranscriber.Discord`
 
 Scenequill is local by default. Recording, retaining originals, importing,
 playback, editing, local Parakeet, local Whisper, and local speaker analysis do not
@@ -19,7 +19,9 @@ capture merely because it was opened or because a model was selected.
 
 ## NVIDIA upload consent
 
-Each session requires explicit permission before audio is sent to NVIDIA. This includes
+Starting a desktop recording or import with NVIDIA cloud selected and a configured key permits uploads for the new session.
+This includes remembered keys. Entering a key does not change permissions on existing sessions or enable local Whisper uploads.
+Use **Privacy / models** to grant or revoke permission on a selected session. Upload permission covers
 every enabled track, so separate microphone and output transcription can send both
 tracks. Revoking consent stops future submissions; it cannot recall audio already
 received.

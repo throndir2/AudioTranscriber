@@ -1,9 +1,9 @@
 # Managing Sessions
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-15 against 2a42bfe
 **Code:** `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.Application/AppController.cs`, `src/AudioTranscriber.Storage`
 
 The session list is on the left. Right-click a session, or select it and press
@@ -44,6 +44,9 @@ new lines they cover by at least half. Text corrections are discarded because
 recognition is redone.
 
 ## Jobs
+
+Starting or continuing a recording holds other sessions' queued speech and speaker jobs until capture stops.
+The app does not delete their audio or results. Manually paused or canceled jobs stay that way.
 
 **Jobs** shows aggregate counts and the newest 100 job details or errors. Pause, resume,
 and cancel affect transcription for the selected session, not recording. Resume is

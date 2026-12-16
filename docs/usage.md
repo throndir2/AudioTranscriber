@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users
-**Last verified:** 2026-12-15 against dd5510f
-**Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.App/AppUpdater.cs`, `src/AudioTranscriber.App/Templates/TemplateModels.cs`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Discord`, `src/AudioTranscriber.Integrations`
+**Last verified:** 2026-12-15 against 2a42bfe
+**Code:** `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.App/MainWindow.axaml`, `src/AudioTranscriber.App`, `src/AudioTranscriber.App/AppUpdater.cs`, `src/AudioTranscriber.App/Templates/TemplateModels.cs`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Discord`, `src/AudioTranscriber.Integrations`
 
 Scenequill is a native .NET 10 x64 Avalonia application for Windows and
 Linux. It works out of the
@@ -136,8 +136,7 @@ provider accuracy, or live Graph access.
    languages (`en`, `de`, `fr`, …); choose Local Whisper for others. Hosted examples
    include Parakeet `en-GB`, Canary `en-US`, and Whisper `en`; consult the provider's
    supported locales for other languages.
-2. Leave cloud consent off for private/local work. Missing local models do not
-   enable a NVIDIA provider or change cloud consent.
+2. Select a local provider for private work. With NVIDIA cloud selected, a configured key permits upload for each new recording or import.
 3. The default system output endpoint is preselected. The **separate
    microphone track** is on by default when a microphone exists; loopback does not implicitly contain your microphone.
    Mic rows that speaker analysis hasn't attributed show as **Me (mic)**, so the
@@ -341,6 +340,7 @@ See [Session storage](storage.md) for the database and file layout.
 
 The **Notes** tab replaces the Templates tab. Search by task or folder, or choose **All**, **DM**, **Player**, or **Favorites**.
 Select a task to see its last output, model, inputs, and refresh status. Choose **Update now** to run it.
+Shift-click to select a range. Right-click a selected task for [group actions](wiki/Output-Templates.md#live-notes).
 Use **Copy** for the result or **History** for saved versions.
 Choose **Edit prompt and inputs** or **Manage templates** for the full editor, folder tree, and shared settings.
 Select **Back to notes** to read the result. Changing the filter does not stop live templates or restrict access to DM notes.
@@ -495,23 +495,26 @@ connection sends the data to the computer where that server runs.
 ## Processing and privacy
 
 **Jobs** displays all-job aggregate counts and the newest 100 job details/errors.
+During recording, queued speech and speaker jobs for other sessions wait. They resume automatically after capture stops unless you paused or canceled them.
+Closing saves interrupted local jobs for the next start. An active native operation can still take time to stop.
 Pause, resume, and cancel affect transcription for the selected session—not
 recording. Original audio is retained. Resume is an explicit action after
 repairing a key, consent, quota, or model issue; no alternative provider is chosen
 automatically.
 
-Before NVIDIA upload, review the disclosure and explicitly opt in for the new or
-selected session. Audio from the session's configured tracks is sent to the chosen
+Starting a desktop recording or audio import with NVIDIA cloud selected and a configured key grants permission for that session.
+This includes a remembered key. Audio from the session's configured tracks is sent to the chosen
 NVIDIA service. NVIDIA terms and logging apply; free access has finite,
 account/model-dependent quotas and is not guaranteed. Upload only permitted
-audio, with no personal or confidential data. Consent is never inherited from the
-new-session checkbox by the next session. **Revoke cloud consent** stops future
+audio, with no personal or confidential data. A key alone does not change existing permissions.
+For a session created without a key, grant permission under **Privacy / models** after adding the key.
+**Revoke cloud consent** stops future
 uploads; already submitted audio cannot be recalled.
 
 With **local Whisper**, English chunks Whisper is unsure about are re-checked by
 local Parakeet when its model is installed, with no upload or consent. Those
 transcript lines show `local-parakeet` and the Whisper score in their provenance.
-If local Parakeet isn't installed, the consent checkbox turns on a hosted re-check
+If local Parakeet isn't installed, granting selected-session consent enables a hosted re-check
 instead of full upload: only those unsure chunks go to hosted Parakeet (key
 required) and show `nvidia-parakeet-tdt-v3`.
 

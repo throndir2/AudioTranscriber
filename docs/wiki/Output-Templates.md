@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against dd5510f
+**Last verified:** 2026-12-15 against 2a42bfe
 **Code:** `src/AudioTranscriber.App/Templates`, `src/AudioTranscriber.App/Templates/TemplateModels.cs`, `src/AudioTranscriber.App/TemplatesViewModel.cs`, `src/AudioTranscriber.App/MainWindow.axaml`, `src/AudioTranscriber.App/MainWindow.axaml.cs`
 
 The **Notes** tab turns a transcript into documents you define with prompts: DM
@@ -17,6 +17,11 @@ Search by name or folder. Choose **All**, **DM**, **Player**, or **Favorites**.
 Role filters show suggested tasks, not permission levels. Review reference files before sharing output.
 Start a custom name with `DM:` or `Player:` to include it in that filter.
 Select a task to read the latest note. **Copy** copies the result. **History** opens saved versions.
+
+Shift-click to select a range. Right-click a selected task to apply an action to the group.
+Choose **Set to live (automatic)** to refresh each task when its inputs change, using its own interval and connection.
+**Set to manual** prevents future automatic runs. **Stop running tasks** cancels current runs without changing their mode.
+You can also add or remove favorites. For one task, the menu includes update, edit, duplicate, and copy.
 
 Select **Edit prompt and inputs** for the current task. **Manage templates** opens the same editor with the folder tree.
 The editor includes automatic refresh, model selection, reference files, screenshot controls, output files, and the template table.
