@@ -3,9 +3,11 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 19b53cd
+**Last verified:** 2026-12-15 against 54110a0
 **Code:** `src/AudioTranscriber.App/AppUpdater.cs`, `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.App/MainWindow.axaml.cs`, `tests/AudioTranscriber.App.Tests/AppUpdaterTests.cs`
 
+From v0.2.17, the updater checks `throndir2/Scenequill` and prefers Scenequill filenames.
+If only the older AudioTranscriber file exists, it uses that file and its matching checksum.
 Release builds update from the repository's latest GitHub release. Drafts and
 prereleases are ignored. This works for the Windows setup and ZIP and for the Linux
 tarball, `.deb`, and `.rpm`. Copies installed with the Windows setup from v0.2.9 or

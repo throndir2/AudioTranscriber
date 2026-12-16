@@ -19,7 +19,7 @@ public sealed record UpdateRelease(string Tag, Version Version, string PageUrl, 
 /// </summary>
 public sealed class AppUpdater
 {
-    public const string Repository = "throndir2/AudioTranscriber";
+    public const string Repository = "throndir2/Scenequill";
     private const string ProvenanceFile = "BUILD-PROVENANCE.json";
     private const string MarkerFile = "stage.json";
     private static readonly HttpClient Http = CreateClient();
@@ -70,7 +70,18 @@ public sealed class AppUpdater
         var root = json.RootElement;
         var tag = root.GetProperty("tag_name").GetString() ?? "";
         if (!TryParseTag(tag, out var version)) { Available = null; return null; }
-        var assetName = PreferredAssetName(tag, version);
+        Available = SelectAsset(root, tag, version, PreferredAssetName(tag, version));
+        return Available;
+    }
+
+    internal static UpdateRelease? SelectAsset(JsonElement root, string tag, Version version, string preferred)
+    {
+        var legacy = preferred.Replace("Scenequill", "AudioTranscriber").Replace("scenequill", "audiotranscriber");
+        return FindAsset(root, tag, version, preferred) ?? FindAsset(root, tag, version, legacy);
+    }
+
+    private static UpdateRelease? FindAsset(JsonElement root, string tag, Version version, string assetName)
+    {
         string? assetUrl = null, digest = null, checksumUrl = null;
         long size = 0;
         foreach (var asset in root.GetProperty("assets").EnumerateArray())
@@ -86,9 +97,8 @@ public sealed class AppUpdater
             }
             else if (name == assetName + ".sha256") checksumUrl = asset.GetProperty("browser_download_url").GetString();
         }
-        Available = assetUrl is null || size <= 0 ? null : new UpdateRelease(tag, version,
+        return assetUrl is null || size <= 0 ? null : new UpdateRelease(tag, version,
             root.TryGetProperty("html_url", out var page) ? page.GetString() ?? "" : "", assetUrl, size, digest, checksumUrl);
-        return Available;
     }
 
     public bool IsNewer(UpdateRelease release) => CurrentVersion is not null && release.Version > CurrentVersion;
@@ -246,10 +256,10 @@ public sealed class AppUpdater
 
     private string PreferredAssetName(string tag, Version version)
     {
-        if (OperatingSystem.IsWindows()) return $"AudioTranscriber-{tag}-win-x64.zip";
-        if (CanWrite(InstallDirectory)) return $"AudioTranscriber-{tag}-linux-x64.tar.gz";
+        if (OperatingSystem.IsWindows()) return $"Scenequill-{tag}-win-x64.zip";
+        if (CanWrite(InstallDirectory)) return $"Scenequill-{tag}-linux-x64.tar.gz";
         var semver = version.ToString(3);
-        return PreferRpm() ? $"audiotranscriber-{semver}-1.x86_64.rpm" : $"audiotranscriber_{semver}_amd64.deb";
+        return PreferRpm() ? $"scenequill-{semver}-1.x86_64.rpm" : $"scenequill_{semver}_amd64.deb";
     }
 
     private static bool PreferRpm() =>

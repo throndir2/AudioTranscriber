@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Contributors
-**Last verified:** 2026-12-15 against 19b53cd
+**Last verified:** 2026-12-15 against 54110a0
 **Code:** `.github/workflows/release.yml`, `scripts/Release.ps1`, `scripts/Publish.ps1`, `scripts/Setup.ps1`, `installer`
 
 **Build and publish all releases locally.** Do not run `.github\workflows\release.yml` in GitHub Actions; this repository is on a free plan and must not spend GitHub Actions minutes. The workflow has no tag-push trigger (`workflow_dispatch` only) so pushing a version tag never starts a hosted run.
@@ -26,9 +26,9 @@ $tmp = Join-Path $env:TEMP "audiotranscriber-release-$tag"
 .\scripts\Release.ps1 -Phase Package -Tag $tag -Commit $commit `
   -PublishDirectory "$tmp\win-x64" -LinuxPublishDirectory "$tmp\linux-x64" `
   -AssetDirectory "$tmp\assets"
-gh api repos/throndir2/AudioTranscriber/git/refs -f ref="refs/tags/$tag" -f sha="$commit"
+gh api repos/throndir2/Scenequill/git/refs -f ref="refs/tags/$tag" -f sha="$commit"
 $env:GH_TOKEN = (gh auth token)
-$env:GITHUB_REPOSITORY = 'throndir2/AudioTranscriber'
+$env:GITHUB_REPOSITORY = 'throndir2/Scenequill'
 .\scripts\Release.ps1 -Phase Publish -Tag $tag -Commit $commit -AssetDirectory "$tmp\assets"
 ```
 
