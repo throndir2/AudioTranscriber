@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users, contributors, and coding agents
-**Last verified:** 2026-12-15 against 6947a9e
-**Code:** `SceneQuill.slnx`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/TranscriptPresentation.cs`, `src/SceneQuill.Application/SpeakerBudget.cs`
+**Last verified:** 2026-12-15 against d32ca08
+**Code:** `SceneQuill.slnx`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/TranscriptPresentation.cs`, `src/SceneQuill.Application/SpeakerBudget.cs`, `src/SceneQuill.App/Templates/TemplateModels.cs`
 
 Start with a question in `repo-kb`. Read the cited section and follow its **Code:** paths to the source.
 The pages describe implemented behavior. Sections marked Planned describe work that is not built.
@@ -39,7 +39,7 @@ The pages describe implemented behavior. Sections marked Planned describe work t
 | SQLite and recovery | `src/SceneQuill.Storage` | [Storage](storage.md), [Data and recovery](wiki/Data-and-Recovery.md) |
 | Job scheduling and state | `src/SceneQuill.Application` | [Application](application.md) |
 | Desktop, templates, updates | `src/SceneQuill.App` | [Usage](usage.md) |
-| Transcript outputs | `src/SceneQuill.Integrations` | [Output templates](wiki/Output-Templates.md) |
+| Notes, built-in folders and transcript outputs | `src/SceneQuill.App/Templates`, `src/SceneQuill.Integrations` | [Output templates](wiki/Output-Templates.md) |
 | Discord voice streams | `src/SceneQuill.Discord` | [Discord](wiki/Discord.md) |
 | Local build and packages | `scripts`, `installer` | [Developer guide](wiki/Developer-Guide.md), [Releases](releases.md) |
 | UI automation | `tools/SceneQuill.UiMcp` | [MCP](mcp.md) |
