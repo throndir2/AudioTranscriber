@@ -8,6 +8,8 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+## v0.2.19 - 2026-12-15
+
 ### Added
 
 - Shift-click a range of Notes tasks and right-click to switch them to live or manual, stop runs, or change favorites. (#105)
