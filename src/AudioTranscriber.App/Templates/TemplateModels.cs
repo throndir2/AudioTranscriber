@@ -373,11 +373,34 @@ public sealed class OutputTemplate : ObservableObject
         return all;
     }
 
+    public static IReadOnlyList<OutputTemplate> SceneTemplates() =>
+    [
+        new()
+        {
+            Folder = TtrpgFolder, Name = "Player: What should I say next?",
+            UseReferences = false, IncludePrevious = false, MaxTranscriptChars = 8000,
+            Prompt = "Read the latest in-character exchange. Offer three short lines I could say now, labeled Curious, Bold, and Kind. Respond to a specific detail. If my character is unclear, use lines any party member could say. Use only what the party knows. Do not decide actions or outcomes. If there is no scene, state that there is not enough context."
+        },
+        new()
+        {
+            Folder = TtrpgFolder, Name = "Summarize the last scene",
+            UseReferences = false, IncludePrevious = false, MaxTranscriptChars = 24000,
+            Prompt = "Find the most recent completed scene using changes of place, time or focus. Exclude the next scene. If no ending is clear, label the latest scene 'In progress'. Give three short bullets: who and where, what changed, and what remains unresolved. Use only events the party witnessed or learned about. Skip table chatter and speculation. If no scene is visible, say so."
+        },
+        new()
+        {
+            Folder = TtrpgFolder, Name = "DM: How do I move this scene forward?",
+            UseReferences = false, IncludePrevious = false, MaxTranscriptChars = 12000,
+            Prompt = "Identify the current tension in one sentence. Offer two alternative ways to move this scene forward: an NPC response and a change in the surroundings. For each, write a short read-aloud cue and an open question for the players. Label these as options, not events. Keep player choices open. If no scene is visible, state that there is not enough context."
+        }
+    ];
+
     /// <summary>Ready-made tabletop RPG templates, in the TTRPG folder. All start as manual updates.</summary>
     public static IReadOnlyList<OutputTemplate> TtrpgTemplates()
     {
         OutputTemplate[] templates =
         [
+            .. SceneTemplates(),
             new()
             {
                 Name = "Recap: previously on…",
@@ -628,7 +651,7 @@ public sealed class TemplateSettings
     public int CaptureMaxWidth { get; set; } = ScreenCapture.DefaultMaxWidth;
     /// <summary>The template table (CSV) kept in sync with the list; empty uses templates.csv in the library folder.</summary>
     public string TablePath { get; set; } = "";
-    /// <summary>1 once the built-in TTRPG templates were added to an existing list.</summary>
+    /// <summary>Version 1 added the TTRPG set. Version 2 added scene prompts.</summary>
     public int LibraryVersion { get; set; }
 }
 

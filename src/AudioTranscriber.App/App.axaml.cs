@@ -39,7 +39,7 @@ public partial class App : Avalonia.Application
             AppDiagnostics.Start(options);
             if (options.Mcp == McpMode.Ui)
             {
-                Console.Error.WriteLine("AudioTranscriber --mcp-ui moved to tools\\AudioTranscriber.UiMcp. Use scripts\\Start-Mcp.ps1 -Mode ui.");
+                Console.Error.WriteLine("Scenequill --mcp-ui moved to tools\\AudioTranscriber.UiMcp. Use scripts\\Start-Mcp.ps1 -Mode ui.");
                 desktop.Shutdown(2);
                 return;
             }
@@ -123,9 +123,9 @@ public partial class App : Avalonia.Application
                 catch (UnauthorizedAccessException) { }
             }
             else if (args.Any(arg => arg.StartsWith("--mcp", StringComparison.Ordinal)))
-                Console.Error.WriteLine($"AudioTranscriber MCP failed: {error.GetType().Name}: {error.Message}");
+                Console.Error.WriteLine($"Scenequill MCP failed: {error.GetType().Name}: {error.Message}");
             else if (!args.Contains("--smoke", StringComparer.Ordinal))
-                await DesktopDialogs.ShowMessageAsync("AudioTranscriber startup", message, NativeDialogIcon.Error);
+                await DesktopDialogs.ShowMessageAsync("Scenequill startup", message, NativeDialogIcon.Error);
             desktop.Shutdown(1);
         }
     }

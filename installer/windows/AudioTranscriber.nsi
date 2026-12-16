@@ -13,13 +13,13 @@
 !ifndef DEST_SIZE_KB
   !define DEST_SIZE_KB "1"
 !endif
-Name "AudioTranscriber"
+Name "Scenequill"
 OutFile "${OUT_FILE}"
 InstallDir "$LOCALAPPDATA\Programs\AudioTranscriber"
 RequestExecutionLevel user
 Unicode true
 SetCompressor /SOLID lzma
-BrandingText "AudioTranscriber ${APP_VERSION}"
+BrandingText "Scenequill ${APP_VERSION}"
 !define MUI_ABORTWARNING
 !ifndef ICON_FILE
   !define ICON_FILE "${SOURCE_DIR}\Assets\AppIcon.ico"
@@ -41,7 +41,7 @@ BrandingText "AudioTranscriber ${APP_VERSION}"
 ; No single quotes inside: NSIS ends a single-quoted argument at the first quote, which cut the old command short.
 !define CLOSE_APP_SCRIPT '$target=Join-Path $env:LOCALAPPDATA Programs\AudioTranscriber; Get-Process AudioTranscriber.App -ErrorAction SilentlyContinue | Where-Object { try { $_.Path -and $_.Path.StartsWith($target, [StringComparison]::OrdinalIgnoreCase) } catch { $false } } | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep -Seconds 3; Get-Process AudioTranscriber.App -ErrorAction SilentlyContinue | Where-Object { try { $_.Path -and $_.Path.StartsWith($target, [StringComparison]::OrdinalIgnoreCase) } catch { $false } } | Stop-Process -Force'
 
-Section "AudioTranscriber" SecMain
+Section "Scenequill" SecMain
   SectionIn RO
   SetShellVarContext current
   Call CloseRunningApp
@@ -50,10 +50,13 @@ Section "AudioTranscriber" SecMain
   SetOutPath "$INSTDIR"
   File /r "${SOURCE_DIR}\*"
   Call InstallVcRuntimeIfMissing
-  CreateDirectory "$SMPROGRAMS\AudioTranscriber"
-  CreateShortCut "$SMPROGRAMS\AudioTranscriber\AudioTranscriber.lnk" "$INSTDIR\AudioTranscriber.App.exe" "" "$INSTDIR\AudioTranscriber.App.exe" 0
+  Delete "$SMPROGRAMS\AudioTranscriber\AudioTranscriber.lnk"
+  RMDir "$SMPROGRAMS\AudioTranscriber"
+  CreateShortCut "$SMPROGRAMS\Scenequill.lnk" "$INSTDIR\AudioTranscriber.App.exe" "" "$INSTDIR\AudioTranscriber.App.exe" 0
+  IfFileExists "$DESKTOP\AudioTranscriber.lnk" 0 +2
+    Rename "$DESKTOP\AudioTranscriber.lnk" "$DESKTOP\Scenequill.lnk"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AudioTranscriber" "DisplayName" "AudioTranscriber"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AudioTranscriber" "DisplayName" "Scenequill"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AudioTranscriber" "DisplayVersion" "${APP_VERSION}"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AudioTranscriber" "DisplayIcon" "$INSTDIR\AudioTranscriber.App.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AudioTranscriber" "Publisher" "throndir2"
@@ -67,7 +70,7 @@ SectionEnd
 
 Section /o "Desktop shortcut" SecDesktop
   SetShellVarContext current
-  CreateShortCut "$DESKTOP\AudioTranscriber.lnk" "$INSTDIR\AudioTranscriber.App.exe" "" "$INSTDIR\AudioTranscriber.App.exe" 0
+  CreateShortCut "$DESKTOP\Scenequill.lnk" "$INSTDIR\AudioTranscriber.App.exe" "" "$INSTDIR\AudioTranscriber.App.exe" 0
 SectionEnd
 
 Function CloseRunningApp
@@ -90,16 +93,15 @@ Function InstallVcRuntimeIfMissing
   StrCmp $0 3010 done
   StrCmp $0 1641 done
   IfSilent done
-  MessageBox MB_ICONINFORMATION "The Microsoft Visual C++ runtime could not be installed automatically, or its installer needs attention. AudioTranscriber will check again on startup."
+  MessageBox MB_ICONINFORMATION "The Microsoft Visual C++ runtime could not be installed automatically, or its installer needs attention. Scenequill will check again on startup."
   done:
 FunctionEnd
 
 Section "Uninstall"
   SetShellVarContext current
   Call un.CloseRunningApp
-  Delete "$DESKTOP\AudioTranscriber.lnk"
-  Delete "$SMPROGRAMS\AudioTranscriber\AudioTranscriber.lnk"
-  RMDir "$SMPROGRAMS\AudioTranscriber"
+  Delete "$DESKTOP\Scenequill.lnk"
+  Delete "$SMPROGRAMS\Scenequill.lnk"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AudioTranscriber"
   RMDir /r "$INSTDIR"
 SectionEnd

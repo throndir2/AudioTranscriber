@@ -258,7 +258,7 @@ public partial class MainWindow : Window
         if (closing) return;
         if (!SmokeMode && (viewModel.IsRecording || viewModel.Busy) &&
             !await DesktopDialogs.ShowConfirmAsync(this, "Finish active work before closing",
-                "Close AudioTranscriber?\n\nAn active recording will be stopped and sealed before exit. The current import/download/analysis may be canceled.")) return;
+                "Close Scenequill?\n\nAn active recording will be stopped and sealed before exit. The current import/download/analysis may be canceled.")) return;
         closing = true;
         IsEnabled = false;
         try

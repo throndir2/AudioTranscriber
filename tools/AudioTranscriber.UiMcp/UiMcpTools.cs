@@ -15,7 +15,7 @@ public sealed class UiMcpTools(string defaultDataRoot, bool dataRootSpecified)
     private string? appDataRoot;
 
     public const string Instructions =
-        "Drives the real AudioTranscriber window via UI Automation. Start with launch_app (isolated data root by default) or attach_app, " +
+        "Drives the real Scenequill window via UI Automation. Start with launch_app (isolated data root by default) or attach_app, " +
         "then snapshot to see controls with [eN] refs. Target controls by ref, or by name (+ control_type). " +
         "click invokes buttons/tabs/checkboxes; set_text fills text boxes (also the 'File name:' box of Open dialogs); " +
         "select_option picks a combo box entry; read_grid reads the transcript/jobs tables; wait_for polls for text; screenshot returns a PNG. " +
@@ -23,12 +23,12 @@ public sealed class UiMcpTools(string defaultDataRoot, bool dataRootSpecified)
 
     public IReadOnlyList<McpTool> Tools =>
     [
-        McpTool.Create("launch_app", "Launch the AudioTranscriber desktop window and wait for it. Uses a fresh isolated data root unless data_root is given.",
+        McpTool.Create("launch_app", "Launch the Scenequill desktop window and wait for it. Uses a fresh isolated data root unless data_root is given.",
             async (args, token) => McpToolResult.Json(await LaunchAsync(args.String("data_root"), args.String("whisper_model"), args.Int("timeout_seconds", 60), token)),
             ("data_root", "string", "Library folder (default: new temp folder)", false),
             ("whisper_model", "string", "Existing ggml model to preselect in a new library, skipping the automatic 1.5 GiB default-model download", false),
             ("timeout_seconds", "integer", "Startup wait (default 60)", false)),
-        McpTool.Create("attach_app", "Attach to an already running AudioTranscriber window (by pid or the first AudioTranscriber.App process).",
+        McpTool.Create("attach_app", "Attach to an already running Scenequill window (by pid or the first AudioTranscriber.App process).",
             args => McpToolResult.Json(Attach(args.Int("pid", 0))), ("pid", "integer", "Process id (optional)", false)),
         McpTool.Create("close_app", "Close the window normally (the app may ask for confirmation while recording/busy). force=true kills the process.",
             async (args, token) => McpToolResult.Json(await CloseAsync(args.Bool("force", false), args.Int("timeout_seconds", 60), token)),
@@ -183,7 +183,7 @@ public sealed class UiMcpTools(string defaultDataRoot, bool dataRootSpecified)
             token.ThrowIfCancellationRequested();
             if (app!.HasExited) throw new InvalidOperationException($"The app exited during startup with code {app.ExitCode}.");
             var windows = Windows();
-            var main = windows.FirstOrDefault(window => window.Current.Name.StartsWith("AudioTranscriber ·", StringComparison.Ordinal));
+            var main = windows.FirstOrDefault(window => window.Current.Name.StartsWith("Scenequill ·", StringComparison.Ordinal));
             if (main is not null && main.Current.IsEnabled) return main;
             if (windows.FirstOrDefault(window => window.Current.Name.Contains("startup", StringComparison.OrdinalIgnoreCase)) is { } failure)
                 throw new InvalidOperationException("Startup failed: " + ReadText(failure));
@@ -219,7 +219,7 @@ public sealed class UiMcpTools(string defaultDataRoot, bool dataRootSpecified)
     }
 
     private AutomationElement? MainWindow() =>
-        Windows().FirstOrDefault(window => window.Current.Name.StartsWith("AudioTranscriber ·", StringComparison.Ordinal)) ?? Windows().FirstOrDefault();
+        Windows().FirstOrDefault(window => window.Current.Name.StartsWith("Scenequill ·", StringComparison.Ordinal)) ?? Windows().FirstOrDefault();
 
     private static CacheRequest Cache()
     {

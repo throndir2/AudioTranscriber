@@ -1,20 +1,24 @@
 <div align="center">
 
-<img src="src/AudioTranscriber.App/Assets/AppIcon.png" alt="AudioTranscriber icon" width="112">
+<img src="src/AudioTranscriber.App/Assets/AppIcon.png" alt="Scenequill icon" width="112">
 
-# AudioTranscriber
+# Scenequill
 
 **Status:** Implemented
 
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 
 **Audience:** Users and contributors
 
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-15 against 19b53cd
 
 **Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Integrations`, `src/AudioTranscriber.Discord`
 
-### Everything your PC hears, turned into a searchable transcript that knows who said what.
+### Record the conversation. Find who said what. Turn it into session notes.
+
+Scenequill (formerly AudioTranscriber) turns tabletop games, meetings, and interviews into searchable transcripts on Windows and Linux.
+Use optional AI templates to recap a scene, suggest dialogue, or track decisions.
+Downloads and data folders keep the AudioTranscriber name so existing installations still work.
 
 [![Latest release](https://img.shields.io/github/v/release/throndir2/AudioTranscriber?style=for-the-badge&color=c9a227&label=latest)](https://github.com/throndir2/AudioTranscriber/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/throndir2/AudioTranscriber/total?style=for-the-badge&color=a67c00)](https://github.com/throndir2/AudioTranscriber/releases)
@@ -23,9 +27,9 @@
 ![Runs locally](https://img.shields.io/badge/runs-local%20by%20default-6b5414?style=for-the-badge)
 ![Free](https://img.shields.io/badge/price-free-4e3d0e?style=for-the-badge)
 
-<a href="https://github.com/throndir2/AudioTranscriber/releases/latest"><img src="https://img.shields.io/badge/Download-for%20Windows-c9a227?style=for-the-badge&logo=windows&logoColor=white" alt="Download AudioTranscriber for Windows" height="44"></a>
+<a href="https://github.com/throndir2/AudioTranscriber/releases/latest"><img src="https://img.shields.io/badge/Download-for%20Windows-c9a227?style=for-the-badge&logo=windows&logoColor=white" alt="Download Scenequill for Windows" height="44"></a>
 &nbsp;
-<a href="https://github.com/throndir2/AudioTranscriber/releases/latest"><img src="https://img.shields.io/badge/Download-for%20Linux-c9a227?style=for-the-badge&logo=linux&logoColor=white" alt="Download AudioTranscriber for Linux" height="44"></a>
+<a href="https://github.com/throndir2/AudioTranscriber/releases/latest"><img src="https://img.shields.io/badge/Download-for%20Linux-c9a227?style=for-the-badge&logo=linux&logoColor=white" alt="Download Scenequill for Linux" height="44"></a>
 &nbsp;
 <a href="https://www.buymeacoffee.com/throndir" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="44"></a>
 
@@ -35,7 +39,7 @@
 
 <br>
 
-<img src="docs/images/transcript.png" alt="AudioTranscriber showing a tabletop game session transcript, with every line labeled Dungeon Master or Lyra (rogue)">
+<img src="docs/images/transcript.png" alt="Scenequill showing a tabletop game session transcript, with every line labeled Dungeon Master or Lyra (rogue)">
 
 <p align="center"><i>A game night, transcribed on your own computer with every speaker named. Label two lines yourself and the app labels the rest by voice.</i></p>
 
@@ -43,7 +47,7 @@
 
 ## 🎧 Never take notes again
 
-Press **Record** and AudioTranscriber captures whatever your PC is playing (a
+Press **Record** and Scenequill captures whatever your PC is playing (a
 call, a stream, a game session, a lecture) plus your own microphone. It writes
 the words down **live** as people talk, figures out **who is talking**, and
 keeps everything in a library you can search.
@@ -148,7 +152,7 @@ The speech model downloads by itself the first time you start the app.
 </table>
 
 **Plus the small things:** real installers for Windows and Linux (`.exe`, `.deb`,
-`.rpm`), automatic updates from GitHub releases (checked against SHA-256 before
+`.rpm` when available), optional updates from GitHub releases (off by default, checked against SHA-256 before
 installing), a live activity log that shows what's happening, a jobs view with
 pause, resume and cancel, bulk-deleting old sessions, safe recovery after a crash, a
 one-click **diagnostics ZIP** for bug reports (with your user name scrubbed), and a
@@ -183,13 +187,13 @@ dark gold theme.
    | **Fedora / openSUSE** | `audiotranscriber-<version>-1.x86_64.rpm` | `sudo dnf install ./audiotranscriber-<version>-1.x86_64.rpm` |
    | **Any other Linux** | `AudioTranscriber-<version>-linux-x64.tar.gz` | Extract it and run `./install.sh` (installs to your home folder; `--system` for `/opt`). |
 
-2. Start **AudioTranscriber** from the Start menu or your app launcher. The speech and
+2. Start **Scenequill** from the Start menu or your app launcher. The speech and
    speaker models download and verify themselves on first start (you can record while
    they download).
 3. Click **Start recording**. That's it. 🎉
 
 > [!NOTE]
-> AudioTranscriber runs on 64-bit Windows and Linux. Everything it needs, including
+> Scenequill runs on 64-bit Windows and Linux. Everything it needs, including
 > FFmpeg and the .NET runtime, is bundled. On Linux, `apt`/`dnf` install the few system
 > libraries it uses (PulseAudio/PipeWire client, ICU, X11, fontconfig) automatically, and
 > `install.sh` offers to install them with your distro's package manager. On Windows the
@@ -209,7 +213,7 @@ page in the wiki walks through your first session.
 
 More in [Privacy and Uploads](https://github.com/throndir2/AudioTranscriber/wiki/Privacy-and-Uploads).
 
-## ☕ Support AudioTranscriber
+## ☕ Support Scenequill
 
 Made by one person. If it saves you some note-taking, a coffee helps keep it going!
 
@@ -217,7 +221,7 @@ Made by one person. If it saves you some note-taking, a coffee helps keep it goi
 
 ## 📚 Learn more
 
-The **[AudioTranscriber Wiki](https://github.com/throndir2/AudioTranscriber/wiki)** has
+The **[Scenequill Wiki](https://github.com/throndir2/AudioTranscriber/wiki)** has
 a guide for every feature, troubleshooting, known limits, and everything for
 developers:
 

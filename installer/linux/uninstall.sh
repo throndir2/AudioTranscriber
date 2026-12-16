@@ -9,4 +9,4 @@ for size in 16 32 48 64 128 256 512; do as_root rm -f "$ICON_ROOT/${size}x${size
 as_root rm -rf "$PREFIX"
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APP_DIR" >/dev/null 2>&1 || true
 command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t -f "$ICON_ROOT" >/dev/null 2>&1 || true
-echo "Removed AudioTranscriber application files. User data was left in place."
+echo "Removed Scenequill application files. User data was left in place."

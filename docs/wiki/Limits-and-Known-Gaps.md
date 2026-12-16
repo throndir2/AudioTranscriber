@@ -1,16 +1,16 @@
 # Limits and Known Gaps
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-15 against 19b53cd
 **Code:** `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Discord`
 
 This page collects documented limits so expectations stay realistic.
 
 ## Timing and transcription
 
-AudioTranscriber distinguishes word timing, segment timing, and coarse chunk timing.
+Scenequill distinguishes word timing, segment timing, and coarse chunk timing.
 Coarse text cannot support fabricated word-level seek or certain attribution across
 several turns. Provider timestamps are relative to the supplied audio.
 

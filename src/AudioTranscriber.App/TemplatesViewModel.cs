@@ -38,7 +38,7 @@ public sealed class TemplatesViewModel : ObservableObject
     private DateTime tableStamp;
     private char tableSeparator = TemplateTable.DefaultSeparator;
     private bool tablePending;
-    private const int CurrentLibraryVersion = 1;
+    private const int CurrentLibraryVersion = 2;
     private string contextFolder = "", pinnedFiles = "", connectionStatus = "", targetDescription = "No session selected.";
     private string captureTarget = "", captureCaption = "No screenshot taken yet.";
     private int captureMaxWidth = ScreenCapture.DefaultMaxWidth;
@@ -486,6 +486,11 @@ public sealed class TemplatesViewModel : ObservableObject
             // Lists from before folders and the TTRPG set: file built-in templates in their folders and add the TTRPG set once.
             foreach (var template in Templates.Where(t => t.Folder.Length == 0)) template.Folder = OutputTemplate.BuiltInFolder(template.Name) ?? "";
             AddMissing(OutputTemplate.TtrpgTemplates());
+            dirty = true;
+        }
+        else if (saved.LibraryVersion < 2)
+        {
+            AddMissing(OutputTemplate.SceneTemplates());
             dirty = true;
         }
         if (!File.Exists(TablePath)) dirty = true;
@@ -1092,7 +1097,7 @@ public sealed class TemplatesViewModel : ObservableObject
     private static string BuildSystem(bool tools, bool image = false)
     {
         var text = new StringBuilder();
-        text.AppendLine("You are an assistant built into AudioTranscriber, a live transcription app. You receive the transcript of a conversation that may still be in progress.");
+        text.AppendLine("You are an assistant built into Scenequill, a live transcription and session notes app. You receive the transcript of a conversation that may still be in progress.");
         text.AppendLine("The transcript comes from speech recognition: expect misheard words, especially names, and generic speaker labels such as 'Speaker 1'. Infer sensibly and do not invent facts.");
         text.AppendLine("Follow the user's template instructions and reply with only the requested document (Markdown is fine). No preamble, no closing remarks, no questions back.");
         text.AppendLine("Sections titled 'Output of \"…\"' are the latest results of other templates (other focused assistants); treat them as inputs.");

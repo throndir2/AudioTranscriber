@@ -1,9 +1,9 @@
-# AudioTranscriber knowledge base
+# Scenequill knowledge base
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users, contributors, and coding agents
-**Last verified:** 2026-11-14 against 0b9c0c8
+**Last verified:** 2026-12-15 against 19b53cd
 **Code:** `AudioTranscriber.slnx`
 
 Start with a question in `repo-kb`. Read the cited section and follow its **Code:** paths to the source.
@@ -21,7 +21,7 @@ The pages describe implemented behavior. Sections marked Planned describe work t
 - [Providers](providers.md): How do local and hosted speech providers process recognition requests?
 - [Releases](releases.md): How are release versions, packages, and updates built?
 - [Storage](storage.md): How do SQLite transactions store sessions, jobs, transcripts, and voice profiles?
-- [Usage](usage.md): How does a user record, import, transcribe, edit, and export?
+- [Usage](usage.md): How do I record, transcribe, run scene prompts, export notes, or enable updates in Scenequill?
 - [Validation](validation.md): Which local validation limits and evidence apply?
 - [Benchmarks](benchmarks/README.md): Where are the historical comparison fixtures and results?
 - [Images](images/README.md): Where are the user-interface screenshots?

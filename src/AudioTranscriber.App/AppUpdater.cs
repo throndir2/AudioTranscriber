@@ -31,7 +31,7 @@ public sealed class AppUpdater
         CurrentTag = ReadTag(InstallDirectory);
         CurrentVersion = CurrentTag is not null && TryParseTag(CurrentTag, out var version) ? version : null;
         settingsPath = Path.Combine(UpdateRoot, "settings.json");
-        AutoUpdate = LoadAutoUpdate();
+        AutoUpdate = LoadAutoUpdate(settingsPath);
         DetectStaged();
     }
 
@@ -233,15 +233,15 @@ public sealed class AppUpdater
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException) { }
     }
 
-    private bool LoadAutoUpdate()
+    internal static bool LoadAutoUpdate(string settingsPath)
     {
         try
         {
-            if (!File.Exists(settingsPath)) return true;
+            if (!File.Exists(settingsPath)) return false;
             using var json = JsonDocument.Parse(File.ReadAllText(settingsPath));
-            return !json.RootElement.TryGetProperty("autoUpdate", out var value) || value.GetBoolean();
+            return json.RootElement.TryGetProperty("autoUpdate", out var value) && value.ValueKind == JsonValueKind.True;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException) { return true; }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException) { return false; }
     }
 
     private string PreferredAssetName(string tag, Version version)
@@ -315,7 +315,7 @@ public sealed class AppUpdater
     private static InvalidDataException InvalidPackage(string directory)
     {
         try { Directory.Delete(directory, true); } catch { }
-        return new InvalidDataException("The downloaded package is not a complete AudioTranscriber release.");
+        return new InvalidDataException("The downloaded package is not a complete Scenequill release.");
     }
 
     private static void ExtractTarGz(string archive, string destination)

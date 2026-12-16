@@ -1,9 +1,9 @@
 # Desktop feature guides
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-15 against 19b53cd
 **Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Storage`
 
 These checked-in pages are the source documents. The optional wiki mirror is not
@@ -21,7 +21,7 @@ available: its Git repository returns "Repository not found".
 - [Limits](Limits-and-Known-Gaps.md): What limits must users understand?
 - [MCP hooks](MCP-Hooks.md): How can an agent drive the engine or window?
 - [Managing sessions](Managing-Sessions.md): How does a user save, reopen, or delete sessions?
-- [Output templates](Output-Templates.md): How does a user create notes from transcripts?
+- [Output templates](Output-Templates.md): How do players and DMs create notes and scene prompts in Scenequill?
 - [Privacy and uploads](Privacy-and-Uploads.md): Which features send data to a hosted provider?
 - [Recording and importing](Recording-and-Importing.md): How does a user capture devices or import media?
 - [Releasing](Releasing.md): How are public release packages produced?
@@ -29,7 +29,7 @@ available: its Git repository returns "Repository not found".
 - [Transcription providers](Transcription-Providers.md): How does a user select a local or hosted recognizer?
 - [Transcripts and search](Transcripts-and-Search.md): How does a user correct, search, play, and export text?
 - [Troubleshooting](Troubleshooting-FAQ.md): How does a user resolve common failures?
-- [Updates and closing](Updates-and-Closing.md): How does the desktop update and close?
+- [Updates and closing](Updates-and-Closing.md): How do I check manually or enable automatic updates?
 - [Validation and testing](Validation-and-Testing.md): Which checks are local, and which results are historical?
 - [Footer](_Footer.md): Where are the repository, release, and issue links?
 - [Sidebar](_Sidebar.md): What navigation links appear beside wiki pages?

@@ -117,7 +117,7 @@ public static class PulseAudio
             // ~20 ms fragments keep the capture latency close to WASAPI's.
             var attributes = new BufferAttr { MaxLength = uint.MaxValue, TLength = uint.MaxValue, PreBuf = uint.MaxValue,
                 MinReq = uint.MaxValue, FragSize = (uint)(sampleRate / 50 * channels * 4) };
-            try { stream = pa_simple_new(null, "AudioTranscriber", StreamRecord, source, streamName, ref spec, IntPtr.Zero, ref attributes, out var error);
+            try { stream = pa_simple_new(null, "Scenequill", StreamRecord, source, streamName, ref spec, IntPtr.Zero, ref attributes, out var error);
                 if (stream == IntPtr.Zero) throw new IOException($"Could not open audio source '{source}': {Error(error)}"); }
             catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException) { throw new IOException(MissingMessage, error); }
             Format = NativeWaveFormat.FromWaveFormat(WaveFormat.CreateIeeeFloatWaveFormat(sampleRate, channels));
@@ -151,7 +151,7 @@ public static class PulseAudio
             var bytesPer100ms = (uint)(source.WaveFormat.AverageBytesPerSecond / 10);
             var attributes = new BufferAttr { MaxLength = uint.MaxValue, TLength = bytesPer100ms, PreBuf = uint.MaxValue,
                 MinReq = uint.MaxValue, FragSize = uint.MaxValue };
-            try { stream = pa_simple_new(null, "AudioTranscriber", StreamPlayback, sink, "Playback", ref spec, IntPtr.Zero, ref attributes, out var error);
+            try { stream = pa_simple_new(null, "Scenequill", StreamPlayback, sink, "Playback", ref spec, IntPtr.Zero, ref attributes, out var error);
                 if (stream == IntPtr.Zero) throw new IOException($"Could not open audio output '{sink ?? "default"}': {Error(error)}"); }
             catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException) { throw new IOException(MissingMessage, error); }
             thread = new Thread(Run) { IsBackground = true, Name = "PulseAudio playback" };

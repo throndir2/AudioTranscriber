@@ -41,7 +41,7 @@ install_prereqs() {
 }
 missing=$(missing_prereqs || true)
 if [ -n "$missing" ]; then
-  echo "AudioTranscriber prerequisites appear to be missing:$missing"
+  echo "Scenequill prerequisites appear to be missing:$missing"
   if [ "$YES" -eq 1 ]; then install_prereqs || true
   else printf 'Install prerequisites now? [y/N] '; read ans; case "$ans" in y|Y|yes|YES) install_prereqs || true ;; esac; fi
 fi
@@ -65,4 +65,4 @@ elif [ -f "$SRC_DIR/AppIcon.png" ]; then
 fi
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APP_DIR" >/dev/null 2>&1 || true
 command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t -f "$ICON_ROOT" >/dev/null 2>&1 || true
-echo "Installed AudioTranscriber to $PREFIX. Run: audiotranscriber"
+echo "Installed Scenequill to $PREFIX. Run: audiotranscriber"

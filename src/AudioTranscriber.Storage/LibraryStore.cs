@@ -29,7 +29,7 @@ public sealed class LibraryStore
         version.CommandText = "PRAGMA user_version";
         var schemaVersion = Convert.ToInt32(version.ExecuteScalar(), CultureInfo.InvariantCulture);
         if (schemaVersion > CurrentSchemaVersion)
-            throw new InvalidDataException("This library was created by a newer AudioTranscriber version.");
+            throw new InvalidDataException("This library was created by a newer Scenequill version.");
         Execute(connection, Schema);
         if (schemaVersion < 2)
         {

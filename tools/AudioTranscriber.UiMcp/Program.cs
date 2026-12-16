@@ -19,7 +19,7 @@ internal static class Program
         }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException or IOException)
         {
-            Console.Error.WriteLine($"AudioTranscriber UI MCP failed: {error.GetType().Name}: {error.Message}");
+            Console.Error.WriteLine($"Scenequill UI MCP failed: {error.GetType().Name}: {error.Message}");
             return 1;
         }
     }

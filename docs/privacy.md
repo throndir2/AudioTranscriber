@@ -1,12 +1,12 @@
 # Recording, uploads, and credentials
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-15 against 19b53cd
 **Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Integrations`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Discord`
 
-AudioTranscriber is a Windows and Linux desktop application. A selected render endpoint
+Scenequill is a Windows and Linux desktop application. A selected render endpoint
 captures audio played to that endpoint, not every other output device. A local
 microphone is a separate, optional track. Start capture deliberately, keep its
 visible recording state in view, and obtain the permission required for everyone
@@ -24,10 +24,10 @@ CC BY 4.0), verifies their SHA256, and stores them locally. Whisper large-v3-tur
 (about 1.51 GiB, MIT) is downloaded the same way the first time a Local Whisper
 session needs it. No audio is sent while doing so.
 
-Release builds check `api.github.com` for a newer AudioTranscriber release
+Automatic updates are off by default. If enabled, release builds check `api.github.com` for a newer Scenequill release
 (shortly after startup and every six hours) and download it from GitHub. That
 request carries no audio, transcripts, credentials, or identifiers beyond what any
-HTTPS request reveals. Turn off automatic updates in Privacy / models → Updates.
+HTTPS request reveals. Check manually or change the setting in Privacy / models → Updates.
 
 Each session requires explicit permission before its audio is sent to NVIDIA.
 This includes each enabled track, so separately transcribing microphone and

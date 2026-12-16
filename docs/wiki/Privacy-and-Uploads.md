@@ -1,12 +1,12 @@
 # Privacy and Uploads
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-15 against 19b53cd
 **Code:** `src/AudioTranscriber.Providers`, `src/AudioTranscriber.App/AppDiagnostics.cs`, `src/AudioTranscriber.App/Templates`, `src/AudioTranscriber.Discord`
 
-AudioTranscriber is local by default. Recording, retaining originals, importing,
+Scenequill is local by default. Recording, retaining originals, importing,
 playback, editing, local Parakeet, local Whisper, and local speaker analysis do not
 require NVIDIA credentials. Local Whisper can use hosted Parakeet as a low-confidence
 fallback only when the session has upload consent and a key.

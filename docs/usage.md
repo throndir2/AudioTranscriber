@@ -1,12 +1,12 @@
 # Desktop usage
 
 **Status:** Implemented
-**Last Updated:** 2026-12-10
+**Last Updated:** 2026-12-15
 **Audience:** Users
-**Last verified:** 2026-12-10 against 9ba3f31
-**Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Discord`, `src/AudioTranscriber.Integrations`
+**Last verified:** 2026-12-15 against 19b53cd
+**Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.App/AppUpdater.cs`, `src/AudioTranscriber.App/Templates/TemplateModels.cs`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Discord`, `src/AudioTranscriber.Integrations`
 
-AudioTranscriber is a native .NET 10 x64 Avalonia application for Windows and
+Scenequill is a native .NET 10 x64 Avalonia application for Windows and
 Linux. It works out of the
 box: open it and click **Start recording**. Defaults are the default system
 output device, your default microphone as a separate track (when one exists),
@@ -72,14 +72,15 @@ recording. Choose **Resume transcription** after fixing the prerequisite to repl
 
 ## Updates
 
-Release builds update themselves from the repository's **latest GitHub release**
+Automatic updates are off by default. Scenequill keeps your saved choice.
+Release builds can update from the repository's **latest GitHub release**
 (drafts and prereleases are ignored). This includes copies installed with the
 Windows setup, the ZIP, the Linux tarball, and the `.deb`/`.rpm` packages. The
 installed version comes from the `BUILD-PROVENANCE.json` shipped in every release
 package. Copies installed with the Windows setup from v0.2.9 or earlier lack that
 file and cannot update themselves; run the latest setup once to fix this.
 Development builds never update. With **Automatically download new releases and install them when the app
-closes** on (the default), the app checks shortly after startup and every six
+closes** on, the app checks shortly after startup and every six
 hours, downloads `AudioTranscriber-<tag>-win-x64.zip` into
 `%LOCALAPPDATA%\AudioTranscriber.Updates`, and verifies it against both GitHub's
 asset SHA-256 digest and the published `.sha256` file before unpacking.
@@ -344,6 +345,8 @@ session summary, or a list of NPCs, places or items. The list starts with four
 starter templates in the **General** folder and the whole TTRPG set in the **TTRPG**
 folder; delete the ones you don't need (**Add missing built-in templates** brings
 them back).
+
+For dialogue ideas, a recap, or help as a DM, select a [scene prompt](wiki/Output-Templates.md#scene-prompts) and choose **Update now**.
 
 - **Folders and favorites:** templates are shown in a folder tree. Set a template's
   **Folder** to move it (use `/` for subfolders, leave it empty for the top level);

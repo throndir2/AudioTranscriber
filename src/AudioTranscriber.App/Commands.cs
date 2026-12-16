@@ -82,7 +82,7 @@ internal static class CommandErrors
     public static void Show(Exception error)
     {
         AudioTranscriber.Core.AppLog.Error("A command failed.", error);
-        _ = DesktopDialogs.ShowMessageAsync("AudioTranscriber",
+        _ = DesktopDialogs.ShowMessageAsync("Scenequill",
             "The action could not complete. Check your selected session, files, and device configuration. Credentials and remote error bodies are not displayed." +
             Environment.NewLine + Environment.NewLine + "Details are in the diagnostic log; use Save diagnostics ZIP on the Privacy / models tab to share them.",
             NativeDialogIcon.Warning);

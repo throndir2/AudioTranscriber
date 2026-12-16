@@ -46,7 +46,7 @@ public static partial class LlmClient
         if (!string.IsNullOrWhiteSpace(apiKey)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey.Trim());
         // OpenRouter shows these in its dashboard; other servers ignore them.
         request.Headers.TryAddWithoutValidation("HTTP-Referer", "https://github.com/throndir2/AudioTranscriber");
-        request.Headers.TryAddWithoutValidation("X-Title", "AudioTranscriber");
+        request.Headers.TryAddWithoutValidation("X-Title", "Scenequill");
         return request;
     }
 
