@@ -8,6 +8,8 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+## v0.2.28 - 2026-12-16
+
 ### Added
 - SceneQuill now includes the MIT License, which permits commercial use. Third-party components keep their own licenses. (#125)
 
