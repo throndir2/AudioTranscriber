@@ -3,17 +3,36 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 682f5be
+**Last verified:** 2026-12-15 against d32ca08
 **Code:** `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.Application/AppController.cs`, `src/SceneQuill.Providers`
 
-The fastest path is: extract the release ZIP, run `SceneQuill.App.exe`, and click
-**Start recording**.
+Start with a short test before you record something important. You do not need an account or an API key.
+If you already have a file, go to [Recording and importing](Recording-and-Importing.md#importing-media).
+
+## Make a first recording
+
+1. [Install SceneQuill](Installing-AudioTranscriber.md) and open it.
+2. If the setup wizard appears, choose local transcription. You can reopen it under **Privacy / models → Run setup wizard…**.
+3. Open **Record / import**. Give the session a name you will recognize, such as “Sound check”.
+4. Choose **Parakeet TDT v3 · Local (CPU)** and a [supported language](Transcription-Providers.md#local-parakeet-the-default).
+5. Choose the device you listen through. Select **Include a separate microphone track** to record yourself.
+6. Choose **Start recording**. Check for the red **RECORDING** indicator.
+7. Say a short sentence such as “The next meeting starts at ten.” Leave a pause.
+8. Choose **Stop recording**. Open **Jobs** to see whether the app is still processing the sound.
+9. Select “Sound check” on the left. Open **Transcript** and double-click the sentence to hear it.
+10. If a word is wrong, edit the text under **Selected line** and choose **Save text**.
+
+**Ready to record:** You can hear your voice and see the sentence in the transcript.
+If text is missing, check [the queue](Working-Through-the-Queue.md) before you record again.
+For a remote meeting, [check both sides of the call](Recording-a-Call.md).
+
+![Record and import controls with the microphone off. Turn it on to record yourself.](https://raw.githubusercontent.com/throndir2/Scenequill/main/docs/images/record.png)
 
 ## What the first session uses
 
-Every field has a working default:
+On a new installation, check these choices. The app remembers settings from earlier recordings.
 
-- Output device: the default Windows output endpoint.
+- Output device: the computer's default playback device.
 - Microphone: your default microphone as a separate track when one exists.
 - Echo reduction: on by default, so speaker audio picked up by the mic is removed before mic transcription instead of being transcribed twice.
 - Transcription: local **Parakeet TDT v3** on the CPU, with English selected.

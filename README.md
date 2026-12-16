@@ -10,7 +10,7 @@
 
 **Audience:** Users and contributors
 
-**Last verified:** 2026-12-15 against 682f5be
+**Last verified:** 2026-12-15 against d32ca08
 
 **Code:** `src/SceneQuill.App`, `src/SceneQuill.Application`, `src/SceneQuill.Audio`, `src/SceneQuill.Diarization`, `src/SceneQuill.Providers`, `src/SceneQuill.Storage`, `src/SceneQuill.Integrations`, `src/SceneQuill.Discord`
 
@@ -39,7 +39,7 @@ Choose a SceneQuill download. Older apps use identical AudioTranscriber download
 
 <br>
 
-<img src="docs/images/transcript.png" alt="SceneQuill showing a tabletop game session transcript, with every line labeled Dungeon Master or Lyra (rogue)">
+<img src="docs/images/transcript.png" alt="SceneQuill with a line from Speaker 3 selected in a fictional lighthouse adventure">
 
 <p align="center"><i>A game night, transcribed on your own computer with every speaker named. Label two lines yourself and the app labels the rest by voice.</i></p>
 
@@ -163,18 +163,19 @@ dark gold theme.
 <table>
 <tr>
 <td width="50%"><img src="docs/images/record.png" alt="Record / import tab with Start recording, new-session settings and live activity"><p align="center"><b>Press Start and go</b><br>Sensible defaults, live activity on the side.</p></td>
-<td width="50%"><img src="docs/images/speakers.png" alt="Speaker names panel for renaming, merging and remembering voices"><p align="center"><b>Name a voice once</b><br>Rename, merge and remember speakers.</p></td>
+<td width="50%"><img src="docs/images/speakers.png" alt="Speaker 3 selected with Play preview and a new name, Ferry keeper"><p align="center"><b>Listen before you rename</b><br>Preview a speaker and change their name throughout the session.</p></td>
 </tr>
 <tr>
-<td><img src="docs/images/templates.png" alt="Output templates with DM guidance, session summary, NPCs and items"><p align="center"><b>Output templates</b><br>Your prompts, updated from the live transcript.</p></td>
-<td><img src="docs/images/discord.png" alt="Discord tab with guided bot setup and network help"><p align="center"><b>Record Discord servers</b><br>Guided bot setup; every line named after its speaker.</p></td>
+<td><img src="docs/images/templates.png" alt="Notes task list and an example recap of the lighthouse adventure"><p align="center"><b>Review a recap</b><br>Read, copy or update a note from the transcript.</p></td>
+<td><img src="docs/images/note-editor.png" alt="Template editor with prompt, update interval and transcript input"><p align="center"><b>Choose what goes into a note</b><br>Edit the prompt and select the inputs.</p></td>
 </tr>
 <tr>
-<td colspan="2" align="center"><img src="docs/images/privacy-models.png" alt="Privacy / models tab with cloud consent off, diagnostics, local Parakeet, speaker analysis and the voice library" width="50%"><p align="center"><b>You stay in control</b><br>Local models, consent per session, a voice library you can see and edit.</p></td>
+<td><img src="docs/images/jobs.png" alt="Jobs tab with six paused jobs and the Resume transcription button"><p align="center"><b>Manage the queue</b><br>Pause processing without stopping the recording.</p></td>
+<td><img src="docs/images/privacy-models.png" alt="Privacy / models with local transcription and the voice library"><p align="center"><b>Choose what stays local</b><br>Review speech models and voice memory.</p></td>
 </tr>
 </table>
 
-<p align="center"><sub>The same app and dark gold theme on Windows and Linux (screenshots taken on Linux).</sub></p>
+<p align="center"><sub>Windows screenshots with fictional sessions and an example recap. See the <a href="docs/wiki/Discord.md">Discord setup guide</a> for server recording.</sub></p>
 
 ## 🚀 Up and running in a minute
 
@@ -202,7 +203,8 @@ dark gold theme.
 > GPU Parakeet is Windows-only for now; Linux runs Parakeet on the CPU.
 
 New to it? The **[First Steps](https://github.com/throndir2/Scenequill/wiki/First-Steps)**
-page in the wiki walks through your first session.
+page in the wiki walks through your first session. You can also [record a call](docs/wiki/Recording-a-Call.md),
+[review the queue](docs/wiki/Working-Through-the-Queue.md), [make a recap](docs/wiki/Notes-and-Recaps.md) or [share a transcript](docs/wiki/Sharing-a-Transcript.md).
 
 ## 🔒 Private by design
 

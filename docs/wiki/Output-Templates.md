@@ -3,13 +3,13 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 0aa3df2
+**Last verified:** 2026-12-15 against 68d5d53
 **Code:** `src/SceneQuill.App/MainWindow.axaml`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/TemplatesViewModel.cs`, `src/SceneQuill.App/Templates`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.App/Templates/TemplateTable.cs`
 
-The **Notes** tab turns a transcript into documents you define with prompts: DM
-guidance, a running session summary, NPC/item/place lists, or similar notes. The list
-starts with four starter templates in **General** and the whole TTRPG set in **TTRPG**;
-delete what you don't need. **Add missing built-in templates** brings deleted ones back.
+For a first note, follow [Make meeting notes or a game recap](Notes-and-Recaps.md).
+A **template** saves instructions and input choices. A **task** runs those instructions. A **note** is the result.
+Open **General** for a session summary or **TTRPG** for tabletop role-playing game tasks.
+**Add missing built-in templates** brings deleted built-in tasks back.
 
 ## Live notes
 
@@ -75,7 +75,7 @@ wins.
 
 Templates that use the transcript run on the session being recorded, or otherwise on the
 selected session. **Update now** runs once with the current inputs; **Stop** cancels.
-**Keep updating when its inputs change** re-runs when new or corrected lines arrive (or a
+**Keep updating as the transcript grows** runs the task again when new or corrected lines arrive (or a
 template it uses produces new output), no more often than the template's **Every
 (seconds)** setting. Nothing runs while the inputs are unchanged.
 

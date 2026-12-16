@@ -3,11 +3,21 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 682f5be
+**Last verified:** 2026-12-15 against d32ca08
 **Code:** `src/SceneQuill.Providers`, `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.Application/AppController.cs`
 
-SceneQuill is source-language ASR only. It does not translate, use chat prompts
-for ASR, or silently fall back to a cloud provider on errors.
+The transcription provider turns sound into text in the original language. It does not translate the conversation.
+
+| If you want… | Choose… |
+| --- | --- |
+| A first recording without a cloud account | Local Parakeet if it supports your language. |
+| A language outside the Parakeet list | Local Whisper. Allow time for the first model download. |
+| To keep speech on your computer | Use a local provider. Leave upload permission off, including for Whisper fallback. |
+| To use NVIDIA's hosted service | Read [what gets uploaded](Privacy-and-Uploads.md#nvidia-upload-consent) before you start. |
+| Summaries instead of speech recognition | Set up [Notes](Notes-and-Recaps.md) separately. |
+
+A model is a download that helps the app recognize speech. A local NVIDIA graphics card is not the NVIDIA cloud service.
+If a local model fails, the app does not silently switch to the cloud.
 
 ## Recommended setup for this PC
 

@@ -1,35 +1,41 @@
-# SceneQuill Wiki
+# SceneQuill user guide
 
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 682f5be
+**Last verified:** 2026-12-15 against d32ca08
 **Code:** `src/SceneQuill.App`, `src/SceneQuill.Application`, `installer`
 
 <img src="https://raw.githubusercontent.com/throndir2/Scenequill/main/src/SceneQuill.App/Assets/AppIcon.png" alt="SceneQuill icon" width="96">
 
-SceneQuill is a native Windows and Linux x64 desktop app for recording, importing,
-transcribing, searching, and exporting durable transcripts. It records the selected
-output device (WASAPI on Windows, PulseAudio/PipeWire on Linux), can keep a separately timestamped microphone track, and keeps
-original audio on disk so slow inference or a network problem does not erase the
-recording.
+SceneQuill turns speech into searchable text on Windows and Linux. You can record a call or open a file you already have.
+You can do both without a cloud account. Get permission before you record anyone.
 
-It works locally by default with Parakeet TDT v3, speaker analysis, searchable
-transcripts, corrections, playback, exports, WebVTT import, and optional output
-templates powered by OpenAI-compatible LLMs. NVIDIA cloud
-routes are opt-in per session.
+**New here?** [Download SceneQuill](https://github.com/throndir2/Scenequill/releases/latest) · [Choose an installer](Installing-AudioTranscriber.md) · [Make a first recording](First-Steps.md)
 
-Latest release: get the Windows setup `.exe`, a Linux `.deb`/`.rpm`, or the portable
-`.zip`/`.tar.gz` from [the latest release](https://github.com/throndir2/Scenequill/releases/latest)
-(see [Installing](Installing-AudioTranscriber.md)). Releases are unsigned. Automatic updates are off by default.
+## What do you want to do?
+
+| I want to… | Start here |
+| --- | --- |
+| Record my voice and the other people on a call | [Check both sides of a call](Recording-a-Call.md) |
+| Record a Discord server with names already attached | [Set up a Discord recording](Discord.md) |
+| Use audio, video or captions I already have | [Import a file](Recording-and-Importing.md#importing-media) |
+| Find out who “Speaker 17” is | [Listen and name speakers](Speakers-and-Voice-Library.md#listen-to-numbered-speakers) |
+| Keep editing while new lines arrive | [Work through the queue](Working-Through-the-Queue.md) |
+| Turn a discussion into decisions or a game recap | [Make and review notes](Notes-and-Recaps.md) |
+| Send text to a friend or add subtitles to a video | [Choose a file to share](Sharing-a-Transcript.md) |
+| Keep a private session on my computer | [Check what leaves the computer](Privacy-and-Uploads.md) |
+| Fix missing voices, stalled work or an empty transcript | [Find the symptom](Troubleshooting-FAQ.md) |
 
 <img src="https://raw.githubusercontent.com/throndir2/Scenequill/main/docs/images/transcript.png" alt="A transcribed game session with every line labeled by speaker">
 
-## Start here
+## Find your way around
 
-- New user: [Installing](Installing-AudioTranscriber.md) → [First Steps](First-Steps.md) → [Recording and Importing](Recording-and-Importing.md)
-- Working with a transcript: [Transcripts and Search](Transcripts-and-Search.md) → [Speakers and Voice Library](Speakers-and-Voice-Library.md) → [Managing Sessions](Managing-Sessions.md)
-- Cloud or model choices: [Transcription Providers](Transcription-Providers.md) and [Privacy and Uploads](Privacy-and-Uploads.md)
+A **session** holds one recording or import and its transcript. Select a session on the left to review it.
+The red **RECORDING** indicator names the session that is still recording, even if you select a different one.
+
+**Record / import** collects sound. **Jobs** shows what still needs work. **Transcript** lets you listen, correct words and name speakers.
+**Notes** makes optional summaries. **Privacy / models** controls downloads, voice memory, uploads and updates.
 
 ## Using SceneQuill
 

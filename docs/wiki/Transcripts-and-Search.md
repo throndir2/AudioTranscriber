@@ -3,12 +3,14 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 682f5be
+**Last verified:** 2026-12-15 against d32ca08
 **Code:** `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.App/TranscriptPresentation.cs`, `src/SceneQuill.Storage`
 
 Select a session and open **Transcript**. The grid shows the whole transcript. During
 recording, new lines appear at the bottom and the grid follows them while you are
-already scrolled to the end.
+already scrolled to the end with no line selected. Select a line to review it while the [queue runs](Working-Through-the-Queue.md).
+
+![The selected line appears below the transcript beside the original words](https://raw.githubusercontent.com/throndir2/Scenequill/main/docs/images/transcript.png)
 
 ## Search and jump
 
@@ -39,7 +41,7 @@ VTT-only track without linked audio cannot be played.
 
 **Export** writes the whole selected transcript, independent of the current search, as
 TXT, JSON, SRT, or WebVTT. JSON keeps raw text, corrections, timing, and source fields.
-Text and subtitle exports include a provenance sidecar.
+Text and subtitle exports include a separate file with source information. See [how to share a transcript](Sharing-a-Transcript.md).
 
 ## Live transcript file
 

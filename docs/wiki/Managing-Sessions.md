@@ -3,17 +3,21 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 682f5be
+**Last verified:** 2026-12-15 against d32ca08
 **Code:** `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.Application/AppController.cs`, `src/SceneQuill.Storage`
 
-The session list is on the left. Right-click a session, or select it and press
-**Delete**, for session actions. Shift-click selects a range and Ctrl-click adds or
-removes one.
+Right-click a session on the left to see its actions. Shift-click selects a range. Ctrl-click adds or removes one selection.
+The **Delete** key starts deletion. It does not open the general menu.
 
 ## Continue recording
 
-Recent builds added continuing recording into an existing session. Use the app's session
-actions to add more captured audio to a session instead of starting a separate one.
+1. Stop the current recording. Wait for any import into the target session to finish.
+2. Select the session you want to extend.
+3. Open **Record / import** and check the sound devices.
+4. Choose **Continue** with the existing session name, not **Start recording**.
+5. Check the session name beside **RECORDING**.
+
+Use this after a break if you want one transcript. Use **Start recording** for a separate meeting.
 
 ## Merge sessions
 
