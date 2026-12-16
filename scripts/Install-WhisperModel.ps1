@@ -17,7 +17,7 @@ $env:DOTNET_CLI_HOME = Join-Path $root '.tools\cli-home'
 if ([string]::IsNullOrWhiteSpace($env:NUGET_PACKAGES)) {
     $env:NUGET_PACKAGES = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.nuget\packages'
 }
-$project = Join-Path $root 'tools\AudioTranscriber.Benchmarks\AudioTranscriber.Benchmarks.csproj'
+$project = Join-Path $root 'tools\SceneQuill.Benchmarks\SceneQuill.Benchmarks.csproj'
 Push-Location $root
 try {
     & $dotnet build $project --configuration Release --nologo --verbosity quiet
@@ -31,7 +31,7 @@ try {
             $arguments += @('--accept-download-bytes', $AcceptDownloadBytes.ToString([Globalization.CultureInfo]::InvariantCulture))
         }
     }
-    & $dotnet (Join-Path $root 'tools\AudioTranscriber.Benchmarks\bin\Release\net10.0-windows\AudioTranscriber.Benchmarks.dll') @arguments
+    & $dotnet (Join-Path $root 'tools\SceneQuill.Benchmarks\bin\Release\net10.0-windows\SceneQuill.Benchmarks.dll') @arguments
     $code = $LASTEXITCODE
 } finally { Pop-Location }
 exit $code

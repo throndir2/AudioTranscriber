@@ -3,14 +3,14 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 19b53cd
-**Code:** `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Discord`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.Providers`, `src/SceneQuill.Diarization`, `src/SceneQuill.Discord`
 
 This page collects documented limits so expectations stay realistic.
 
 ## Timing and transcription
 
-Scenequill distinguishes word timing, segment timing, and coarse chunk timing.
+SceneQuill distinguishes word timing, segment timing, and coarse chunk timing.
 Coarse text cannot support fabricated word-level seek or certain attribution across
 several turns. Provider timestamps are relative to the supplied audio.
 

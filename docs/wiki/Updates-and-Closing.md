@@ -3,10 +3,10 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against dd5510f
-**Code:** `src/AudioTranscriber.App/AppUpdater.cs`, `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.App/MainWindow.axaml.cs`, `tests/AudioTranscriber.App.Tests/AppUpdaterTests.cs`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.App/AppUpdater.cs`, `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.App/MainWindow.axaml.cs`, `tests/SceneQuill.App.Tests/AppUpdaterTests.cs`
 
-From v0.2.17, the updater checks `throndir2/Scenequill` and prefers Scenequill filenames.
+From v0.2.17, the updater checks `throndir2/Scenequill` and prefers SceneQuill filenames.
 If only the older AudioTranscriber file exists, it uses that file and its matching checksum.
 Release builds update from the repository's latest GitHub release. Drafts and
 prereleases are ignored. This works for the Windows setup and ZIP and for the Linux
@@ -16,7 +16,7 @@ once to enable update support.
 
 ## Automatic updates
 
-Automatic updates are off by default. Scenequill keeps a saved choice. Missing or invalid settings leave automatic updates off.
+Automatic updates are off by default. SceneQuill keeps a saved choice. Missing or invalid settings leave automatic updates off.
 For a manual check, select **Privacy / models → Updates → Check for updates now**.
 
 With **Automatically download new releases and install them when the app closes** on,

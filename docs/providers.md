@@ -3,8 +3,8 @@
 **Status:** Partial
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 2a42bfe
-**Code:** `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Diarization/ParakeetSpeech.cs`, `tools/AudioTranscriber.Benchmarks`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.Providers`, `src/SceneQuill.Application`, `src/SceneQuill.Diarization`, `src/SceneQuill.Diarization/ParakeetSpeech.cs`, `tools/SceneQuill.Benchmarks`
 
 Metadata checked **2026-09-11 UTC**. Catalog identity is not a guarantee of
 availability on a particular account, a runtime model name, or free quota.
@@ -200,7 +200,7 @@ The equivalent .NET command, after building the benchmark tool, is:
 
 ```powershell
 .\.tools\dotnet\dotnet.exe `
-  .\tools\AudioTranscriber.Benchmarks\bin\Release\net10.0\AudioTranscriber.Benchmarks.dll `
+  .\tools\SceneQuill.Benchmarks\bin\Release\net10.0\SceneQuill.Benchmarks.dll `
   install-model --model tiny --directory '.models\whisper' `
   --accept-model-license --accept-download-bytes 77691713
 ```
@@ -259,7 +259,7 @@ downloaded merely to validate the build.
 When the selected GPU package is installed, queued Parakeet jobs wait for GPU startup instead of loading the CPU model in parallel.
 A failure from a retired worker cannot disable its replacement. Changing the Whisper device interrupts local decoding and retries the chunk with the new selection.
 
-`SherpaParakeetProvider` (id `local-parakeet`, in `AudioTranscriber.Diarization`) is
+`SherpaParakeetProvider` (id `local-parakeet`, in `SceneQuill.Diarization`) is
 the default for new sessions. It runs NVIDIA **Parakeet TDT 0.6B v3** on the CPU
 through the sherpa-onnx 1.13.8 runtime the app already ships for speaker analysis.
 It needs no key and uploads nothing. The model is sherpa-onnx's int8 ONNX export:
@@ -417,7 +417,7 @@ The GPU model is full precision because the CPU int8 export uses quantized opera
 the fp32 model scored 7.01% WER against the int8 model's 6.85%, the same within noise.
 So the GPU brings speed and low CPU use, not accuracy.
 
-The GPU model runs in a long-lived `AudioTranscriber.Worker --parakeet-server`
+The GPU model runs in a long-lived `SceneQuill.Worker --parakeet-server`
 process, which exchanges JSON lines over stdin/stdout. The worker:
 - Binds the sherpa P/Invokes to the CUDA build's `sherpa-onnx-c-api.dll` and
   `onnxruntime.dll`.
@@ -452,7 +452,7 @@ Parakeet CTC (7.8–9.0% WER), and its licence covers development and testing on
 
 ## Protocol/dependency provenance
 
-Unmodified upstream schemas under `src\AudioTranscriber.Providers\Protocol`:
+Unmodified upstream schemas under `src\SceneQuill.Providers\Protocol`:
 NVIDIA Riva common revision **`09764438d0c3d950a2c1def7b514a976668941e5`**,
 <https://github.com/nvidia-riva/common/tree/09764438d0c3d950a2c1def7b514a976668941e5/riva/proto>.
 

@@ -1,10 +1,10 @@
 # Validation and Testing
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
-**Code:** `tests`, `scripts/Test.ps1`, `scripts/Start-App.ps1`, `src/AudioTranscriber.App`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `tests`, `scripts/Test.ps1`, `scripts/Start-App.ps1`, `src/SceneQuill.App`
 
 The repository retains historical first-version validation separately from current
 source checks. See [the validation record](../validation.md) for its scope.

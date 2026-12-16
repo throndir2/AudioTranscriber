@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 2a42bfe
-**Code:** `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.Application/AppController.cs`, `src/AudioTranscriber.Storage`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.Application/AppController.cs`, `src/SceneQuill.Storage`
 
 The session list is on the left. Right-click a session, or select it and press
 **Delete**, for session actions. Shift-click selects a range and Ctrl-click adds or

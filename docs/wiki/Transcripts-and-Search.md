@@ -1,10 +1,10 @@
 # Transcripts and Search
 
 **Status:** Implemented
-**Last Updated:** 2026-12-06
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-06 against e666fee
-**Code:** `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.App/TranscriptPresentation.cs`, `src/AudioTranscriber.Storage`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.App/TranscriptPresentation.cs`, `src/SceneQuill.Storage`
 
 Select a session and open **Transcript**. The grid shows the whole transcript. During
 recording, new lines appear at the bottom and the grid follows them while you are

@@ -1,10 +1,10 @@
 # Initial hosted ASR baseline
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Contributors
-**Last verified:** 2026-11-14 against b3ed981
-**Code:** `tools/AudioTranscriber.Benchmarks`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Audio`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `tools/SceneQuill.Benchmarks`, `src/SceneQuill.Providers`, `src/SceneQuill.Audio`
 
 This page records the authorized hosted comparison run on 2026-09-11. It is
 historical evidence, not a current performance or account-availability claim.

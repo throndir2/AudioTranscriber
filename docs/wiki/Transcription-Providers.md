@@ -3,10 +3,10 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 2a42bfe
-**Code:** `src/AudioTranscriber.Providers`, `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.Application/AppController.cs`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.Providers`, `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.Application/AppController.cs`
 
-Scenequill is source-language ASR only. It does not translate, use chat prompts
+SceneQuill is source-language ASR only. It does not translate, use chat prompts
 for ASR, or silently fall back to a cloud provider on errors.
 
 ## Recommended setup for this PC

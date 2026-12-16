@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="src/AudioTranscriber.App/Assets/AppIcon.png" alt="Scenequill icon" width="112">
+<img src="src/SceneQuill.App/Assets/AppIcon.png" alt="SceneQuill icon" width="112">
 
-# Scenequill
+# SceneQuill
 
 **Status:** Implemented
 
@@ -10,15 +10,15 @@
 
 **Audience:** Users and contributors
 
-**Last verified:** 2026-12-15 against 2a42bfe
+**Last verified:** 2026-12-15 against 682f5be
 
-**Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Integrations`, `src/AudioTranscriber.Discord`
+**Code:** `src/SceneQuill.App`, `src/SceneQuill.Application`, `src/SceneQuill.Audio`, `src/SceneQuill.Diarization`, `src/SceneQuill.Providers`, `src/SceneQuill.Storage`, `src/SceneQuill.Integrations`, `src/SceneQuill.Discord`
 
 ### Record the conversation. Find who said what. Turn it into session notes.
 
-Scenequill (formerly AudioTranscriber) turns tabletop games, meetings, and interviews into searchable transcripts on Windows and Linux.
+SceneQuill (formerly AudioTranscriber) turns tabletop games, meetings, and interviews into searchable transcripts on Windows and Linux.
 Use optional AI templates to recap a scene, suggest dialogue, or track decisions.
-Choose a Scenequill download. Older apps use identical AudioTranscriber downloads. Data folders keep their existing names.
+Choose a SceneQuill download. Older apps use identical AudioTranscriber downloads. Data folders keep their existing names.
 
 [![Latest release](https://img.shields.io/github/v/release/throndir2/Scenequill?style=for-the-badge&color=c9a227&label=latest)](https://github.com/throndir2/Scenequill/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/throndir2/Scenequill/total?style=for-the-badge&color=a67c00)](https://github.com/throndir2/Scenequill/releases)
@@ -27,9 +27,9 @@ Choose a Scenequill download. Older apps use identical AudioTranscriber download
 ![Runs locally](https://img.shields.io/badge/runs-local%20by%20default-6b5414?style=for-the-badge)
 ![Free](https://img.shields.io/badge/price-free-4e3d0e?style=for-the-badge)
 
-<a href="https://github.com/throndir2/Scenequill/releases/latest"><img src="https://img.shields.io/badge/Download-for%20Windows-c9a227?style=for-the-badge&logo=windows&logoColor=white" alt="Download Scenequill for Windows" height="44"></a>
+<a href="https://github.com/throndir2/Scenequill/releases/latest"><img src="https://img.shields.io/badge/Download-for%20Windows-c9a227?style=for-the-badge&logo=windows&logoColor=white" alt="Download SceneQuill for Windows" height="44"></a>
 &nbsp;
-<a href="https://github.com/throndir2/Scenequill/releases/latest"><img src="https://img.shields.io/badge/Download-for%20Linux-c9a227?style=for-the-badge&logo=linux&logoColor=white" alt="Download Scenequill for Linux" height="44"></a>
+<a href="https://github.com/throndir2/Scenequill/releases/latest"><img src="https://img.shields.io/badge/Download-for%20Linux-c9a227?style=for-the-badge&logo=linux&logoColor=white" alt="Download SceneQuill for Linux" height="44"></a>
 &nbsp;
 <a href="https://www.buymeacoffee.com/throndir" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="44"></a>
 
@@ -39,7 +39,7 @@ Choose a Scenequill download. Older apps use identical AudioTranscriber download
 
 <br>
 
-<img src="docs/images/transcript.png" alt="Scenequill showing a tabletop game session transcript, with every line labeled Dungeon Master or Lyra (rogue)">
+<img src="docs/images/transcript.png" alt="SceneQuill showing a tabletop game session transcript, with every line labeled Dungeon Master or Lyra (rogue)">
 
 <p align="center"><i>A game night, transcribed on your own computer with every speaker named. Label two lines yourself and the app labels the rest by voice.</i></p>
 
@@ -47,7 +47,7 @@ Choose a Scenequill download. Older apps use identical AudioTranscriber download
 
 ## 🎧 Never take notes again
 
-Press **Record** and Scenequill captures whatever your PC is playing (a
+Press **Record** and SceneQuill captures whatever your PC is playing (a
 call, a stream, a game session, a lecture) plus your own microphone. It writes
 the words down **live** as people talk, figures out **who is talking**, and
 keeps everything in a library you can search.
@@ -182,18 +182,18 @@ dark gold theme.
 
    | System | Download | Install |
    | --- | --- | --- |
-   | **Windows 10/11 x64** | `Scenequill-<version>-win-x64-setup.exe` | Run it. Installs for your user only (no admin) with a Start menu shortcut and an uninstaller. Prefer no installer? Extract the `win-x64.zip` and run `AudioTranscriber.App.exe`. |
+   | **Windows 10/11 x64** | `Scenequill-<version>-win-x64-setup.exe` | Run it. Installs for your user only (no admin) with a Start menu shortcut and an uninstaller. Prefer no installer? Extract the `win-x64.zip` and run `SceneQuill.App.exe`. |
    | **Ubuntu / Debian / Mint** | `scenequill_<version>_amd64.deb` | `sudo apt install ./scenequill_<version>_amd64.deb` |
    | **Fedora / openSUSE** | `scenequill-<version>-1.x86_64.rpm` | `sudo dnf install ./scenequill-<version>-1.x86_64.rpm` |
    | **Any other Linux** | `Scenequill-<version>-linux-x64.tar.gz` | Extract it and run `./install.sh` (installs to your home folder; `--system` for `/opt`). |
 
-2. Start **Scenequill** from the Start menu or your app launcher. The speech and
+2. Start **SceneQuill** from the Start menu or your app launcher. The speech and
    speaker models download and verify themselves on first start (you can record while
    they download).
 3. Click **Start recording**. That's it. 🎉
 
 > [!NOTE]
-> Scenequill runs on 64-bit Windows and Linux. Everything it needs, including
+> SceneQuill runs on 64-bit Windows and Linux. Everything it needs, including
 > FFmpeg and the .NET runtime, is bundled. On Linux, `apt`/`dnf` install the few system
 > libraries it uses (PulseAudio/PipeWire client, ICU, X11, fontconfig) automatically, and
 > `install.sh` offers to install them with your distro's package manager. On Windows the
@@ -213,7 +213,7 @@ page in the wiki walks through your first session.
 
 More in [Privacy and Uploads](https://github.com/throndir2/Scenequill/wiki/Privacy-and-Uploads).
 
-## ☕ Support Scenequill
+## ☕ Support SceneQuill
 
 Made by one person. If it saves you some note-taking, a coffee helps keep it going!
 
@@ -221,7 +221,7 @@ Made by one person. If it saves you some note-taking, a coffee helps keep it goi
 
 ## 📚 Learn more
 
-The **[Scenequill Wiki](https://github.com/throndir2/Scenequill/wiki)** has
+The **[SceneQuill Wiki](https://github.com/throndir2/Scenequill/wiki)** has
 a guide for every feature, troubleshooting, known limits, and everything for
 developers:
 

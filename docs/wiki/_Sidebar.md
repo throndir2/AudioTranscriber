@@ -1,12 +1,12 @@
-# Scenequill Wiki
+# SceneQuill Wiki
 
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 19b53cd
-**Code:** `src/AudioTranscriber.App`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.App`
 
-## Using Scenequill
+## Using SceneQuill
 - [Home](Home.md)
 - [Installing](Installing-AudioTranscriber.md)
 - [First Steps](First-Steps.md)

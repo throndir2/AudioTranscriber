@@ -1,10 +1,10 @@
 # Recording and Importing
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
-**Code:** `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.Application/AppController.cs`, `src/AudioTranscriber.Audio`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.Application/AppController.cs`, `src/SceneQuill.Audio`
 
 Open **Record / import** to start a new recording or import an existing audio/video
 file or WebVTT transcript.

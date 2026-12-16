@@ -3,15 +3,15 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 19b53cd
-**Code:** `src/AudioTranscriber.App/Mcp`, `src/AudioTranscriber.App/Program.cs`, `tools/AudioTranscriber.UiMcp`, `scripts/Start-Mcp.ps1`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.App/Mcp`, `src/SceneQuill.App/Program.cs`, `tools/SceneQuill.UiMcp`, `scripts/Start-Mcp.ps1`
 
-Scenequill provides two stdio Model Context Protocol servers. The headless server
+SceneQuill provides two stdio Model Context Protocol servers. The headless server
 is in the desktop executable. The Windows-only UI server is a separate development tool.
 
 | Mode | Command | What it drives |
 | --- | --- | --- |
-| Headless | `AudioTranscriber.App.exe --mcp [--data-root PATH]` | The real `AppController` with no window |
+| Headless | `SceneQuill.App.exe --mcp [--data-root PATH]` | The real `AppController` with no window |
 | UI | `.\scripts\Start-Mcp.ps1 -Mode ui` | The real desktop window through Windows UI Automation |
 
 Without a data root, each MCP session uses a fresh isolated library under the system temporary directory, so
@@ -28,7 +28,7 @@ registers the documentation search server, not these two servers.
 ```powershell
 .\scripts\Setup.ps1
 .\scripts\Start-Mcp.ps1 -Mode headless
-.\scripts\Start-Mcp.ps1 -Mode ui -AppPath C:\AudioTranscriber\AudioTranscriber.App.exe
+.\scripts\Start-Mcp.ps1 -Mode ui -AppPath C:\AudioTranscriber\SceneQuill.App.exe
 ```
 
 Testing a published build with `-AppPath` exercises the release layout, including the

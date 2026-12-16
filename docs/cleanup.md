@@ -1,9 +1,9 @@
 # Disk cleanup
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-15 against 682f5be
 **Code:** `scripts/Clean.ps1`, `scripts/Setup.ps1`
 
 The build, the tests, and the development app write large generated folders into each
@@ -76,7 +76,7 @@ What the script does:
 - It keeps a folder that contains tracked files (`git ls-files`).
 - It does not delete `sessions\`, `models\`, other `artifacts\` subfolders (for example
   `artifacts\desktop-library`, which can hold recordings), `.env` files, local settings
-  files, or `tools\AudioTranscriber.Benchmarks\artifacts`.
+  files, or `tools\SceneQuill.Benchmarks\artifacts`.
 - It stops the .NET build servers of the worktree first, because they lock files.
 - If a file is in use (for example by a running app), it shows a warning and continues.
 - If a folder is a link (junction), it deletes only the link, not the target.

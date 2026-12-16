@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Scenequill
+Name=SceneQuill
 GenericName=Session recorder and note assistant
 Comment=Turn conversations into searchable transcripts and session notes
-Exec=audiotranscriber %U
+Exec=scenequill %U
 Icon=audiotranscriber
 Terminal=false
 Categories=AudioVideo;Audio;Recorder;

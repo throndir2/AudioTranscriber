@@ -3,10 +3,10 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Contributors
-**Last verified:** 2026-12-15 against 2a42bfe
-**Code:** `src/AudioTranscriber.Application`, `src/AudioTranscriber.Application/AppController.cs`, `src/AudioTranscriber.Core`, `src/AudioTranscriber.App`, `src/AudioTranscriber.Storage/LibraryStore.cs`, `tests/AudioTranscriber.Application.Tests/ControllerTests.cs`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.Application`, `src/SceneQuill.Application/AppController.cs`, `src/SceneQuill.Core`, `src/SceneQuill.App`, `src/SceneQuill.Storage/LibraryStore.cs`, `tests/SceneQuill.Application.Tests/ControllerTests.cs`
 
-`AudioTranscriber.Application` coordinates a session from capture or import
+`SceneQuill.Application` coordinates a session from capture or import
 through transcription, speaker analysis, playback, and export. The desktop
 window and headless MCP tools use this application layer.
 
@@ -18,7 +18,7 @@ provider settings, job scheduling, cloud-consent checks, and speaker updates.
 The controller receives audio and provider services through constructor
 parameters, so tests can supply controlled implementations.
 
-`AudioTranscriber.Core` defines the shared records and service contracts. For
+`SceneQuill.Core` defines the shared records and service contracts. For
 example, `IAudioCaptureService` starts and stops capture, while
 `IMediaNormalizer` prepares local audio and `IAudioPlaybackService` plays a
 track. Core types describe tracks, chunks, provider requests, transcript

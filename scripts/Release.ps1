@@ -42,11 +42,11 @@ function Get-ReleaseNotes([string]$VersionTag, [string]$Path = (Join-Path $PSScr
 
 function Get-ReleaseBody([string]$VersionTag, [string]$SourceCommit) {
     $semver = $VersionTag.Substring(1)
-    return "$(Get-ReleaseMarker $VersionTag $SourceCommit)`n`n## What's new in Scenequill $VersionTag`n`n$(Get-ReleaseNotes $VersionTag)`n`n---`n`n" +
+    return "$(Get-ReleaseMarker $VersionTag $SourceCommit)`n`n## What's new in SceneQuill $VersionTag`n`n$(Get-ReleaseNotes $VersionTag)`n`n---`n`n" +
         "### Install`n`n" +
-        "Choose a Scenequill download. Files named AudioTranscriber are identical copies for older updaters.`n`n" +
+        "Choose a SceneQuill download. Files named AudioTranscriber are identical copies for older updaters.`n`n" +
         "- **Windows x64:** run ``Scenequill-$VersionTag-win-x64-setup.exe`` (per-user, no admin; unsigned, so SmartScreen may ask you to confirm), " +
-        "or extract ``Scenequill-$VersionTag-win-x64.zip`` and run ``AudioTranscriber.App.exe``.`n" +
+        "or extract ``Scenequill-$VersionTag-win-x64.zip`` and run ``SceneQuill.App.exe``.`n" +
         "- **Ubuntu / Debian:** ``sudo apt install ./scenequill_${semver}_amd64.deb`` (prerequisites are installed automatically).`n" +
         "- **Fedora / openSUSE:** use the RPM if listed, or the Linux archive below.`n" +
         "- **Other Linux:** extract ``Scenequill-$VersionTag-linux-x64.tar.gz`` and run ``./install.sh`` (offers to install prerequisites).`n`n" +
@@ -72,7 +72,7 @@ function Invoke-ReleaseApi {
         Uri = "https://$authority/repos/$Repository/$Route"
         Method = $Method
         Headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
-        UserAgent = 'AudioTranscriber-release'
+        UserAgent = 'SceneQuill-release'
         MaximumRedirection = 0
         SkipHttpErrorCheck = $true
         TimeoutSec = 300
@@ -198,7 +198,8 @@ function Get-ReleasePackageFiles([string]$Directory, [ValidateSet('win-x64','lin
         }
         $files.Add($relative, $file.FullName)
     }
-    $required = if ($Runtime -eq 'win-x64') { @('AudioTranscriber.App.exe','AudioTranscriber.App.dll','AudioTranscriber.App.deps.json','AudioTranscriber.App.runtimeconfig.json','AudioTranscriber.Worker.exe','AudioTranscriber.Worker.dll','AudioTranscriber.Worker.deps.json','AudioTranscriber.Worker.runtimeconfig.json','coreclr.dll','hostpolicy.dll','e_sqlite3.dll','sherpa-onnx-c-api.dll','onnxruntime.dll','ffmpeg/ffmpeg.exe','ffmpeg/ffprobe.exe','licenses/FFmpeg-LICENSE.txt','licenses/FFmpeg-provenance.md','README.md','licenses/PACKAGE-INVENTORY.txt','licenses/SQLite-provenance.md','licenses/models/Segmentation-original-MIT.txt','licenses/models/WeSpeaker-NOTICE.txt') } else { @('AudioTranscriber.App','AudioTranscriber.App.dll','AudioTranscriber.App.deps.json','AudioTranscriber.App.runtimeconfig.json','AudioTranscriber.Worker','AudioTranscriber.Worker.dll','AudioTranscriber.Worker.deps.json','AudioTranscriber.Worker.runtimeconfig.json','libcoreclr.so','libhostpolicy.so','libe_sqlite3.so','libsherpa-onnx-c-api.so','libonnxruntime.so','ffmpeg/ffmpeg','ffmpeg/ffprobe','licenses/FFmpeg-LICENSE.txt','licenses/FFmpeg-provenance.md','README.md','licenses/PACKAGE-INVENTORY.txt','licenses/SQLite-provenance.md','licenses/models/Segmentation-original-MIT.txt','licenses/models/WeSpeaker-NOTICE.txt') }
+    $required = if ($Runtime -eq 'win-x64') { @('SceneQuill.App.exe','SceneQuill.App.dll','SceneQuill.App.deps.json','SceneQuill.App.runtimeconfig.json','SceneQuill.Worker.exe','SceneQuill.Worker.dll','SceneQuill.Worker.deps.json','SceneQuill.Worker.runtimeconfig.json','coreclr.dll','hostpolicy.dll','e_sqlite3.dll','sherpa-onnx-c-api.dll','onnxruntime.dll','ffmpeg/ffmpeg.exe','ffmpeg/ffprobe.exe','licenses/FFmpeg-LICENSE.txt','licenses/FFmpeg-provenance.md','README.md','licenses/PACKAGE-INVENTORY.txt','licenses/SQLite-provenance.md','licenses/models/Segmentation-original-MIT.txt','licenses/models/WeSpeaker-NOTICE.txt') } else { @('SceneQuill.App','SceneQuill.App.dll','SceneQuill.App.deps.json','SceneQuill.App.runtimeconfig.json','SceneQuill.Worker','SceneQuill.Worker.dll','SceneQuill.Worker.deps.json','SceneQuill.Worker.runtimeconfig.json','libcoreclr.so','libhostpolicy.so','libe_sqlite3.so','libsherpa-onnx-c-api.so','libonnxruntime.so','ffmpeg/ffmpeg','ffmpeg/ffprobe','licenses/FFmpeg-LICENSE.txt','licenses/FFmpeg-provenance.md','README.md','licenses/PACKAGE-INVENTORY.txt','licenses/SQLite-provenance.md','licenses/models/Segmentation-original-MIT.txt','licenses/models/WeSpeaker-NOTICE.txt') }
+    $required += if ($Runtime -eq 'win-x64') { 'AudioTranscriber.App.exe' } else { 'AudioTranscriber.App' }
     foreach ($requiredFile in $required) { if (-not $files.ContainsKey($requiredFile)) { throw "Incomplete $Runtime package: $requiredFile is missing." } }
     return ,$files
 }
@@ -242,9 +243,9 @@ function New-WindowsSetupPackage([object]$Version, [string]$SourceCommit, [strin
         foreach ($name in $files.Keys) { $target = Join-Path $source ($name -replace '/', [IO.Path]::DirectorySeparatorChar); New-Item -ItemType Directory -Force (Split-Path $target -Parent) | Out-Null; Copy-Item -LiteralPath $files[$name] -Destination $target -Force }
         [IO.File]::WriteAllText((Join-Path $source 'BUILD-PROVENANCE.json'), (Get-ProvenanceJson $Version $SourceCommit 'win-x64'), [Text.UTF8Encoding]::new($false))
         $sizeKb = [math]::Max(1, [math]::Ceiling(((Get-ChildItem -LiteralPath $source -Recurse -File | Measure-Object Length -Sum).Sum) / 1kb))
-        $script = Join-Path $PSScriptRoot '..\installer\windows\AudioTranscriber.nsi'
+        $script = Join-Path $PSScriptRoot '..\installer\windows\SceneQuill.nsi'
         # makensis on Linux only accepts "-" switches ("/" is read as a path); Windows accepts both.
-        & $nsis -V2 "-DAPP_VERSION=$($Version.SemVer)" "-DSOURCE_DIR=$source" "-DOUT_FILE=$installer" "-DICON_FILE=$(Join-Path $PSScriptRoot '..\src\AudioTranscriber.App\Assets\AppIcon.ico')" "-DEST_SIZE_KB=$sizeKb" $script
+        & $nsis -V2 "-DAPP_VERSION=$($Version.SemVer)" "-DSOURCE_DIR=$source" "-DOUT_FILE=$installer" "-DICON_FILE=$(Join-Path $PSScriptRoot '..\src\SceneQuill.App\Assets\AppIcon.ico')" "-DEST_SIZE_KB=$sizeKb" $script
         if ($LASTEXITCODE -ne 0) { throw 'NSIS failed to build the Windows setup executable.' }
     }
     finally { if (Test-Path -LiteralPath $source) { Remove-Item -LiteralPath $source -Recurse -Force } }
@@ -259,7 +260,7 @@ function New-GzipTar([string]$Path, [scriptblock]$Content) {
     Ensure-TarAssembly; $file = [IO.File]::Open($Path, [IO.FileMode]::CreateNew)
     try { $gzip = [IO.Compression.GZipStream]::new($file, [IO.Compression.CompressionLevel]::Optimal, $true); try { $writer = [System.Formats.Tar.TarWriter]::new($gzip, [System.Formats.Tar.TarEntryFormat]::Gnu, $true); try { & $Content $writer } finally { $writer.Dispose() } } finally { $gzip.Dispose() } } finally { $file.Dispose() }
 }
-function Get-LinuxMode([string]$Relative) { if ($Relative -in @('AudioTranscriber.App','AudioTranscriber.Worker','createdump','ffmpeg/ffmpeg','ffmpeg/ffprobe') -or $Relative.EndsWith('.sh')) { 493 } else { 420 } }
+function Get-LinuxMode([string]$Relative) { if ($Relative -in @('SceneQuill.App','AudioTranscriber.App','SceneQuill.Worker','createdump','ffmpeg/ffmpeg','ffmpeg/ffprobe') -or $Relative.EndsWith('.sh')) { 493 } else { 420 } }
 function Write-DesktopFile([string]$Path, [string]$Exec, [string]$Icon) {
     $template = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\installer\linux\audiotranscriber.desktop') -Raw
     $template = $template -replace '(?m)^Exec=.*$', "Exec=$Exec" -replace '(?m)^Icon=.*$', "Icon=$Icon"
@@ -282,7 +283,7 @@ function Copy-LinuxIcons([string]$RootFs) {
 function Add-LinuxDesktopMetadata([string]$RootFs, [object]$Version, [DateTimeOffset]$Timestamp) {
     New-Item -ItemType Directory -Force (Join-Path $RootFs 'usr\share\applications') | Out-Null
     New-Item -ItemType Directory -Force (Join-Path $RootFs 'usr\share\metainfo') | Out-Null
-    Write-DesktopFile (Join-Path $RootFs 'usr\share\applications\audiotranscriber.desktop') 'audiotranscriber %U' 'audiotranscriber'
+    Write-DesktopFile (Join-Path $RootFs 'usr\share\applications\audiotranscriber.desktop') 'scenequill %U' 'audiotranscriber'
     Write-LinuxMetainfo (Join-Path $RootFs 'usr\share\metainfo\io.github.throndir2.AudioTranscriber.metainfo.xml') $Version $Timestamp
     Copy-LinuxIcons $RootFs
 }
@@ -290,7 +291,7 @@ function Copy-LinuxPayload([string]$PublishDirectory, [string]$Destination, [str
     $files = Get-ReleasePackageFiles $PublishDirectory 'linux-x64'; if (Test-Path -LiteralPath $Destination) { Remove-Item -LiteralPath $Destination -Recurse -Force }; New-Item -ItemType Directory -Force $Destination | Out-Null
     foreach ($name in $files.Keys) { $target = Join-Path $Destination ($name -replace '/', [IO.Path]::DirectorySeparatorChar); New-Item -ItemType Directory -Force (Split-Path $target -Parent) | Out-Null; Copy-Item -LiteralPath $files[$name] -Destination $target -Force }
     foreach ($extra in $ExtraFiles) { if (Test-Path -LiteralPath $extra -PathType Container) { Copy-Item -LiteralPath $extra -Destination (Join-Path $Destination (Split-Path $extra -Leaf)) -Recurse -Force } else { Copy-Item -LiteralPath $extra -Destination (Join-Path $Destination (Split-Path $extra -Leaf)) -Force } }
-    foreach ($rel in @('AudioTranscriber.App','AudioTranscriber.Worker','createdump','ffmpeg/ffmpeg','ffmpeg/ffprobe','install.sh','uninstall.sh')) { $path = Join-Path $Destination ($rel -replace '/', [IO.Path]::DirectorySeparatorChar); if ((Test-Path -LiteralPath $path -PathType Leaf) -and -not $IsWindows) { chmod 755 $path } }
+    foreach ($rel in @('SceneQuill.App','AudioTranscriber.App','SceneQuill.Worker','createdump','ffmpeg/ffmpeg','ffmpeg/ffprobe','install.sh','uninstall.sh')) { $path = Join-Path $Destination ($rel -replace '/', [IO.Path]::DirectorySeparatorChar); if ((Test-Path -LiteralPath $path -PathType Leaf) -and -not $IsWindows) { chmod 755 $path } }
     return ,$files
 }
 function New-LinuxTarPackage([object]$Version, [string]$SourceCommit, [string]$Directory, [string]$Destination, [DateTimeOffset]$Timestamp) {
@@ -314,10 +315,10 @@ function New-DebianPackage([object]$Version, [string]$SourceCommit, [string]$Dir
     $installedSize = [math]::Max(1, [math]::Ceiling(((Get-ChildItem -LiteralPath $rootfs -Recurse -File | Measure-Object Length -Sum).Sum) / 1kb))
     $depends = 'libc6, libstdc++6, libgcc-s1, libicu78 | libicu76 | libicu74 | libicu72 | libicu70 | libicu-dev, libfontconfig1, libx11-6, libice6, libsm6, libxext6, libxrandr2, libxi6, libxcursor1, libgomp1, libpulse0, pulseaudio-utils'
     $controlDir = Join-Path $work 'control'; New-Item -ItemType Directory -Force $controlDir | Out-Null
-    @('Package: audiotranscriber',"Version: $(($Version.SemVer -replace '\+.*$', '') -replace '-', '~')",'Architecture: amd64','Maintainer: throndir2 <throndir2@users.noreply.github.com>',"Installed-Size: $installedSize",'Section: sound','Priority: optional','Homepage: https://github.com/throndir2/Scenequill',"Depends: $depends",'Recommends: libvulkan1, pipewire-pulse | pulseaudio','Description: Scenequill - session recorder and note assistant',' Scenequill records conversations and creates searchable transcripts and session notes.') | Set-Content -LiteralPath (Join-Path $controlDir 'control') -Encoding utf8NoBOM
+    @('Package: audiotranscriber',"Version: $(($Version.SemVer -replace '\+.*$', '') -replace '-', '~')",'Architecture: amd64','Maintainer: throndir2 <throndir2@users.noreply.github.com>',"Installed-Size: $installedSize",'Section: sound','Priority: optional','Homepage: https://github.com/throndir2/Scenequill',"Depends: $depends",'Recommends: libvulkan1, pipewire-pulse | pulseaudio','Description: SceneQuill - session recorder and note assistant',' SceneQuill records conversations and creates searchable transcripts and session notes.') | Set-Content -LiteralPath (Join-Path $controlDir 'control') -Encoding utf8NoBOM
     foreach ($scriptName in @('postinst','postrm')) { [IO.File]::WriteAllText((Join-Path $controlDir $scriptName), "#!/bin/sh`nset -e`nif command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database -q /usr/share/applications || true; fi`nif command -v gtk-update-icon-cache >/dev/null 2>&1; then gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true; fi`nexit 0`n", [Text.UTF8Encoding]::new($false)) }
     $controlTar = Join-Path $work 'control.tar.gz'; New-GzipTar $controlTar { param($writer) foreach ($name in @('control','postinst','postrm')) { $mode = if ($name -eq 'control') { 420 } else { 493 }; New-TarEntry $writer "./$name" ([System.Formats.Tar.TarEntryType]::RegularFile) $mode $Timestamp (Join-Path $controlDir $name) $null } }
-    $dataTar = Join-Path $work 'data.tar.gz'; New-GzipTar $dataTar { param($writer) $dirs = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal); foreach ($dir in @('./opt/','./opt/audiotranscriber/','./usr/','./usr/bin/','./usr/share/','./usr/share/applications/','./usr/share/icons/','./usr/share/icons/hicolor/','./usr/share/icons/hicolor/256x256/','./usr/share/icons/hicolor/256x256/apps/')) { if ($dirs.Add($dir)) { New-TarEntry $writer $dir ([System.Formats.Tar.TarEntryType]::Directory) 493 $Timestamp $null $null } }; foreach ($directory in Get-ChildItem -LiteralPath $rootfs -Recurse -Directory | Sort-Object FullName) { $dirRel = './' + [IO.Path]::GetRelativePath($rootfs, $directory.FullName).Replace('\','/') + '/'; if ($dirs.Add($dirRel)) { New-TarEntry $writer $dirRel ([System.Formats.Tar.TarEntryType]::Directory) 493 $Timestamp $null $null } }; foreach ($file in Get-ChildItem -LiteralPath $rootfs -Recurse -File | Sort-Object FullName) { $rel = './' + [IO.Path]::GetRelativePath($rootfs, $file.FullName).Replace('\','/'); $payloadRel = if ($rel.StartsWith('./opt/audiotranscriber/')) { $rel.Substring('./opt/audiotranscriber/'.Length) } else { $rel }; New-TarEntry $writer $rel ([System.Formats.Tar.TarEntryType]::RegularFile) (Get-LinuxMode $payloadRel) $Timestamp $file.FullName $null }; New-TarEntry $writer './usr/bin/audiotranscriber' ([System.Formats.Tar.TarEntryType]::SymbolicLink) 511 $Timestamp $null '/opt/audiotranscriber/AudioTranscriber.App' }
+    $dataTar = Join-Path $work 'data.tar.gz'; New-GzipTar $dataTar { param($writer) $dirs = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal); foreach ($dir in @('./opt/','./opt/audiotranscriber/','./usr/','./usr/bin/','./usr/share/','./usr/share/applications/','./usr/share/icons/','./usr/share/icons/hicolor/','./usr/share/icons/hicolor/256x256/','./usr/share/icons/hicolor/256x256/apps/')) { if ($dirs.Add($dir)) { New-TarEntry $writer $dir ([System.Formats.Tar.TarEntryType]::Directory) 493 $Timestamp $null $null } }; foreach ($directory in Get-ChildItem -LiteralPath $rootfs -Recurse -Directory | Sort-Object FullName) { $dirRel = './' + [IO.Path]::GetRelativePath($rootfs, $directory.FullName).Replace('\','/') + '/'; if ($dirs.Add($dirRel)) { New-TarEntry $writer $dirRel ([System.Formats.Tar.TarEntryType]::Directory) 493 $Timestamp $null $null } }; foreach ($file in Get-ChildItem -LiteralPath $rootfs -Recurse -File | Sort-Object FullName) { $rel = './' + [IO.Path]::GetRelativePath($rootfs, $file.FullName).Replace('\','/'); $payloadRel = if ($rel.StartsWith('./opt/audiotranscriber/')) { $rel.Substring('./opt/audiotranscriber/'.Length) } else { $rel }; New-TarEntry $writer $rel ([System.Formats.Tar.TarEntryType]::RegularFile) (Get-LinuxMode $payloadRel) $Timestamp $file.FullName $null }; foreach ($command in @('scenequill','audiotranscriber')) { New-TarEntry $writer "./usr/bin/$command" ([System.Formats.Tar.TarEntryType]::SymbolicLink) 511 $Timestamp $null '/opt/audiotranscriber/SceneQuill.App' } }
     $debianBinary = Join-Path $work 'debian-binary'; [IO.File]::WriteAllText($debianBinary, "2.0`n", [Text.UTF8Encoding]::new($false)); New-ArArchive $deb @($debianBinary, $controlTar, $dataTar); Remove-Item -LiteralPath $work -Recurse -Force; [void](Add-Checksum $deb); $deb
 }
 function New-RpmPackage([object]$Version, [string]$SourceCommit, [string]$Directory, [string]$Destination) {
@@ -327,7 +328,8 @@ function New-RpmPackage([object]$Version, [string]$SourceCommit, [string]$Direct
     $rootfs = Join-Path $staging 'rootfs'; $payloadDir = Join-Path $rootfs 'opt\audiotranscriber'; [void](Copy-LinuxPayload $Directory $payloadDir @())
     [IO.File]::WriteAllText((Join-Path $payloadDir 'BUILD-PROVENANCE.json'), ([ordered]@{ schemaVersion=1; tag=$Version.Tag; commit=$SourceCommit; runtime='linux-x64'; sdk=(Get-Content (Join-Path $PSScriptRoot '..\global.json') -Raw | ConvertFrom-Json).sdk.version } | ConvertTo-Json -Compress), [Text.UTF8Encoding]::new($false))
     New-Item -ItemType Directory -Force (Join-Path $rootfs 'usr\bin') | Out-Null; Add-LinuxDesktopMetadata $rootfs $Version ([DateTimeOffset]::UtcNow)
-    [IO.File]::WriteAllText((Join-Path $rootfs 'usr\bin\audiotranscriber'), ('#!/bin/sh' + "`n" + 'exec /opt/audiotranscriber/AudioTranscriber.App "$@"' + "`n"), [Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText((Join-Path $rootfs 'usr\bin\audiotranscriber'), ('#!/bin/sh' + "`n" + 'exec /opt/audiotranscriber/SceneQuill.App "$@"' + "`n"), [Text.UTF8Encoding]::new($false))
+    Copy-Item (Join-Path $rootfs 'usr\bin\audiotranscriber') (Join-Path $rootfs 'usr\bin\scenequill')
     $spec = Join-Path $top 'SPECS\audiotranscriber.spec'; $rootForSpec = $rootfs.Replace('\','/')
     @"
 %define debug_package %{nil}
@@ -336,7 +338,7 @@ function New-RpmPackage([object]$Version, [string]$SourceCommit, [string]$Direct
 Name: audiotranscriber
 Version: $(($Version.SemVer -replace '\+.*$', '') -replace '-', '~')
 Release: 1
-Summary: Scenequill - session recorder and note assistant
+Summary: SceneQuill - session recorder and note assistant
 License: Proprietary and third-party notices
 URL: https://github.com/throndir2/Scenequill
 BuildArch: x86_64
@@ -346,16 +348,16 @@ Requires: glibc, libstdc++, libgcc, libicu, fontconfig, libX11, libICE, libSM, l
 Recommends: vulkan-loader, pipewire-pulseaudio
 
 %description
-Scenequill records conversations and creates searchable transcripts and session notes.
+SceneQuill records conversations and creates searchable transcripts and session notes.
 
 %prep
 %build
 %install
 mkdir -p %{buildroot}
 cp -a "$rootForSpec"/. %{buildroot}/
-chmod 755 %{buildroot}/opt/audiotranscriber/AudioTranscriber.App %{buildroot}/opt/audiotranscriber/AudioTranscriber.Worker || true
+chmod 755 %{buildroot}/opt/audiotranscriber/SceneQuill.App %{buildroot}/opt/audiotranscriber/SceneQuill.Worker || true
 chmod 755 %{buildroot}/opt/audiotranscriber/ffmpeg/ffmpeg %{buildroot}/opt/audiotranscriber/ffmpeg/ffprobe || true
-chmod 755 %{buildroot}/usr/bin/audiotranscriber
+chmod 755 %{buildroot}/usr/bin/audiotranscriber %{buildroot}/usr/bin/scenequill
 
 %post
 if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database -q /usr/share/applications || true; fi
@@ -368,6 +370,7 @@ if command -v gtk-update-icon-cache >/dev/null 2>&1; then gtk-update-icon-cache 
 %files
 /opt/audiotranscriber
 /usr/bin/audiotranscriber
+/usr/bin/scenequill
 /usr/share/applications/audiotranscriber.desktop
 /usr/share/icons/hicolor
 /usr/share/metainfo/io.github.throndir2.AudioTranscriber.metainfo.xml
@@ -407,7 +410,7 @@ function Test-LocalAssetSet([object]$Version, [string]$Directory) {
         }
         $path = Join-Path $Directory $assetName; $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant(); if ([IO.File]::ReadAllText("$path.sha256") -cne "$hash  $assetName`n") { throw "Checksum does not match $assetName." }
         if ($names.Legacy.ContainsKey($assetName) -and $hash -ne (Get-FileHash -LiteralPath (Join-Path $Directory $names.Legacy[$assetName])).Hash) {
-            throw "Compatibility copy differs from its Scenequill download: $assetName"
+            throw "Compatibility copy differs from its SceneQuill download: $assetName"
         }
     }
 }
@@ -420,7 +423,7 @@ function Publish-OwnedRelease([object]$Version, [string]$SourceCommit, [string]$
         Test-LocalAssetSet $Version $AssetDirectory
         $zipPath = Join-Path $AssetDirectory $names.WinZip; $archive = [IO.Compression.ZipFile]::OpenRead($zipPath)
         try { $entry = $archive.GetEntry('BUILD-PROVENANCE.json'); if ($null -eq $entry) { throw 'Release ZIP has no build provenance.' }; $reader = [IO.StreamReader]::new($entry.Open()); try { $provenance = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }; if ($provenance.tag -cne $Version.Tag -or $provenance.commit -cne $SourceCommit -or $provenance.runtime -cne 'win-x64') { throw 'Release ZIP identifies a different tag, commit, or platform.' } } finally { $archive.Dispose() }
-        if ($null -eq $release) { $release = Invoke-ReleaseApi -Method POST -Route 'releases' -Body @{ tag_name = $Version.Tag; target_commitish = $SourceCommit; name = "Scenequill $($Version.Tag)"; draft = $true; prerelease = $Version.Prerelease; make_latest = 'false'; body = Get-ReleaseBody $Version.Tag $SourceCommit } }
+        if ($null -eq $release) { $release = Invoke-ReleaseApi -Method POST -Route 'releases' -Body @{ tag_name = $Version.Tag; target_commitish = $SourceCommit; name = "SceneQuill $($Version.Tag)"; draft = $true; prerelease = $Version.Prerelease; make_latest = 'false'; body = Get-ReleaseBody $Version.Tag $SourceCommit } }
         foreach ($asset in @($release.assets | Where-Object { $_.name -in $names.Files })) { Invoke-ReleaseApi -Method DELETE -Route "releases/assets/$([long]$asset.id)" | Out-Null }
         foreach ($assetName in $names.Files) { $file = Join-Path $AssetDirectory $assetName; if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { continue }; $name = [Uri]::EscapeDataString($assetName); Invoke-ReleaseApi -Method POST -Route "releases/$([long]$release.id)/assets?name=$name" -UploadFile $file -ContentType (Get-AssetContentType $file) | Out-Null }
         $release = Get-OwnedRelease $Version $SourceCommit; if (-not (Test-CompleteReleaseAssets $release $names)) { throw 'GitHub did not confirm all uploaded asset digests. The draft is retained for a rerun.' }

@@ -3,14 +3,14 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Contributors
-**Last verified:** 2026-12-15 against dd5510f
-**Code:** `.github/workflows/release.yml`, `scripts/Release.ps1`, `scripts/Publish.ps1`, `scripts/Setup.ps1`, `installer`, `tests/Release.Tests.ps1`, `src/AudioTranscriber.App/AppUpdater.cs`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `.github/workflows/release.yml`, `scripts/Release.ps1`, `scripts/Publish.ps1`, `scripts/Setup.ps1`, `installer`, `tests/Release.Tests.ps1`, `src/SceneQuill.App/AppUpdater.cs`
 
 **Build and publish all releases locally.** Do not run `.github\workflows\release.yml` in GitHub Actions; this repository is on a free plan and must not spend GitHub Actions minutes. The workflow has no tag-push trigger (`workflow_dispatch` only) so pushing a version tag never starts a hosted run.
 
 ## Release notes (CHANGELOG.md)
 
-Every Scenequill release starts with **What's new** from its `CHANGELOG.md` section, before the installation instructions.
+Every SceneQuill release starts with **What's new** from its `CHANGELOG.md` section, before the installation instructions.
 Keep the AudioTranscriber asset names so older versions can find updates. Every user-facing change adds a bullet
 under `## Unreleased` in the same pull request. To release, move those entries
 under a new `## vX.Y.Z - YYYY-MM-DD` heading (leave an empty `## Unreleased`
@@ -108,7 +108,11 @@ inventory. It does not install or execute the application.
 
 ## Release assets and reruns
 
-From v0.2.18, each release uses these Scenequill downloads (each with a matching `.sha256` file):
+The desktop process is `SceneQuill.App`. The speaker process is `SceneQuill.Worker`.
+Keep the `AudioTranscriber.App` launcher in both packages. Older updaters check this file before installation.
+Old shortcuts start the new process with the same arguments. The data folders, package IDs and update filenames stay unchanged.
+
+From v0.2.18, each release uses these SceneQuill downloads (each with a matching `.sha256` file):
 
 - `Scenequill-<tag>-win-x64.zip` (Windows updater)
 - `Scenequill-<tag>-win-x64-setup.exe` (per-user NSIS installer; unsigned)

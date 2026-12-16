@@ -3,10 +3,10 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 2a42bfe
-**Code:** `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.App/MainWindow.axaml`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.App/AppDiagnostics.cs`, `src/AudioTranscriber.App/Templates`, `src/AudioTranscriber.Discord`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.App/MainWindow.axaml`, `src/SceneQuill.Providers`, `src/SceneQuill.App/AppDiagnostics.cs`, `src/SceneQuill.App/Templates`, `src/SceneQuill.Discord`
 
-Scenequill is local by default. Recording, retaining originals, importing,
+SceneQuill is local by default. Recording, retaining originals, importing,
 playback, editing, local Parakeet, local Whisper, and local speaker analysis do not
 require NVIDIA credentials. Local Whisper can use hosted Parakeet as a low-confidence
 fallback only when the session has upload consent and a key.

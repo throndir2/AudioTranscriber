@@ -6,7 +6,7 @@ param(
     [switch]$NoBuild
 )
 
-# Launches AudioTranscriber as a stdio MCP server. stdout carries the protocol, so everything else goes to stderr.
+# Launches SceneQuill as a stdio MCP server. stdout carries the protocol, so everything else goes to stderr.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 function Write-Log([string]$Message) { [Console]::Error.WriteLine($Message) }
@@ -31,14 +31,14 @@ else {
     }
     $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
     $env:DOTNET_NOLOGO = '1'
-    $project = if ($Mode -eq 'headless') { Join-Path $root 'src\AudioTranscriber.App\AudioTranscriber.App.csproj' } else { Join-Path $root 'tools\AudioTranscriber.UiMcp\AudioTranscriber.UiMcp.csproj' }
-    $appProject = Join-Path $root 'src\AudioTranscriber.App\AudioTranscriber.App.csproj'
-    $assembly = if ($Mode -eq 'headless') { Join-Path $root 'src\AudioTranscriber.App\bin\Release\net10.0\AudioTranscriber.App.dll' } else { Join-Path $root 'tools\AudioTranscriber.UiMcp\bin\Release\net10.0-windows\AudioTranscriber.UiMcp.dll' }
+    $project = if ($Mode -eq 'headless') { Join-Path $root 'src\SceneQuill.App\SceneQuill.App.csproj' } else { Join-Path $root 'tools\SceneQuill.UiMcp\SceneQuill.UiMcp.csproj' }
+    $appProject = Join-Path $root 'src\SceneQuill.App\SceneQuill.App.csproj'
+    $assembly = if ($Mode -eq 'headless') { Join-Path $root 'src\SceneQuill.App\bin\Release\net10.0\SceneQuill.App.dll' } else { Join-Path $root 'tools\SceneQuill.UiMcp\bin\Release\net10.0-windows\SceneQuill.UiMcp.dll' }
     if (-not $NoBuild -or -not (Test-Path $assembly)) {
         if ($Mode -eq 'ui' -and -not $AppPath) {
             & $dotnet build $appProject --configuration Release --nologo -p:RestoreLockedMode=true 2>&1 | ForEach-Object { Write-Log "$_" }
             if ($LASTEXITCODE -ne 0) { throw 'Desktop app build failed; see stderr.' }
-            $env:AUDIOTRANSCRIBER_APP = Join-Path $root 'src\AudioTranscriber.App\bin\Release\net10.0\AudioTranscriber.App.dll'
+            $env:AUDIOTRANSCRIBER_APP = Join-Path $root 'src\SceneQuill.App\bin\Release\net10.0\SceneQuill.App.dll'
         }
         & $dotnet build $project --configuration Release --nologo -p:RestoreLockedMode=true 2>&1 | ForEach-Object { Write-Log "$_" }
         if ($LASTEXITCODE -ne 0) { throw 'MCP build failed; see stderr.' }

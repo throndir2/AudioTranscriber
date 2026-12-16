@@ -1,10 +1,10 @@
 # Bounded public ASR comparison
 
 **Status:** Partial
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Contributors
-**Last verified:** 2026-11-14 against b3ed981
-**Code:** `tools/AudioTranscriber.Benchmarks`, `scripts/Compare-Models.ps1`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Audio`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `tools/SceneQuill.Benchmarks`, `scripts/Compare-Models.ps1`, `src/SceneQuill.Providers`, `src/SceneQuill.Audio`
 
 The console tool uses **the shipping `NvidiaRivaProvider`**, Core request/result
 contracts, `MediaImporter` and `PersistentNormalizer`. The PowerShell wrapper
@@ -45,7 +45,7 @@ From the repository root, with the pinned local SDK installed:
 
 ```powershell
 .\scripts\Compare-Models.ps1 -PrepareOnly `
-  -OutputDirectory 'tools\AudioTranscriber.Benchmarks\artifacts\public-validation'
+  -OutputDirectory 'tools\SceneQuill.Benchmarks\artifacts\public-validation'
 ```
 
 This mode never opens credential files or makes cloud inference requests.
@@ -57,7 +57,7 @@ Only the authorized coordinator should run the comparison:
 ```powershell
 .\scripts\Compare-Models.ps1 -ApprovePublicAudioCloud `
   -ProductionConfigPath 'D:\Repositories\NexaTalkAI\NexaTalkAI\bin\Release\net8.0-windows\appsettings.Production.json' `
-  -OutputDirectory 'tools\AudioTranscriber.Benchmarks\artifacts\comparison'
+  -OutputDirectory 'tools\SceneQuill.Benchmarks\artifacts\comparison'
 ```
 
 The command contains **a file path, never a key**. The .NET process opens that

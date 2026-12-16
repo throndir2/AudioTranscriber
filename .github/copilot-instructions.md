@@ -1,12 +1,12 @@
-# AudioTranscriber repository instructions
+# SceneQuill repository instructions
 
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Contributors and coding agents
-**Last verified:** 2026-12-15 against ae89de8
+**Last verified:** 2026-12-15 against 682f5be
 **Code:** `.github/github-app.yml`, `.github/mcp.json`, `scripts/Setup.ps1`, `scripts/kb/check_kb.py`, `scripts/kb/check_task.py`
 
-AudioTranscriber is a public, Windows and Linux x64 (.NET/Avalonia) recording-first audio
+SceneQuill is a public, Windows and Linux x64 (.NET/Avalonia) recording-first audio
 transcriber with local/hosted speech recognition, speaker diarization, a session
 library, output templates, and an MCP server. Releases are public on GitHub and
 installed copies self-update from the latest release.
@@ -18,10 +18,10 @@ Check the task contract before edits and the local evidence before publication.
 
 Start at [docs/README.md](../docs/README.md) for the knowledge map.
 
-- `src\AudioTranscriber.App` – Avalonia desktop app for Windows and Linux (UI, updater, templates). Keep UI code cross-platform; guard Windows-only APIs with `OperatingSystem.IsWindows()`.
-- `src\AudioTranscriber.Worker` – speaker/diarization worker process.
-- `src\AudioTranscriber.{Core,Application,Audio,Diarization,Providers,Storage,Integrations,Discord}` – `net10.0` libraries; `Core` has no UI, capture, inference, or native dependencies. Audio capture/playback is WASAPI on Windows and PulseAudio/PipeWire (`PulseAudio.cs`) on Linux.
-- `tools\AudioTranscriber.UiMcp` – Windows-only UI Automation MCP server that drives the real app window.
+- `src\SceneQuill.App` – Avalonia desktop app for Windows and Linux (UI, updater, templates). Keep UI code cross-platform; guard Windows-only APIs with `OperatingSystem.IsWindows()`.
+- `src\SceneQuill.Worker` – speaker/diarization worker process.
+- `src\SceneQuill.{Core,Application,Audio,Diarization,Providers,Storage,Integrations,Discord}` – `net10.0` libraries; `Core` has no UI, capture, inference, or native dependencies. Audio capture/playback is WASAPI on Windows and PulseAudio/PipeWire (`PulseAudio.cs`) on Linux.
+- `tools\SceneQuill.UiMcp` – Windows-only UI Automation MCP server that drives the real app window.
 - `installer\` – NSIS Windows setup script and Linux desktop entry, icons, AppStream metadata, `install.sh`/`uninstall.sh`.
 - `tests\*.Tests` – xUnit tests; `tests\Release.Tests.ps1` – offline release-script tests.
 - `scripts\` – `Setup.ps1`, `Test.ps1`, `Start-App.ps1`, `Publish.ps1` (`-Runtime win-x64|linux-x64`), `Release.ps1` (ZIP, setup.exe, tar.gz, .deb, .rpm), `Clean.ps1` (deletes generated output).

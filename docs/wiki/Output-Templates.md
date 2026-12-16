@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 2a42bfe
-**Code:** `src/AudioTranscriber.App/Templates`, `src/AudioTranscriber.App/Templates/TemplateModels.cs`, `src/AudioTranscriber.App/TemplatesViewModel.cs`, `src/AudioTranscriber.App/MainWindow.axaml`, `src/AudioTranscriber.App/MainWindow.axaml.cs`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.App/Templates`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.App/TemplatesViewModel.cs`, `src/SceneQuill.App/MainWindow.axaml`, `src/SceneQuill.App/MainWindow.axaml.cs`
 
 The **Notes** tab turns a transcript into documents you define with prompts: DM
 guidance, a running session summary, NPC/item/place lists, or similar notes. The list
@@ -30,7 +30,7 @@ Use **Back to notes** to return to the result.
 ## Scene prompts
 
 Select a session, open **Notes**, search for `TTRPG`, choose a prompt, and select **Update now**.
-Scenequill adds these prompts once to existing libraries without replacing templates with the same name.
+SceneQuill adds these prompts once to existing libraries without replacing templates with the same name.
 By default, each uses only the recent transcript, not reference files or previous replies.
 
 - **DM: What should I say next? (NPC dialogue)** gives the NPC's goal, tone, possible reactions, and a cue to change tactics.

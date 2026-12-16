@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 8cb7c0b
-**Code:** `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.App/MainWindow.axaml`, `src/AudioTranscriber.Application/AppController.cs`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Storage`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.App/MainWindow.axaml`, `src/SceneQuill.Application/AppController.cs`, `src/SceneQuill.Diarization`, `src/SceneQuill.Storage`
 
 Speaker labels are editable display labels, not verified identities. The speaker model
 matches voices, not names.
@@ -63,7 +63,7 @@ Automatic matches never add samples, so a wrong match cannot reinforce itself. R
 remembered speaker to move samples to the new name, or rename back to **Speaker N** to
 keep that session's speaker unnamed.
 
-With voice memory on, Scenequill remembers names automatically when a voice profile becomes available.
+With voice memory on, SceneQuill remembers names automatically when a voice profile becomes available.
 Use **Speaker names → Match known voices** to check the open session again.
 
 ## Review or correct a remembered voice

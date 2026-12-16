@@ -3,9 +3,9 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 19b53cd
-**Code:** `src/AudioTranscriber.App`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.App`
 
 ---
 
-Scenequill: [repository](https://github.com/throndir2/AudioTranscriber) · [latest release](https://github.com/throndir2/AudioTranscriber/releases/latest) · [issues](https://github.com/throndir2/AudioTranscriber/issues)
+SceneQuill: [repository](https://github.com/throndir2/Scenequill) · [latest release](https://github.com/throndir2/Scenequill/releases/latest) · [issues](https://github.com/throndir2/Scenequill/issues)

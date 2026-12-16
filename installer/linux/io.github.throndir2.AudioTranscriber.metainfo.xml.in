@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
   <id>io.github.throndir2.AudioTranscriber</id>
-  <name>Scenequill</name>
+  <name>SceneQuill</name>
   <summary>Turn conversations into searchable transcripts and session notes</summary>
   <description>
-    <p>Scenequill records local audio, imports long audio or video recordings, and produces searchable transcripts with local speech models.</p>
+    <p>SceneQuill records local audio, imports long audio or video recordings, and produces searchable transcripts with local speech models.</p>
     <p>It keeps recordings and transcripts on the local computer unless an external provider is explicitly configured and approved.</p>
   </description>
   <launchable type="desktop-id">audiotranscriber.desktop</launchable>

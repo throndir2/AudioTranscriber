@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Release',
-    [string]$Project = 'AudioTranscriber.slnx',
+    [string]$Project = 'SceneQuill.slnx',
     [string]$Filter,
     [switch]$NoRestore
 )

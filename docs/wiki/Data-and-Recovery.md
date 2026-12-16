@@ -1,10 +1,10 @@
 # Data and Recovery
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
-**Code:** `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Application`, `scripts/Start-App.ps1`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.Storage`, `src/SceneQuill.Audio`, `src/SceneQuill.Application`, `scripts/Start-App.ps1`
 
 The normal data root is `%LOCALAPPDATA%\AudioTranscriber` on Windows. The app uses the
 platform's local application data directory on Linux. Use `--data-root PATH` with the app

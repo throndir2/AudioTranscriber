@@ -1,9 +1,9 @@
-# AudioTranscriber agent bootstrap
+# SceneQuill agent bootstrap
 
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Coding agents
-**Last verified:** 2026-12-15 against ae89de8
+**Last verified:** 2026-12-15 against 682f5be
 **Code:** `.github/github-app.yml`, `.github/mcp.json`, `scripts/kb/check_task.py`, `scripts/kb/check_kb.py`
 
 Follow the repository rules in [.github/copilot-instructions.md](.github/copilot-instructions.md).

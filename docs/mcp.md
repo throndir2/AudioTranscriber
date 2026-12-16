@@ -3,15 +3,15 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 19b53cd
-**Code:** `src/AudioTranscriber.App`, `tools/AudioTranscriber.UiMcp`, `scripts/Start-Mcp.ps1`, `.mcp.json`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `src/SceneQuill.App`, `tools/SceneQuill.UiMcp`, `scripts/Start-Mcp.ps1`, `.mcp.json`
 
-Scenequill exposes two stdio [Model Context Protocol](https://modelcontextprotocol.io/) servers for agents.
+SceneQuill exposes two stdio [Model Context Protocol](https://modelcontextprotocol.io/) servers for agents.
 
 | Mode | Command | What it drives |
 | --- | --- | --- |
-| Headless | `AudioTranscriber.App.exe --mcp [--data-root PATH]` | The real recording/transcription engine (`AppController`) with no Avalonia window |
-| UI | `AudioTranscriber.UiMcp.exe [--data-root PATH]` (or `scripts\Start-Mcp.ps1 -Mode ui`) | A small Windows-only UI Automation client that launches the Avalonia desktop app and clicks through it |
+| Headless | `SceneQuill.App.exe --mcp [--data-root PATH]` | The real recording/transcription engine (`AppController`) with no Avalonia window |
+| UI | `SceneQuill.UiMcp.exe [--data-root PATH]` (or `scripts\Start-Mcp.ps1 -Mode ui`) | A small Windows-only UI Automation client that launches the Avalonia desktop app and clicks through it |
 
 Without `--data-root`, each MCP session uses a fresh isolated library, so your personal library is never touched unless you name it explicitly. Only one process can own a library at a time. The desktop window may download its default models on first start; pass `launch_app whisper_model=PATH` to preselect an existing smaller model in a new library.
 
@@ -22,10 +22,10 @@ The repository's `.mcp.json` registers both servers (`audiotranscriber`, `audiot
 ```powershell
 .\scripts\Setup.ps1
 .\scripts\Start-Mcp.ps1 -Mode headless
-.\scripts\Start-Mcp.ps1 -Mode ui -AppPath C:\AudioTranscriber\AudioTranscriber.App.exe
+.\scripts\Start-Mcp.ps1 -Mode ui -AppPath C:\AudioTranscriber\SceneQuill.App.exe
 ```
 
-`-AppPath` in UI mode points the UI MCP tool at a published Avalonia app build. The headless MCP remains built into `AudioTranscriber.App` and is handled before Avalonia initializes, so it works on headless hosts.
+`-AppPath` in UI mode points the UI MCP tool at a published Avalonia app build. The headless MCP remains built into `SceneQuill.App` and is handled before Avalonia initializes, so it works on headless hosts.
 
 ## Headless tools
 

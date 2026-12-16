@@ -1,10 +1,10 @@
-# Scenequill knowledge base
+# SceneQuill knowledge base
 
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users, contributors, and coding agents
-**Last verified:** 2026-12-15 against a982055
-**Code:** `AudioTranscriber.slnx`, `src/AudioTranscriber.App/MainWindow.axaml.cs`, `src/AudioTranscriber.App/TranscriptPresentation.cs`
+**Last verified:** 2026-12-15 against 682f5be
+**Code:** `SceneQuill.slnx`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/TranscriptPresentation.cs`
 
 Start with a question in `repo-kb`. Read the cited section and follow its **Code:** paths to the source.
 The pages describe implemented behavior. Sections marked Planned describe work that is not built.
@@ -19,9 +19,9 @@ The pages describe implemented behavior. Sections marked Planned describe work t
 - [MCP](mcp.md): How do agents control the headless engine and desktop window?
 - [Privacy](privacy.md): When can audio leave the computer, and where are credentials stored?
 - [Providers](providers.md): How do local and hosted speech providers process recognition requests?
-- [Releases](releases.md): How are Scenequill downloads and older update filenames packaged?
+- [Releases](releases.md): How are SceneQuill downloads and older update filenames packaged?
 - [Storage](storage.md): How do SQLite transactions store sessions, jobs, transcripts, and voice profiles?
-- [Usage](usage.md): How do I record, transcribe, [preview and name speakers while the queue runs](usage.md#setting-who-is-speaking), run scene prompts, export notes, or [update Scenequill](wiki/Updates-and-Closing.md)?
+- [Usage](usage.md): How do I record, transcribe, [preview and name speakers while the queue runs](usage.md#setting-who-is-speaking), run scene prompts, export notes, or [update SceneQuill](wiki/Updates-and-Closing.md)?
 - [Validation](validation.md): Which local validation limits and evidence apply?
 - [Benchmarks](benchmarks/README.md): Where are the historical comparison fixtures and results?
 - [Images](images/README.md): Where are the user-interface screenshots?
@@ -32,16 +32,16 @@ The pages describe implemented behavior. Sections marked Planned describe work t
 
 | Area | Source folder | Starting page |
 | --- | --- | --- |
-| Contracts and records | `src/AudioTranscriber.Core` | [Architecture](wiki/Architecture-and-Conventions.md) |
-| Capture, imports, playback | `src/AudioTranscriber.Audio` | [Audio](audio.md) |
-| Recognition providers | `src/AudioTranscriber.Providers` | [Providers](providers.md) |
-| Speaker inference | `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Worker` | [Diarization](diarization.md) |
-| SQLite and recovery | `src/AudioTranscriber.Storage` | [Storage](storage.md), [Data and recovery](wiki/Data-and-Recovery.md) |
-| Job scheduling and state | `src/AudioTranscriber.Application` | [Application](application.md) |
-| Desktop, templates, updates | `src/AudioTranscriber.App` | [Usage](usage.md) |
-| Transcript outputs | `src/AudioTranscriber.Integrations` | [Output templates](wiki/Output-Templates.md) |
-| Discord voice streams | `src/AudioTranscriber.Discord` | [Discord](wiki/Discord.md) |
+| Contracts and records | `src/SceneQuill.Core` | [Architecture](wiki/Architecture-and-Conventions.md) |
+| Capture, imports, playback | `src/SceneQuill.Audio` | [Audio](audio.md) |
+| Recognition providers | `src/SceneQuill.Providers` | [Providers](providers.md) |
+| Speaker inference | `src/SceneQuill.Diarization`, `src/SceneQuill.Worker` | [Diarization](diarization.md) |
+| SQLite and recovery | `src/SceneQuill.Storage` | [Storage](storage.md), [Data and recovery](wiki/Data-and-Recovery.md) |
+| Job scheduling and state | `src/SceneQuill.Application` | [Application](application.md) |
+| Desktop, templates, updates | `src/SceneQuill.App` | [Usage](usage.md) |
+| Transcript outputs | `src/SceneQuill.Integrations` | [Output templates](wiki/Output-Templates.md) |
+| Discord voice streams | `src/SceneQuill.Discord` | [Discord](wiki/Discord.md) |
 | Local build and packages | `scripts`, `installer` | [Developer guide](wiki/Developer-Guide.md), [Releases](releases.md) |
-| UI automation | `tools/AudioTranscriber.UiMcp` | [MCP](mcp.md) |
-| Model comparison | `tools/AudioTranscriber.Benchmarks` | [Benchmark procedure](benchmark.md) |
+| UI automation | `tools/SceneQuill.UiMcp` | [MCP](mcp.md) |
+| Model comparison | `tools/SceneQuill.Benchmarks` | [Benchmark procedure](benchmark.md) |
 | Local tests | `tests` | [Validation](validation.md) |

@@ -3,7 +3,7 @@ param(
     [string]$ProductionConfigPath,
     [switch]$ApprovePublicAudioCloud,
     [switch]$PrepareOnly,
-    [string]$OutputDirectory = 'tools\AudioTranscriber.Benchmarks\artifacts',
+    [string]$OutputDirectory = 'tools\SceneQuill.Benchmarks\artifacts',
     [ValidateRange(0, 1)][int]$MaxRetries = 0,
     [string]$FFmpeg = 'ffmpeg',
     [string]$FFprobe = 'ffprobe'
@@ -22,7 +22,7 @@ $env:DOTNET_CLI_HOME = Join-Path $root '.tools\cli-home'
 if ([string]::IsNullOrWhiteSpace($env:NUGET_PACKAGES)) {
     $env:NUGET_PACKAGES = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.nuget\packages'
 }
-$project = Join-Path $root 'tools\AudioTranscriber.Benchmarks\AudioTranscriber.Benchmarks.csproj'
+$project = Join-Path $root 'tools\SceneQuill.Benchmarks\SceneQuill.Benchmarks.csproj'
 Push-Location $root
 try {
     & $dotnet build $project --configuration Release --nologo --verbosity quiet
@@ -30,7 +30,7 @@ try {
     $arguments = @('--output', $OutputDirectory, '--max-retries', "$MaxRetries", '--ffmpeg', $FFmpeg, '--ffprobe', $FFprobe)
     if ($PrepareOnly) { $arguments += '--prepare-only' }
     else { $arguments += @('--approve-cloud', '--production-config', $ProductionConfigPath) }
-    & $dotnet (Join-Path $root 'tools\AudioTranscriber.Benchmarks\bin\Release\net10.0-windows\AudioTranscriber.Benchmarks.dll') @arguments
+    & $dotnet (Join-Path $root 'tools\SceneQuill.Benchmarks\bin\Release\net10.0-windows\SceneQuill.Benchmarks.dll') @arguments
     $code = $LASTEXITCODE
 } finally { Pop-Location }
 exit $code

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>SceneQuill.UiMcp</AssemblyName>
+    <RootNamespace>SceneQuill.App</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <ProjectReference Include="..\..\src\SceneQuill.Application\SceneQuill.Application.csproj" />
+    <Compile Include="..\..\src\SceneQuill.App\Mcp\McpStdioServer.cs" Link="Mcp\McpStdioServer.cs" />
+    <Compile Include="..\..\src\SceneQuill.App\Mcp\AudioFilePlayer.cs" Link="Mcp\AudioFilePlayer.cs" />
+    <Compile Include="..\..\src\SceneQuill.App\StartupOptions.cs" Link="StartupOptions.cs" />
+  </ItemGroup>
+</Project>

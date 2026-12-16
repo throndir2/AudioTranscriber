@@ -99,7 +99,7 @@ try {
     Write-Host "Using local SDK $actual at $sdkRoot"
     Write-Host "Using the shared NuGet package cache at $env:NUGET_PACKAGES"
     if (-not $SkipRestore) {
-        & $dotnet restore (Join-Path $root 'AudioTranscriber.slnx') --nologo
+        & $dotnet restore (Join-Path $root 'SceneQuill.slnx') --nologo
         if ($LASTEXITCODE -ne 0) { throw 'Package restore failed.' }
     }
     foreach ($tool in @('ffmpeg', 'ffprobe')) {

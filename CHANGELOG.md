@@ -1,12 +1,15 @@
 # Changelog
 
-All notable user-facing changes to Scenequill are recorded here. Each GitHub Release uses its version's section below as its release notes.
+All notable user-facing changes to SceneQuill are recorded here. Each GitHub Release uses its version's section below as its release notes.
 
 Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 `### Changed`, `### Fixed`, or `### Removed` groups. Pending changes go under
 `## Unreleased` until a release is cut.
 
 ## Unreleased
+
+### Changed
+- The app and speaker worker now appear as SceneQuill.App and SceneQuill.Worker. Your library, settings and old shortcuts still work. (#111)
 
 ## v0.2.21 - 2026-12-15
 
