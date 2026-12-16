@@ -1,11 +1,14 @@
 instructions: |
-  Merge policy: auto-merge your own changes. When a change is done and quickly checked
-  locally, update the KB and run `python scripts/kb/check_kb.py --diff origin/main`.
+  Merge policy: every change, including a release, needs a pull request against main.
+  Only models eligible under .github/copilot-instructions.md (Definition of done and merge)
+  may automatically merge their own checked pull requests. Apply its version and successor rules.
+  All other models, including unknown or unverified models, must leave the pull request open for human review and merge.
+  Do not enable automatic merging or delegate the merge to bypass this rule.
+  Check changes locally, update the KB and run `python scripts/kb/check_kb.py --diff origin/main`.
   Fix every KB error. Follow AGENTS.md and docs/README.md for KB-first navigation.
-  Commit it, push the session branch, open a pull request against main, and
-  merge it right away with `gh pr merge --squash --delete-branch`. Do not wait for review
-  or approval. Nothing runs CI on PRs or pushes, so there are no checks to wait for.
-  If the merge hits a conflict, rebase on origin/main, fix the conflict, and merge.
+  Commit, push the session branch, and open the pull request. Stop here unless your model qualifies.
+  Eligible models: squash-merge your own checked changes with `gh pr merge --squash --delete-branch`.
+  If there is a conflict, rebase on origin/main, resolve it, and repeat the checks before merging.
 
   Changelog: this repository is public and every GitHub Release shows its
   `CHANGELOG.md` section as release notes. Every PR with a user-facing change (features,
@@ -18,16 +21,9 @@ instructions: |
   1. Pick the next version (patch bump of the latest `vX.Y.Z` tag unless asked otherwise).
   2. In a PR, rename `## Unreleased` to `## vX.Y.Z - YYYY-MM-DD` (today's date), add a fresh
      empty `## Unreleased` above it, check the entries are accurate against
-     `git log <last-tag>..origin/main`, and merge it.
-  3. Dispatch the build-only workflow from main with that exact version:
-     `gh workflow run release.yml --ref main -f version=vX.Y.Z`.
-  The release fails before tagging if `CHANGELOG.md` has no section for the version.
-  Do not add tests or validation jobs to any workflow.
-  If Actions refuses to start the job (billing/spending limit), do not retry or change
-  billing. Release locally instead: `.\scripts\Publish.ps1 -OutputDirectory <tmp>\publish -RequireEmptyOutput`,
-  then `.\scripts\Release.ps1 -Phase Package ...`, create the tag with `gh api` on the merged
-  main commit, and run `Release.ps1 -Phase Publish` with `GH_TOKEN=$(gh auth token)` and
-  `GITHUB_REPOSITORY=throndir2/AudioTranscriber`.
+     `git log <last-tag>..origin/main`, and follow the merge policy above.
+  3. Only after the release PR is merged, follow `docs/releases.md` to publish locally.
+     Never run GitHub Actions.
 
   Local build: run `.\scripts\Setup.ps1` once per worktree, then use `.tools\dotnet\dotnet.exe`.
 
