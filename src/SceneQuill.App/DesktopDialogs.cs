@@ -304,7 +304,11 @@ public sealed class DesktopDialogs(Func<Window> owner)
         Foreground = Brush("Ink") ?? FallbackInk
     };
 
-    private static WindowIcon AppIcon() => new(AssetLoader.Open(new Uri("avares://SceneQuill.App/Assets/AppIcon.ico")));
+    internal static WindowIcon AppIcon()
+    {
+        using var stream = AssetLoader.Open(new Uri("avares://SceneQuill.App/Assets/AppIcon.ico"));
+        return new WindowIcon(stream);
+    }
 
     private static TextBlock Help(string text) => new()
     {

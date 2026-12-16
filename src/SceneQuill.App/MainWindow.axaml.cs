@@ -290,10 +290,14 @@ public partial class MainWindow : Window
         ExtendClientAreaToDecorationsHint = true;
         ExtendClientAreaChromeHints = Avalonia.Platform.ExtendClientAreaChromeHints.NoChrome;
         ExtendClientAreaTitleBarHeightHint = 40;
+        var taskbarButtonCreated = WindowsAppIdentity.RegisterTaskbarButtonCreated();
         // NoChrome greys out SC_CLOSE, which also blocks Alt+F4 and the taskbar's "Close window"; route them back to Close().
         Win32Properties.AddWndProcHookCallback(this, (IntPtr _, uint msg, IntPtr wParam, IntPtr _, ref bool handled) =>
         {
             const uint WmSysCommand = 0x0112, WmSysKeyDown = 0x0104;
+            // The initial XAML icon is set before Explorer has created the taskbar button.
+            if (taskbarButtonCreated != 0 && msg == taskbarButtonCreated)
+                Icon = DesktopDialogs.AppIcon();
             if ((msg == WmSysCommand && ((int)wParam & 0xFFF0) == 0xF060) || (msg == WmSysKeyDown && (int)wParam == 0x73))
             {
                 handled = true;

@@ -8,6 +8,9 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+### Fixed
+- SceneQuill refreshes its Windows taskbar icon and now tells you how to switch to the open window if you launch it twice. (#121)
+
 ## v0.2.25 - 2026-12-15
 
 ### Changed

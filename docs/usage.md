@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users
-**Last verified:** 2026-12-15 against d32ca08
-**Code:** `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.App/MainWindow.axaml`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/TranscriptPresentation.cs`, `tests/SceneQuill.App.Tests/PresentationTests.cs`, `src/SceneQuill.App`, `src/SceneQuill.App/AppUpdater.cs`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.App/TemplatesViewModel.cs`, `src/SceneQuill.Application`, `src/SceneQuill.Audio`, `src/SceneQuill.Storage`, `src/SceneQuill.Providers`, `src/SceneQuill.Diarization`, `src/SceneQuill.Discord`, `src/SceneQuill.Integrations`
+**Last verified:** 2026-12-15 against 6c0a4ef
+**Code:** `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.App/MainWindow.axaml`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/TranscriptPresentation.cs`, `tests/SceneQuill.App.Tests/PresentationTests.cs`, `src/SceneQuill.App`, `src/SceneQuill.App/WindowsAppIdentity.cs`, `tests/SceneQuill.App.Tests/WindowsAppIdentityTests.cs`, `tests/SceneQuill.App.Tests/SceneQuill.App.Tests.csproj`, `src/SceneQuill.App/AppUpdater.cs`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.App/TemplatesViewModel.cs`, `src/SceneQuill.Application`, `src/SceneQuill.Audio`, `src/SceneQuill.Storage`, `src/SceneQuill.Providers`, `src/SceneQuill.Diarization`, `src/SceneQuill.Discord`, `src/SceneQuill.Integrations`
 
 SceneQuill is a native .NET 10 x64 Avalonia application for Windows and
 Linux. It works out of the
@@ -29,6 +29,14 @@ always prioritized ahead of older queued backlogs. Revoke consent or pause jobs
 when you do not want further processing.
 
 ## Layout
+
+On Windows, SceneQuill sets its own taskbar identity before creating windows, rather
+than inheriting the legacy AudioTranscriber launcher's or development host's identity.
+The main window refreshes its bundled icon when Windows creates or restores its taskbar button.
+
+If a second launch finds the library already open, **SceneQuill is already running**
+explains that you can switch to the existing window using the taskbar or **Alt+Tab**.
+To restart, close the existing window and wait for it to finish closing.
 
 The window uses a dark, candlelit theme. On Windows, it uses a custom title bar;
 Linux uses the system window decorations. The Windows title bar shows the selected session and

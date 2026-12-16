@@ -4,6 +4,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using SceneQuill.Application;
+using SceneQuill.Core;
 
 namespace SceneQuill.App;
 
@@ -37,6 +38,7 @@ public partial class App : Avalonia.Application
         {
             options = StartupOptions.Parse(args);
             AppDiagnostics.Start(options);
+            WindowsAppIdentity.Configure();
             if (options.Mcp == McpMode.Ui)
             {
                 Console.Error.WriteLine("SceneQuill --mcp-ui moved to tools\\SceneQuill.UiMcp. Use scripts\\Start-Mcp.ps1 -Mode ui.");
@@ -96,12 +98,15 @@ public partial class App : Avalonia.Application
         }
         catch (Exception error)
         {
+            var libraryInUse = error is LibraryInUseException;
+            if (libraryInUse) AppLog.Warn("Startup blocked because the library is already open.");
+            else AppLog.Error($"Application startup failed: {error.GetType().Name} (0x{error.HResult:X8}).");
             if (controller is not null)
             {
                 try { await controller.DisposeAsync(); }
                 catch { }
             }
-            var message = error is ArgumentException
+            var message = error is ArgumentException or LibraryInUseException
                 ? error.Message
                 : "The local application could not start. Check data-root permissions, available disk space, the .NET 10 x64 runtime, and required native dependencies.";
             if (options?.Smoke == true)
@@ -125,7 +130,8 @@ public partial class App : Avalonia.Application
             else if (args.Any(arg => arg.StartsWith("--mcp", StringComparison.Ordinal)))
                 Console.Error.WriteLine($"SceneQuill MCP failed: {error.GetType().Name}: {error.Message}");
             else if (!args.Contains("--smoke", StringComparer.Ordinal))
-                await DesktopDialogs.ShowMessageAsync("SceneQuill startup", message, NativeDialogIcon.Error);
+                await DesktopDialogs.ShowMessageAsync(libraryInUse ? "SceneQuill is already running" : "SceneQuill startup",
+                    message, libraryInUse ? NativeDialogIcon.Warning : NativeDialogIcon.Error);
             desktop.Shutdown(1);
         }
     }

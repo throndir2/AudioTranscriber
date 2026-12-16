@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users, contributors, and coding agents
-**Last verified:** 2026-12-15 against d32ca08
-**Code:** `SceneQuill.slnx`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/TranscriptPresentation.cs`, `src/SceneQuill.Application/SpeakerBudget.cs`, `src/SceneQuill.App/Templates/TemplateModels.cs`
+**Last verified:** 2026-12-15 against 6c0a4ef
+**Code:** `SceneQuill.slnx`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/WindowsAppIdentity.cs`, `src/SceneQuill.App/TranscriptPresentation.cs`, `src/SceneQuill.Application/SpeakerBudget.cs`, `src/SceneQuill.App/Templates/TemplateModels.cs`
 
 Start with a question in `repo-kb`. Read the cited section and follow its **Code:** paths to the source.
 The pages describe implemented behavior. Sections marked Planned describe work that is not built.
@@ -20,8 +20,8 @@ The pages describe implemented behavior. Sections marked Planned describe work t
 - [Privacy](privacy.md): When can audio leave the computer, and where are credentials stored?
 - [Providers](providers.md): How do local and hosted speech providers process recognition requests?
 - [Releases](releases.md): How are SceneQuill downloads and older update filenames packaged?
-- [Storage](storage.md): How do SQLite transactions store sessions, jobs, transcripts, and voice profiles?
-- [Usage](usage.md): How do I record, transcribe, [preview and name speakers while the queue runs](usage.md#setting-who-is-speaking), run scene prompts, export notes, or [update SceneQuill](wiki/Updates-and-Closing.md)?
+- [Storage](storage.md): How do SQLite transactions store sessions, jobs, transcripts, and voice profiles, and how is an already-open library reported?
+- [Usage](usage.md): How do I find the running app on the [taskbar](usage.md#layout), record, transcribe, [preview and name speakers while the queue runs](usage.md#setting-who-is-speaking), run scene prompts, export notes, or [update SceneQuill](wiki/Updates-and-Closing.md)?
 - [Validation](validation.md): Which local validation limits and evidence apply?
 - [Benchmarks](benchmarks/README.md): Where are the historical comparison fixtures and results?
 - [Images](images/README.md): Where are the user-interface screenshots?
