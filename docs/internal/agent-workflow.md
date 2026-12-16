@@ -1,10 +1,10 @@
 # Local coding-agent workflow
 
 **Status:** Implemented
-**Last Updated:** 2026-12-14
+**Last Updated:** 2026-12-15
 **Audience:** Contributors and coding agents
-**Last verified:** 2026-12-14 against 82ded2f
-**Code:** `AGENTS.md`, `.github/copilot-instructions.md`, `scripts/kb/check_task.py`, `scripts/kb/test_check_task.py`, `scripts/kb/check_kb.py`, `scripts/Setup.ps1`, `scripts/Test.ps1`, `tests/Release.Tests.ps1`, `scripts/Clean.ps1`
+**Last verified:** 2026-12-15 against ae89de8
+**Code:** `AGENTS.md`, `.github/copilot-instructions.md`, `.github/github-app.yml`, `scripts/kb/check_task.py`, `scripts/kb/test_check_task.py`, `scripts/kb/check_kb.py`, `scripts/Setup.ps1`, `scripts/Test.ps1`, `tests/Release.Tests.ps1`, `scripts/Clean.ps1`
 
 ## Record the task before editing
 
@@ -87,5 +87,15 @@ Obtain explicit approval before irreversible actions. A passing check does not g
 On resume, read the record first. Check the worktree, remote branch, pull request and applicable tags or releases before repeating an action.
 Record identifiers and outcomes. If the outcome is uncertain, confirm it before retrying.
 Inspect workflow triggers before pushing or opening a pull request. Stop if publication would start hosted checks.
-Follow the repository changelog and squash merge rules. Verify the merge commit on remote `main`.
+Follow the repository changelog rules. Open a pull request against `main` for every change.
+
+## Model merge policy
+
+Check the active model against the [approved lines and version thresholds](../../.github/copilot-instructions.md#definition-of-done-and-merge).
+Use the current model catalog or official provider documentation to verify the latest flagship in that line.
+The minimum versions do not need an edit for every new release. A new smaller variant does not replace a flagship.
+Only eligible models may squash-merge their own checked pull requests without review. Verify the merge commit on remote `main`.
+All other models must leave the pull request open for human review and merge. Treat an unknown model as unlisted.
+Do not enable automatic merging or ask another agent to merge on your behalf. This also applies to release pull requests.
+These instructions govern agent behavior, not GitHub branch permissions.
 Follow the [worktree cleanup procedure](../cleanup.md#cleanps1) even when blocked.

@@ -1,9 +1,9 @@
 # AudioTranscriber repository instructions
 
 **Status:** Implemented
-**Last Updated:** 2026-12-14
+**Last Updated:** 2026-12-15
 **Audience:** Contributors and coding agents
-**Last verified:** 2026-12-14 against 82ded2f
+**Last verified:** 2026-12-15 against ae89de8
 **Code:** `.github/github-app.yml`, `.github/mcp.json`, `scripts/Setup.ps1`, `scripts/kb/check_kb.py`, `scripts/kb/check_task.py`
 
 AudioTranscriber is a public, Windows and Linux x64 (.NET/Avalonia) recording-first audio
@@ -78,5 +78,14 @@ notes, and the release fails if that section is missing.
 ## Definition of done and merge
 
 - Check the requested change locally, update the KB, and run its check before merge.
-- Commit, push, and open a pull request against `main`. Merge your own checked changes without waiting for GitHub review.
+- Commit, push, and open a pull request against `main` for every change, including releases.
+- Only the latest verified flagship in each approved line may automatically merge its own checked pull requests. These are minimum versions, not fixed names:
+  - OpenAI GPT 6.3 Astra
+  - Anthropic Claude Opus 5.5
+  - Google Gemini 4 Neon
+- Use the active model identity, not the requested model or a routing label. Compare version components numerically.
+- Later flagship versions in the same line qualify automatically. Once a successor is verified, the previous version no longer qualifies.
+- For a renamed line, require official provider documentation that identifies the direct flagship successor. A higher version alone is insufficient.
+- Exclude smaller, fast, and budget variants. If the active model, tier, or latest version is unclear, leave the pull request open.
+- All other models must leave the pull request open for human review and merge. Do not enable auto-merge or delegate a merge to bypass this rule.
 - Use squash merge. Do not start hosted validation. Keep the existing cleanup and public-data rules.

@@ -1,9 +1,9 @@
 # AudioTranscriber agent bootstrap
 
 **Status:** Implemented
-**Last Updated:** 2026-12-14
+**Last Updated:** 2026-12-15
 **Audience:** Coding agents
-**Last verified:** 2026-12-14 against 82ded2f
+**Last verified:** 2026-12-15 against ae89de8
 **Code:** `.github/github-app.yml`, `.github/mcp.json`, `scripts/kb/check_task.py`, `scripts/kb/check_kb.py`
 
 Follow the repository rules in [.github/copilot-instructions.md](.github/copilot-instructions.md).
@@ -35,5 +35,7 @@ Use [the KB contract](docs/internal/knowledge-base.md) and [local check](docs/in
 Run the [local checks](docs/internal/agent-workflow.md#choose-the-check-first) for each criterion.
 Run `python scripts\kb\check_task.py $task` to check the recorded evidence.
 Update the KB and run its check before committing, pushing, and merging.
-Follow the existing merge and [cleanup](docs/cleanup.md) rules. Never run GitHub Actions or hosted validation.
+Always open a pull request. Apply the [model merge policy](.github/copilot-instructions.md#definition-of-done-and-merge), including for releases.
+If your model is ineligible or unknown, leave the pull request open for human review and merge.
+Follow the [cleanup](docs/cleanup.md) rules. Never run GitHub Actions or hosted validation.
 Do not change workflows for KB work.
