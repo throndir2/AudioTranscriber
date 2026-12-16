@@ -29,7 +29,11 @@ public partial class MainWindow : Window
         TranscriptGrid.AddHandler(PointerPressedEvent, TranscriptPointerPressed, RoutingStrategies.Tunnel);
         SessionList.AddHandler(PointerPressedEvent, SelectContextRow, RoutingStrategies.Tunnel);
         NoteTasks.AddHandler(PointerPressedEvent, SelectContextRow, RoutingStrategies.Tunnel);
-        NoteTasks.ContextMenu!.Opening += (_, e) => e.Cancel = !BuildTaskMenu();
+        NoteTasks.ContextMenu!.Opening += (_, e) => e.Cancel = !BuildTaskMenu(NoteTasks.ContextMenu,
+            NoteTasks.SelectedItems?.OfType<OutputTemplate>().ToArray() ?? []);
+        TemplateTreeInput.AddHandler(PointerPressedEvent, SelectTemplateContextRow, RoutingStrategies.Tunnel);
+        TemplateTreeInput.ContextMenu!.Opening += (_, e) => e.Cancel = !BuildTaskMenu(TemplateTreeInput.ContextMenu,
+            TemplateTreeInput.SelectedItems.OfType<TemplateTreeNode>().Select(n => n.Template).OfType<OutputTemplate>().Distinct().ToArray());
         TranscriptGrid.ContextMenu!.Opening += (_, e) => e.Cancel = !BuildTranscriptMenu();
         SessionList.ContextMenu!.Opening += (_, e) => e.Cancel = !BuildSessionMenu();
         if (OperatingSystem.IsWindows()) UseCustomTitleBar();
@@ -194,10 +198,18 @@ public partial class MainWindow : Window
         }
     }
 
-    private bool BuildTaskMenu()
+    private void SelectTemplateContextRow(object? sender, PointerPressedEventArgs e)
     {
-        var tasks = NoteTasks.SelectedItems?.OfType<OutputTemplate>().ToArray() ?? [];
-        if (tasks.Length == 0 || NoteTasks.ContextMenu is not { } menu) return false;
+        if (!e.GetCurrentPoint(TemplateTreeInput).Properties.IsRightButtonPressed ||
+            FindAncestor<TreeViewItem>(e.Source as Avalonia.Visual) is not { } item) return;
+        if (!item.IsSelected) TemplateTreeInput.SelectedItem = item.DataContext;
+        item.Focus();
+        e.Handled = true;
+    }
+
+    private bool BuildTaskMenu(ContextMenu menu, OutputTemplate[] tasks)
+    {
+        if (tasks.Length == 0) return false;
         var notes = viewModel.Templates;
         menu.Items.Clear();
         if (tasks.Length > 1)
@@ -208,11 +220,11 @@ public partial class MainWindow : Window
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Add to favorites", () => notes.SetFavorites(tasks, true), enabled: tasks.Any(t => !t.IsFavorite)));
         menu.Items.Add(Item("Remove from favorites", () => notes.SetFavorites(tasks, false), enabled: tasks.Any(t => t.IsFavorite)));
-        if (tasks.Length == 1)
+        if (tasks.Length == 1 && notes.SelectedTemplate == tasks[0])
         {
             menu.Items.Add(new Separator());
             menu.Items.Add(Item("Update now", () => notes.RunTemplateCommand.Execute(null), enabled: !tasks[0].IsRunning));
-            menu.Items.Add(Item("Edit prompt and inputs", EditNotes));
+            if (!notes.EditingNotes) menu.Items.Add(Item("Edit prompt and inputs", EditNotes));
             menu.Items.Add(Item("Duplicate", () => notes.DuplicateTemplateCommand.Execute(null)));
             menu.Items.Add(Item("Copy output", () => notes.CopyOutputCommand.Execute(null), enabled: notes.CopyOutputCommand.CanExecute(null)));
         }

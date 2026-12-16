@@ -289,7 +289,8 @@
                     <TextBlock Classes="help" IsVisible="{Binding NoNotes}" Text="No matching tasks. Try All or clear the search." />
                   </Grid>
                   <Grid Grid.Row="1" IsVisible="{Binding EditingNotes}">
-                    <TreeView x:Name="TemplateTreeInput" ItemsSource="{Binding TemplateTree}" SelectedItem="{Binding SelectedNode}" MinHeight="120" Background="{StaticResource InputBg}" AutomationProperties.Name="Output templates" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <TreeView x:Name="TemplateTreeInput" SelectionMode="Multiple" ItemsSource="{Binding TemplateTree}" SelectedItem="{Binding SelectedNode}" MinHeight="120" Background="{StaticResource InputBg}" AutomationProperties.Name="Output templates" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                      <TreeView.ContextMenu><ContextMenu AutomationProperties.Name="Task actions" /></TreeView.ContextMenu>
                       <TreeView.Styles>
                         <Style Selector="TreeViewItem">
                           <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
@@ -311,7 +312,7 @@
                     </TreeView>
                   </Grid>
                   <StackPanel Grid.Row="2" Margin="0,10,0,0">
-                    <TextBlock Classes="caption" Text="Shift-click a range. Right-click for task actions." IsVisible="{Binding !EditingNotes}" Margin="0,0,0,8" />
+                    <TextBlock Classes="caption" Text="Shift-click a range. Right-click for task actions." Margin="0,0,0,8" />
                     <Button Content="New template" Command="{Binding AddTemplateCommand}" HorizontalAlignment="Stretch" IsVisible="{Binding !EditingNotes}" />
                     <Button Content="Manage templates" Click="ManageNotesClick" HorizontalAlignment="Stretch" IsVisible="{Binding !EditingNotes}" />
                     <Button Content="Back to notes" Classes="primary" Click="ShowNotesClick" HorizontalAlignment="Stretch" IsVisible="{Binding EditingNotes}" />

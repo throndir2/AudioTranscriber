@@ -8,6 +8,9 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+### Added
+- In Manage templates, Shift-click a range and right-click a selected task to set automatic or manual updates for the group. (#116)
+
 ### Changed
 - Notes now sorts tasks by folder and name. Built-in templates use shorter names and five TTRPG subfolders. (#115)
 

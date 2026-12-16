@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against d32ca08
-**Code:** `src/SceneQuill.App`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.Application`, `src/SceneQuill.Storage`
+**Last verified:** 2026-12-15 against 0aa3df2
+**Code:** `src/SceneQuill.App`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.Application`, `src/SceneQuill.Storage`
 
 These checked-in pages are the source documents. The optional wiki mirror is not
 available: its Git repository returns "Repository not found".
@@ -21,7 +21,7 @@ available: its Git repository returns "Repository not found".
 - [Limits](Limits-and-Known-Gaps.md): What limits must users understand?
 - [MCP hooks](MCP-Hooks.md): How can an agent drive the engine or window?
 - [Managing sessions](Managing-Sessions.md): How do I manage sessions and jobs during recording?
-- [Notes and templates](Output-Templates.md): Where are the built-in tasks, and how do I select, run, and edit them?
+- [Notes and templates](Output-Templates.md): Where are the built-in tasks, and how do I change the run mode for a group in either view?
 - [Privacy and uploads](Privacy-and-Uploads.md): When does a configured key allow NVIDIA uploads?
 - [Recording and importing](Recording-and-Importing.md): How does a user capture devices or import media?
 - [Releasing](Releasing.md): Which SceneQuill downloads and compatibility copies are published?
