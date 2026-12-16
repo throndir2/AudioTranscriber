@@ -8,6 +8,8 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+## v0.2.21 - 2026-12-15
+
 ### Added
 - Select a speaker in Transcript → Speaker names, listen to a short preview, and rename them across the session. (#109)
 
