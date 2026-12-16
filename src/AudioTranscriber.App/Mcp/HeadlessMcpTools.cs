@@ -28,7 +28,7 @@ public sealed class HeadlessMcpTools
     }
 
     public const string Instructions =
-        "Headless AudioTranscriber: the real recording/transcription engine without a window. " +
+        "Headless Scenequill: the real recording/transcription engine without a window. " +
         "Typical flow: status -> list_devices -> install_parakeet_model and install_diarization_models -> " +
         "import_audio or start_recording + play_audio + stop_recording -> wait_for_jobs -> get_transcript. " +
         "Use notifications to see background errors (for example diarization worker failures). Nothing is uploaded unless cloud_consent is true.";

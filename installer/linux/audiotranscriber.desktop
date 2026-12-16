@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=AudioTranscriber
-GenericName=Audio Transcriber
-Comment=Record and transcribe audio locally
+Name=Scenequill
+GenericName=Session recorder and note assistant
+Comment=Turn conversations into searchable transcripts and session notes
 Exec=audiotranscriber %U
 Icon=audiotranscriber
 Terminal=false
 Categories=AudioVideo;Audio;Recorder;
-Keywords=transcription;speech;recording;
+Keywords=transcription;speech;recording;notes;tabletop;AudioTranscriber;
 StartupWMClass=audiotranscriber

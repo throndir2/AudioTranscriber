@@ -1,16 +1,17 @@
 # Local release build
 
 **Status:** Implemented
-**Last Updated:** 2026-12-06
+**Last Updated:** 2026-12-15
 **Audience:** Contributors
-**Last verified:** 2026-12-06 against caedfed
+**Last verified:** 2026-12-15 against 19b53cd
 **Code:** `.github/workflows/release.yml`, `scripts/Release.ps1`, `scripts/Publish.ps1`, `scripts/Setup.ps1`, `installer`
 
 **Build and publish all releases locally.** Do not run `.github\workflows\release.yml` in GitHub Actions; this repository is on a free plan and must not spend GitHub Actions minutes. The workflow has no tag-push trigger (`workflow_dispatch` only) so pushing a version tag never starts a hosted run.
 
 ## Release notes (CHANGELOG.md)
 
-Release notes come from `CHANGELOG.md`. Every user-facing change adds a bullet
+Every Scenequill release starts with **What's new** from its `CHANGELOG.md` section, before the installation instructions.
+Keep the AudioTranscriber asset names so older versions can find updates. Every user-facing change adds a bullet
 under `## Unreleased` in the same pull request. To release, move those entries
 under a new `## vX.Y.Z - YYYY-MM-DD` heading (leave an empty `## Unreleased`
 above it), merge that to `main`, then build, package, tag, and publish locally:

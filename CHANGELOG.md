@@ -1,12 +1,21 @@
 # Changelog
 
-All notable user-facing changes to AudioTranscriber are recorded here. Each GitHub Release uses its version's section below as its release notes.
+All notable user-facing changes to Scenequill are recorded here. Each GitHub Release uses its version's section below as its release notes.
 
 Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 `### Changed`, `### Fixed`, or `### Removed` groups. Pending changes go under
 `## Unreleased` until a release is cut.
 
 ## Unreleased
+
+### Added
+
+- Open Templates → TTRPG for three manual prompts: suggest a player reply, summarize the last scene, or help the DM move play forward. (#98)
+
+### Changed
+
+- AudioTranscriber is now Scenequill. Your library, settings, and download filenames stay the same. (#98)
+- Automatic app updates are off unless you previously saved an explicit choice. You can still check manually under Privacy / models → Updates. (#98)
 
 ## v0.2.15 - 2026-12-10
 

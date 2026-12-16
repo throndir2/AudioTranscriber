@@ -1,14 +1,14 @@
-# AudioTranscriber Wiki
+# Scenequill Wiki
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-15 against 19b53cd
 **Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.Application`, `installer`
 
-<img src="https://raw.githubusercontent.com/throndir2/AudioTranscriber/main/src/AudioTranscriber.App/Assets/AppIcon.png" alt="AudioTranscriber icon" width="96">
+<img src="https://raw.githubusercontent.com/throndir2/AudioTranscriber/main/src/AudioTranscriber.App/Assets/AppIcon.png" alt="Scenequill icon" width="96">
 
-AudioTranscriber is a native Windows and Linux x64 desktop app for recording, importing,
+Scenequill is a native Windows and Linux x64 desktop app for recording, importing,
 transcribing, searching, and exporting durable transcripts. It records the selected
 output device (WASAPI on Windows, PulseAudio/PipeWire on Linux), can keep a separately timestamped microphone track, and keeps
 original audio on disk so slow inference or a network problem does not erase the
@@ -21,8 +21,7 @@ routes are opt-in per session.
 
 Latest release: get the Windows setup `.exe`, a Linux `.deb`/`.rpm`, or the portable
 `.zip`/`.tar.gz` from [the latest release](https://github.com/throndir2/AudioTranscriber/releases/latest)
-(see [Installing](Installing-AudioTranscriber.md)). Releases are unsigned and update
-themselves from GitHub.
+(see [Installing](Installing-AudioTranscriber.md)). Releases are unsigned. Automatic updates are off by default.
 
 <img src="https://raw.githubusercontent.com/throndir2/AudioTranscriber/main/docs/images/transcript.png" alt="A transcribed game session with every line labeled by speaker">
 
@@ -32,7 +31,7 @@ themselves from GitHub.
 - Working with a transcript: [Transcripts and Search](Transcripts-and-Search.md) → [Speakers and Voice Library](Speakers-and-Voice-Library.md) → [Managing Sessions](Managing-Sessions.md)
 - Cloud or model choices: [Transcription Providers](Transcription-Providers.md) and [Privacy and Uploads](Privacy-and-Uploads.md)
 
-## Using AudioTranscriber
+## Using Scenequill
 
 | Page | What it helps with |
 | --- | --- |

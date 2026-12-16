@@ -1,12 +1,12 @@
 # MCP hooks
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-15 against 19b53cd
 **Code:** `src/AudioTranscriber.App`, `tools/AudioTranscriber.UiMcp`, `scripts/Start-Mcp.ps1`, `.mcp.json`
 
-AudioTranscriber exposes two stdio [Model Context Protocol](https://modelcontextprotocol.io/) servers for agents.
+Scenequill exposes two stdio [Model Context Protocol](https://modelcontextprotocol.io/) servers for agents.
 
 | Mode | Command | What it drives |
 | --- | --- | --- |

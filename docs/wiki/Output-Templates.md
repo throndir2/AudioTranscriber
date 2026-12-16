@@ -1,15 +1,27 @@
 # Output Templates
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
-**Code:** `src/AudioTranscriber.App/Templates`, `src/AudioTranscriber.App/TemplatesViewModel.cs`, `src/AudioTranscriber.App/MainWindow.axaml`
+**Last verified:** 2026-12-15 against 19b53cd
+**Code:** `src/AudioTranscriber.App/Templates`, `src/AudioTranscriber.App/Templates/TemplateModels.cs`, `src/AudioTranscriber.App/TemplatesViewModel.cs`, `src/AudioTranscriber.App/MainWindow.axaml`
 
 The **Templates** tab turns a transcript into documents you define with prompts: DM
 guidance, a running session summary, NPC/item/place lists, or similar notes. The list
 starts with four starter templates in **General** and the whole TTRPG set in **TTRPG**;
 delete what you don't need. **Add missing built-in templates** brings deleted ones back.
+
+## Scene prompts
+
+Select a session, open **Templates → TTRPG**, choose a prompt, and select **Update now**.
+Scenequill adds these prompts once to existing libraries without replacing templates with the same name.
+By default, each uses only the recent transcript, not reference files or previous replies.
+
+- **Player: What should I say next?** gives three possible replies: curious, bold, and kind.
+- **Summarize the last scene** describes the latest completed scene. If the ending is unclear, it marks the scene in progress.
+- **DM: How do I move this scene forward?** offers two cues and questions that leave the choice to the players.
+
+Review the result before sharing it. The transcript can include private comments.
 
 ## Folders and favorites
 

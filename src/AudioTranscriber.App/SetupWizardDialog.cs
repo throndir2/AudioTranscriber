@@ -37,7 +37,7 @@ internal static class SetupWizardDialog
 
         var window = new Window
         {
-            Title = isFirstRun ? "Welcome to AudioTranscriber — Setup" : "AudioTranscriber Setup Wizard",
+            Title = isFirstRun ? "Welcome to Scenequill — Setup" : "Scenequill Setup Wizard",
             Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://AudioTranscriber.App/Assets/AppIcon.ico"))),
             Width = 680,
             SizeToContent = SizeToContent.Height,

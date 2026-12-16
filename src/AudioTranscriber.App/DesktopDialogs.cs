@@ -38,7 +38,7 @@ public sealed class DesktopDialogs(Func<Window> owner)
         string.IsNullOrWhiteSpace(currentPath) ? "templates.csv" : Path.GetFileName(currentPath), ["*.csv"], StartFolder(currentPath), overwritePrompt: false);
 
     public Task<string?> SaveDiagnosticsAsync() => SaveFileAsync("Save diagnostics for a bug report",
-        $"AudioTranscriber-diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}.zip", ["*.zip"],
+        $"Scenequill-diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}.zip", ["*.zip"],
         Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
 
     public async Task<string?> ChooseFolderAsync(string currentFolder,

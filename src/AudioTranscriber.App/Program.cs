@@ -19,7 +19,7 @@ internal static class Program
             if (options.Mcp == McpMode.Headless) { AppDiagnostics.Start(options); return RunHeadlessMcpAsync(options).GetAwaiter().GetResult(); }
             if (options.Mcp == McpMode.Ui)
             {
-                Console.Error.WriteLine("AudioTranscriber --mcp-ui moved to tools\\AudioTranscriber.UiMcp. Use scripts\\Start-Mcp.ps1 -Mode ui.");
+                Console.Error.WriteLine("Scenequill --mcp-ui moved to tools\\AudioTranscriber.UiMcp. Use scripts\\Start-Mcp.ps1 -Mode ui.");
                 return 2;
             }
         }

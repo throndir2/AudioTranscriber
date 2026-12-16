@@ -1,11 +1,11 @@
 # Wiki footer
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-15 against 19b53cd
 **Code:** `src/AudioTranscriber.App`
 
 ---
 
-AudioTranscriber: [repository](https://github.com/throndir2/AudioTranscriber) · [latest release](https://github.com/throndir2/AudioTranscriber/releases/latest) · [issues](https://github.com/throndir2/AudioTranscriber/issues)
+Scenequill: [repository](https://github.com/throndir2/AudioTranscriber) · [latest release](https://github.com/throndir2/AudioTranscriber/releases/latest) · [issues](https://github.com/throndir2/AudioTranscriber/issues)

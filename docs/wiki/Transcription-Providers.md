@@ -1,12 +1,12 @@
 # Transcription Providers
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-15 against 19b53cd
 **Code:** `src/AudioTranscriber.Providers`, `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.Application/AppController.cs`
 
-AudioTranscriber is source-language ASR only. It does not translate, use chat prompts
+Scenequill is source-language ASR only. It does not translate, use chat prompts
 for ASR, or silently fall back to a cloud provider on errors.
 
 ## Recommended setup for this PC

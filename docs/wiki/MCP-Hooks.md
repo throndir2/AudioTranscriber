@@ -1,12 +1,12 @@
 # MCP Hooks
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-15 against 19b53cd
 **Code:** `src/AudioTranscriber.App/Mcp`, `src/AudioTranscriber.App/Program.cs`, `tools/AudioTranscriber.UiMcp`, `scripts/Start-Mcp.ps1`
 
-AudioTranscriber provides two stdio Model Context Protocol servers. The headless server
+Scenequill provides two stdio Model Context Protocol servers. The headless server
 is in the desktop executable. The Windows-only UI server is a separate development tool.
 
 | Mode | Command | What it drives |

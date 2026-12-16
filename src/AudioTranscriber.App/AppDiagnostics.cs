@@ -21,7 +21,7 @@ public static class AppDiagnostics
         if (started) return;
         started = true;
         AppLog.Initialize(LogDirectory(options.DataRoot), options.Mcp switch { McpMode.Headless => "mcp", McpMode.Ui => "mcp-ui", _ => "app" });
-        AppLog.Info($"AudioTranscriber {AppVersion()} starting (pid {Environment.ProcessId}, mode {(options.Smoke ? "smoke" : options.Mcp.ToString())}).");
+        AppLog.Info($"Scenequill {AppVersion()} starting (pid {Environment.ProcessId}, mode {(options.Smoke ? "smoke" : options.Mcp.ToString())}).");
         AppLog.Info(string.Join(" · ", RuntimeFacts()));
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             AppLog.Error($"Unhandled exception (terminating: {e.IsTerminating}).", e.ExceptionObject as Exception);
@@ -83,7 +83,7 @@ public static class AppDiagnostics
     private static async Task<string> BuildSummaryAsync(IAppController controller, CancellationToken cancellationToken)
     {
         var text = new StringBuilder();
-        text.AppendLine("AudioTranscriber diagnostics");
+        text.AppendLine("Scenequill diagnostics");
         text.AppendLine($"Created: {DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss zzz}");
         text.AppendLine($"Version: {AppVersion()}");
         text.AppendLine($"Install folder: {AppContext.BaseDirectory}");

@@ -1,12 +1,12 @@
-# Installing AudioTranscriber
+# Installing Scenequill
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-15 against 19b53cd
 **Code:** `installer`, `scripts/Release.ps1`, `src/AudioTranscriber.App/AppUpdater.cs`, `src/AudioTranscriber.App/Prerequisites.cs`
 
-AudioTranscriber runs on Windows x64 and Linux x64. Every
+Scenequill runs on Windows x64 and Linux x64. Every
 [release](https://github.com/throndir2/AudioTranscriber/releases/latest) has one download
 per system, each with a matching `.sha256` file. Builds are unsigned.
 
@@ -57,12 +57,12 @@ scripts from the installed application folder.
   GPU through Vulkan (`libvulkan1`).
 - Saved keys are encrypted with a random per-user key in `~/.config/AudioTranscriber`
   (readable only by your account). Windows uses DPAPI.
-- The app appears in your launcher as **AudioTranscriber** with its icon, and in GNOME
+- The app appears in your launcher as **Scenequill** with its icon, and in GNOME
   Software / KDE Discover through its AppStream metadata.
 
 ## Updates
 
-Release builds check GitHub for the latest non-draft, non-prerelease release. With
+Automatic updates are off by default. Download names still use AudioTranscriber for compatibility. With
 automatic updates on, the app downloads and verifies the new version in the background,
 then installs it when the app closes or when you choose **Restart to update**:
 

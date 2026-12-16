@@ -7,6 +7,9 @@
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifiers>win-x64;linux-x64</RuntimeIdentifiers>
     <AssemblyName>AudioTranscriber.App</AssemblyName>
+    <Product>Scenequill</Product>
+    <AssemblyTitle>Scenequill</AssemblyTitle>
+    <Description>Record conversations, search by speaker, and turn transcripts into scene recaps and session notes.</Description>
     <RootNamespace>AudioTranscriber.App</RootNamespace>
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
   </PropertyGroup>
