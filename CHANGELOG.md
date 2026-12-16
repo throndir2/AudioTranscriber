@@ -8,6 +8,14 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+### Added
+
+- In Privacy / models → Voice library, preview labeled speech and remove a mistaken recording source without deleting the recording or other sources. (#107)
+
+### Changed
+
+- With voice memory on, Scenequill remembers speakers you name as soon as their voice profiles are ready. You no longer need a separate button. (#107)
+
 ## v0.2.19 - 2026-12-15
 
 ### Added

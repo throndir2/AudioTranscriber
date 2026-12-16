@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users, contributors, and coding agents
-**Last verified:** 2026-12-15 against 2a42bfe
+**Last verified:** 2026-12-15 against 8cb7c0b
 **Code:** `AudioTranscriber.slnx`
 
 Start with a question in `repo-kb`. Read the cited section and follow its **Code:** paths to the source.
@@ -15,7 +15,7 @@ The pages describe implemented behavior. Sections marked Planned describe work t
 - [Application](application.md): How do live recording, device changes and shutdown affect queued work?
 - [Benchmark procedure](benchmark.md): How does the local model comparison run?
 - [Cleanup](cleanup.md): Which generated files can a contributor remove safely?
-- [Diarization](diarization.md): How are speaker segments and voice profiles produced?
+- [Diarization](diarization.md): How are speakers remembered automatically and how do voice previews work?
 - [MCP](mcp.md): How do agents control the headless engine and desktop window?
 - [Privacy](privacy.md): When can audio leave the computer, and where are credentials stored?
 - [Providers](providers.md): How do local and hosted speech providers process recognition requests?

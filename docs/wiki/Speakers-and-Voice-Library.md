@@ -1,10 +1,10 @@
 # Speakers and Voice Library
 
 **Status:** Implemented
-**Last Updated:** 2026-12-10
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-10 against 9ba3f31
-**Code:** `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.Application/AppController.cs`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Storage`
+**Last verified:** 2026-12-15 against 8cb7c0b
+**Code:** `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.App/MainWindow.axaml`, `src/AudioTranscriber.Application/AppController.cs`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Storage`
 
 Speaker labels are editable display labels, not verified identities. The speaker model
 matches voices, not names.
@@ -63,10 +63,19 @@ Automatic matches never add samples, so a wrong match cannot reinforce itself. R
 remembered speaker to move samples to the new name, or rename back to **Speaker N** to
 keep that session's speaker unnamed.
 
-Use **Speaker names → Match known voices** for the open session (also while recording), **Remember this
-session's named voices** to add one session, and **Privacy / models → Voice library** to
-rename or forget remembered voices. Forgetting deletes the library samples; past
-sessions keep their labels.
+With voice memory on, Scenequill remembers names automatically when a voice profile becomes available.
+Use **Speaker names → Match known voices** to check the open session again.
+
+## Review or correct a remembered voice
+
+1. Open **Privacy / models → Voice library**.
+2. Select a voice and a **Recording source**.
+3. Select **Play preview** to hear up to eight seconds of labeled speech. Select **Stop** to end playback early.
+4. If the speaker is wrong, select **Remove source…** and confirm.
+
+The preview needs the original recording. It plays a representative passage, not an exact copy of the stored voice data.
+Removal keeps the recording, transcript labels, and other sources. Removing the last source forgets the voice.
+Use **Rename…** for a spelling mistake or **Forget selected voice** to remove all its sources.
 
 For implementation limits and thresholds, see
 [docs/diarization.md](../diarization.md).

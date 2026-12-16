@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 2a42bfe
+**Last verified:** 2026-12-15 against 8cb7c0b
 **Code:** `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Storage/LibraryStore.cs`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.App`
 
 The library stores session records in SQLite and stores audio files separately
@@ -24,6 +24,9 @@ processes against the same library at the same time.
 
 `ClaimNextJob` can restrict a claim to one recording session. It does not change the processing state of other sessions.
 `DeferJob` returns interrupted local work to the queue only if the job still owns its lease.
+
+`VoicePreview` finds a passage for the source session and speaker. It prefers clear, manually labeled speech or a non-overlapping speaker turn.
+The library does not save another copy of the recording.
 
 `LibraryStore` stores the session and track catalog, audio-file references,
 normalized audio chunks, transcription jobs and attempts, provider results,
