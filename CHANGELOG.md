@@ -8,6 +8,8 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+## v0.2.20 - 2026-12-15
+
 ### Added
 
 - In Privacy / models → Voice library, preview labeled speech and remove a mistaken recording source without deleting the recording or other sources. (#107)
