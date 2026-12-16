@@ -51,7 +51,7 @@ function Get-ReleaseBody([string]$VersionTag, [string]$SourceCommit) {
         "- **Fedora / openSUSE:** use the RPM if listed, or the Linux archive below.`n" +
         "- **Other Linux:** extract ``Scenequill-$VersionTag-linux-x64.tar.gz`` and run ``./install.sh`` (offers to install prerequisites).`n`n" +
         "Automatic updates are off by default. Check manually in **Privacy / models → Updates**. FFmpeg/FFprobe (LGPL build) are bundled. Optional model weights are downloaded " +
-        "from inside the app. See the included README and licenses.`n`nSource commit: $SourceCommit"
+        "from inside the app. SceneQuill uses the MIT License. See ``LICENSE`` and the separate third-party notices in ``licenses``.`n`nSource commit: $SourceCommit"
 }
 
 function Get-CheckedOutCommit([string]$Expected) {
@@ -200,6 +200,7 @@ function Get-ReleasePackageFiles([string]$Directory, [ValidateSet('win-x64','lin
     }
     $required = if ($Runtime -eq 'win-x64') { @('SceneQuill.App.exe','SceneQuill.App.dll','SceneQuill.App.deps.json','SceneQuill.App.runtimeconfig.json','SceneQuill.Worker.exe','SceneQuill.Worker.dll','SceneQuill.Worker.deps.json','SceneQuill.Worker.runtimeconfig.json','coreclr.dll','hostpolicy.dll','e_sqlite3.dll','sherpa-onnx-c-api.dll','onnxruntime.dll','ffmpeg/ffmpeg.exe','ffmpeg/ffprobe.exe','licenses/FFmpeg-LICENSE.txt','licenses/FFmpeg-provenance.md','README.md','licenses/PACKAGE-INVENTORY.txt','licenses/SQLite-provenance.md','licenses/models/Segmentation-original-MIT.txt','licenses/models/WeSpeaker-NOTICE.txt') } else { @('SceneQuill.App','SceneQuill.App.dll','SceneQuill.App.deps.json','SceneQuill.App.runtimeconfig.json','SceneQuill.Worker','SceneQuill.Worker.dll','SceneQuill.Worker.deps.json','SceneQuill.Worker.runtimeconfig.json','libcoreclr.so','libhostpolicy.so','libe_sqlite3.so','libsherpa-onnx-c-api.so','libonnxruntime.so','ffmpeg/ffmpeg','ffmpeg/ffprobe','licenses/FFmpeg-LICENSE.txt','licenses/FFmpeg-provenance.md','README.md','licenses/PACKAGE-INVENTORY.txt','licenses/SQLite-provenance.md','licenses/models/Segmentation-original-MIT.txt','licenses/models/WeSpeaker-NOTICE.txt') }
     $required += if ($Runtime -eq 'win-x64') { 'AudioTranscriber.App.exe' } else { 'AudioTranscriber.App' }
+    $required += 'LICENSE'
     foreach ($requiredFile in $required) { if (-not $files.ContainsKey($requiredFile)) { throw "Incomplete $Runtime package: $requiredFile is missing." } }
     return ,$files
 }
@@ -339,7 +340,7 @@ Name: audiotranscriber
 Version: $(($Version.SemVer -replace '\+.*$', '') -replace '-', '~')
 Release: 1
 Summary: SceneQuill - session recorder and note assistant
-License: Proprietary and third-party notices
+License: MIT
 URL: https://github.com/throndir2/Scenequill
 BuildArch: x86_64
 # The bundled .NET runtime, ONNX Runtime, FFmpeg etc. are private to /opt; only the system libraries below are required.

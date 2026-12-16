@@ -1,9 +1,9 @@
 # SceneQuill knowledge base
 
 **Status:** Implemented
-**Last Updated:** 2026-12-15
+**Last Updated:** 2026-12-16
 **Audience:** Users, contributors, and coding agents
-**Last verified:** 2026-12-15 against ff3dbe1
+**Last verified:** 2026-12-16 against ae1b886
 **Code:** `SceneQuill.slnx`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/WindowsAppIdentity.cs`, `src/SceneQuill.App/TranscriptPresentation.cs`, `src/SceneQuill.Application/SpeakerBudget.cs`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.Storage/TranscriptExporter.cs`
 
 Start with a question in `repo-kb`. Read the cited section and follow its **Code:** paths to the source.
@@ -19,7 +19,7 @@ The pages describe implemented behavior. Sections marked Planned describe work t
 - [MCP](mcp.md): How do agents control the headless engine and desktop window?
 - [Privacy](privacy.md): When can audio leave the computer, and where are credentials stored?
 - [Providers](providers.md): How do local and hosted speech providers process recognition requests?
-- [Releases](releases.md): How are SceneQuill downloads and older update filenames packaged?
+- [Releases](releases.md): How are SceneQuill downloads, the MIT license and third-party notices packaged?
 - [Storage](storage.md): How do SQLite transactions store sessions, jobs, transcripts, and voice profiles, and how is an already-open library reported?
 - [Usage](usage.md): How do I find the running app on the [taskbar](usage.md#layout), record, transcribe, [preview and name speakers while the queue runs](usage.md#setting-who-is-speaking), run scene prompts, export notes, or [update SceneQuill](wiki/Updates-and-Closing.md)?
 - [Validation](validation.md): Which local validation limits and evidence apply?

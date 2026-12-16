@@ -80,6 +80,13 @@ Test-Case 'Debian package writer emits ar package metadata' {
     Assert-Equal (Get-LinuxMode 'SceneQuill.App') 493
     Assert-Equal (Get-LinuxMode 'AudioTranscriber.App') 493
     Copy-Item (Join-Path $publish 'SceneQuill.App') (Join-Path $publish 'AudioTranscriber.App')
+    try {
+        Get-ReleasePackageFiles $publish 'linux-x64' | Out-Null
+        throw 'A package without the project license was accepted.'
+    } catch {
+        if ($_.Exception.Message -notlike '*: LICENSE is missing.') { throw }
+    }
+    Copy-Item (Join-Path $PSScriptRoot '..\LICENSE') $publish
     New-Item -ItemType Directory -Force $assets | Out-Null
     $deb = New-DebianPackage $version $commit $publish $assets ([DateTimeOffset]'2026-01-01T00:00:00Z')
     $bytes = [IO.File]::ReadAllBytes($deb)
