@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users
-**Last verified:** 2026-12-15 against 682f5be
-**Code:** `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.App/MainWindow.axaml`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/TranscriptPresentation.cs`, `tests/SceneQuill.App.Tests/PresentationTests.cs`, `src/SceneQuill.App`, `src/SceneQuill.App/AppUpdater.cs`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.Application`, `src/SceneQuill.Audio`, `src/SceneQuill.Storage`, `src/SceneQuill.Providers`, `src/SceneQuill.Diarization`, `src/SceneQuill.Discord`, `src/SceneQuill.Integrations`
+**Last verified:** 2026-12-15 against d32ca08
+**Code:** `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.App/MainWindow.axaml`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/TranscriptPresentation.cs`, `tests/SceneQuill.App.Tests/PresentationTests.cs`, `src/SceneQuill.App`, `src/SceneQuill.App/AppUpdater.cs`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.App/TemplatesViewModel.cs`, `src/SceneQuill.Application`, `src/SceneQuill.Audio`, `src/SceneQuill.Storage`, `src/SceneQuill.Providers`, `src/SceneQuill.Diarization`, `src/SceneQuill.Discord`, `src/SceneQuill.Integrations`
 
 SceneQuill is a native .NET 10 x64 Avalonia application for Windows and
 Linux. It works out of the
@@ -365,7 +365,8 @@ starter templates in the **General** folder and the whole TTRPG set in the **TTR
 folder; delete the ones you don't need (**Add missing built-in templates** brings
 them back).
 
-For dialogue ideas, a recap, or help as a DM, select a [scene prompt](wiki/Output-Templates.md#scene-prompts) and choose **Update now**.
+Notes sorts tasks by folder and name. Search for [TTRPG subfolders](wiki/Output-Templates.md#ttrpg-templates): Campaign, Characters, Combat and rules, Scenes, or Sessions.
+For dialogue ideas, select **DM: NPC dialogue** or **Player: Dialogue ideas** in **TTRPG/Scenes** and choose **Update now**.
 
 - **Folders and favorites:** templates are shown in a folder tree. Set a template's
   **Folder** to move it (use `/` for subfolders, leave it empty for the top level);

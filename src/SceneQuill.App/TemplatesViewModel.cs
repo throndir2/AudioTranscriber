@@ -38,7 +38,7 @@ public sealed class TemplatesViewModel : ObservableObject
     private DateTime tableStamp;
     private char tableSeparator = TemplateTable.DefaultSeparator;
     private bool tablePending;
-    private const int CurrentLibraryVersion = 3;
+    private const int CurrentLibraryVersion = 4;
     private string contextFolder = "", pinnedFiles = "", connectionStatus = "", targetDescription = "No session selected.";
     private string captureTarget = "", captureCaption = "No screenshot taken yet.";
     private int captureMaxWidth = ScreenCapture.DefaultMaxWidth;
@@ -306,7 +306,9 @@ public sealed class TemplatesViewModel : ObservableObject
 
     private void RefreshNotes()
     {
-        var choices = Templates.Where(t => t.MatchesNoteFilter(NoteFilter, NoteSearch.Trim())).ToArray();
+        var choices = Templates.Where(t => t.MatchesNoteFilter(NoteFilter, NoteSearch.Trim()))
+            .OrderBy(t => t.Folder, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
         if (NoteChoices.SequenceEqual(choices) && SelectedTemplate is not null && choices.Contains(SelectedTemplate)) return;
         NoteChoices = choices;
         Changed(nameof(NoteChoices));
@@ -559,6 +561,11 @@ public sealed class TemplatesViewModel : ObservableObject
         tablePath = string.IsNullOrWhiteSpace(saved.TablePath) ? DefaultTablePath : saved.TablePath;
         // The table wins over templates.json: it may have been edited while the app was closed.
         ReadTableIfChanged();
+        if (saved.LibraryVersion < 4)
+        {
+            OutputTemplate.OrganizeBuiltIns(Templates);
+            dirty = true;
+        }
         if (saved.LibraryVersion < 1)
         {
             // Lists from before folders and the TTRPG set: file built-in templates in their folders and add the TTRPG set once.
@@ -878,7 +885,7 @@ public sealed class TemplatesViewModel : ObservableObject
     private int AddMissing(IEnumerable<OutputTemplate> templates)
     {
         var added = 0;
-        foreach (var template in templates.Where(t => !Templates.Any(e => e.Name.Equals(t.Name, StringComparison.OrdinalIgnoreCase))))
+        foreach (var template in templates.Where(t => !Templates.Any(e => t.MatchesSavedName(e.Name))))
         {
             Track(template, Templates);
             added++;

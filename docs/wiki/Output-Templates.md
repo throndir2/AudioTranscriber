@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 682f5be
-**Code:** `src/SceneQuill.App/Templates`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.App/TemplatesViewModel.cs`, `src/SceneQuill.App/MainWindow.axaml`, `src/SceneQuill.App/MainWindow.axaml.cs`
+**Last verified:** 2026-12-15 against d32ca08
+**Code:** `src/SceneQuill.App/Templates`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.App/Templates/TemplateTable.cs`, `src/SceneQuill.App/TemplatesViewModel.cs`, `src/SceneQuill.App/MainWindow.axaml`, `src/SceneQuill.App/MainWindow.axaml.cs`
 
 The **Notes** tab turns a transcript into documents you define with prompts: DM
 guidance, a running session summary, NPC/item/place lists, or similar notes. The list
@@ -29,17 +29,16 @@ Use **Back to notes** to return to the result.
 
 ## Scene prompts
 
-Select a session, open **Notes**, search for `TTRPG`, choose a prompt, and select **Update now**.
-SceneQuill adds these prompts once to existing libraries without replacing templates with the same name.
+Select a session, open **Notes**, search for `TTRPG/Scenes`, choose a prompt, and select **Update now**.
 By default, each uses only the recent transcript, not reference files or previous replies.
 
-- **DM: What should I say next? (NPC dialogue)** gives the NPC's goal, tone, possible reactions, and a cue to change tactics.
+- **DM: NPC dialogue** gives the NPC's goal, tone, possible reactions, and a cue to change tactics.
   The transcript can lag behind play. The prompt covers several exchanges instead of answering only the last line.
   It uses up to 6,000 recent transcript characters without timestamps. Enable **Reference files** for campaign context if needed.
   File searches can add delay. Keep short character notes in the always-included files for faster access.
-- **Player: What should I say next?** gives three possible player replies: curious, bold, and kind.
-- **Summarize the last scene** describes the latest completed scene. If the ending is unclear, it marks the scene in progress.
-- **DM: How do I move this scene forward?** offers two cues and questions that leave the choice to the players.
+- **Player: Dialogue ideas** gives three possible player replies: curious, bold, and kind.
+- **Last scene summary** describes the latest completed scene. If the ending is unclear, it marks the scene in progress.
+- **DM: Scene prompts** offers two cues and questions that leave the choice to the players.
 
 Review the result before sharing it. The transcript can include private comments.
 
@@ -156,13 +155,20 @@ can keep it open.
 
 ## TTRPG templates
 
-The **TTRPG** folder has the whole set: a "Previously on…" recap, quest log and plot
-hooks, combat tracker, rules
-questions and rulings, lore and canon log, locations and travel, in-game calendar,
-mysteries and clues, spotlight and player engagement, memorable quotes, an
-in-character journal, a spoiler-free player handout, next session prep, XP and rewards,
-character changes and conditions, and an improv NPC helper. They start as manual
-updates; tick **Keep updating** on the ones you want live.
+**Notes** sorts tasks by folder, then by name. The template table keeps your row order.
+**General** contains **DM: Scene guidance**, **DM: NPCs and entities**, **Items and loot**, and **Session summary**.
+The **TTRPG** folders contain these manual tasks:
+
+| Folder | Tasks |
+| --- | --- |
+| Campaign | DM: Lore and canon, DM: Mysteries and clues, In-game calendar and timeline, Locations and travel, Quest log and plot hooks |
+| Characters | Character changes and conditions, DM: NPC ideas, DM: XP and rewards, Player: Character journal |
+| Combat and rules | DM: Combat tracker, Rules questions and rulings |
+| Scenes | DM: NPC dialogue, DM: Scene prompts, Last scene summary, Player: Dialogue ideas |
+| Sessions | DM: Next session prep, DM: Player engagement, DM: Session recap, Memorable quotes and moments, Spoiler-free player handout |
+
+SceneQuill updates original names and folders once. It skips renamed or moved tasks, edited prompts, and name conflicts.
+Favorites, saved notes, and links between tasks stay intact.
 
 ## Versioned copies
 

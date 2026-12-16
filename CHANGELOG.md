@@ -8,6 +8,9 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+### Changed
+- Notes now sorts tasks by folder and name. Built-in templates use shorter names and five TTRPG subfolders. (#115)
+
 ## v0.2.23 - 2026-12-15
 
 ### Changed
