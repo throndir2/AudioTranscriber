@@ -132,7 +132,16 @@ public sealed class AppController : IAppController
     {
         var root = Path.GetFullPath(rootDirectory);
         Directory.CreateDirectory(root);
-        libraryLock = new(Path.Combine(root, "library.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        try
+        {
+            libraryLock = new(Path.Combine(root, "library.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        }
+        catch (IOException error) when (
+            (OperatingSystem.IsWindows() && (error.HResult & 0xFFFF) is 32 or 33) ||
+            (OperatingSystem.IsLinux() && (error.HResult & 0xFFFF) == 11))
+        {
+            throw new LibraryInUseException(error);
+        }
         Store = new(root);
         Store.RecoverInterruptedJobs();
         settingsPath = Path.Combine(root, "preferences.json");

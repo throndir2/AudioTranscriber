@@ -15,6 +15,32 @@ namespace SceneQuill.Application.Tests;
 public sealed class ControllerTests
 {
     [Fact]
+    public async Task DuplicateLibraryLaunchExplainsHowToReturnToTheOpenWindow()
+    {
+        await using var fixture = new Fixture();
+        var error = Assert.Throws<LibraryInUseException>(() => new AppController(fixture.Root));
+        Assert.Contains("SceneQuill is already running", error.Message);
+        Assert.Contains("taskbar", error.Message);
+        Assert.Contains("Alt+Tab", error.Message);
+        Assert.IsType<IOException>(error.InnerException);
+        Assert.Empty(fixture.App.Store.GetSessions(1));
+
+        await fixture.App.DisposeAsync();
+        await using var reopened = new AppController(fixture.Root, new FakeCapture(), new FakeMedia(),
+            new FakePlayback(), _ => new FakeProvider("local-whisper"), () => new FakeDiarizer(null));
+        Assert.Empty(reopened.Store.GetSessions(1));
+    }
+
+    [Fact]
+    public async Task InaccessibleLibraryLockIsNotReportedAsAnAlreadyRunningApp()
+    {
+        await using var fixture = new Fixture();
+        var root = Path.Combine(fixture.Root, "inaccessible-lock");
+        Directory.CreateDirectory(Path.Combine(root, "library.lock"));
+        Assert.Throws<UnauthorizedAccessException>(() => new AppController(root));
+    }
+
+    [Fact]
     public void SpeakerPoolReservesHeadroomForRecordingGamesAndRecognition()
     {
         const long spare = 4L << 30;

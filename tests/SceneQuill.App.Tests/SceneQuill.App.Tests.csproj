@@ -18,6 +18,7 @@
     <ProjectReference Include="..\..\src\SceneQuill.Diarization\SceneQuill.Diarization.csproj" />
     <Compile Include="..\..\src\SceneQuill.App\SetupWizardPlanner.cs" Link="Presentation\SetupWizardPlanner.cs" />
     <Compile Include="..\..\src\SceneQuill.App\StartupOptions.cs" Link="Presentation\StartupOptions.cs" />
+    <Compile Include="..\..\src\SceneQuill.App\WindowsAppIdentity.cs" Link="Presentation\WindowsAppIdentity.cs" />
     <Compile Include="..\..\src\SceneQuill.App\TranscriptPresentation.cs" Link="Presentation\TranscriptPresentation.cs" />
     <Compile Include="..\..\src\SceneQuill.App\Templates\ContextBudget.cs" Link="Templates\ContextBudget.cs" />
     <Compile Include="..\..\src\SceneQuill.App\Templates\LlmClient.cs" Link="Templates\LlmClient.cs" />

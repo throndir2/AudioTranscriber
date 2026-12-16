@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 6947a9e
-**Code:** `src/SceneQuill.Storage`, `src/SceneQuill.Storage/LibraryStore.cs`, `src/SceneQuill.Application`, `src/SceneQuill.Application/SpeakerAnalysisCache.cs`, `src/SceneQuill.App`
+**Last verified:** 2026-12-15 against 6c0a4ef
+**Code:** `src/SceneQuill.Storage`, `src/SceneQuill.Storage/LibraryStore.cs`, `src/SceneQuill.Application`, `src/SceneQuill.Application/LibraryInUseException.cs`, `src/SceneQuill.Application/SpeakerAnalysisCache.cs`, `src/SceneQuill.App`, `tests/SceneQuill.Application.Tests/ControllerTests.cs`
 
 The library stores session records in SQLite and stores audio files separately
 in the library's session folders. The app uses this data to restore sessions,
@@ -23,7 +23,11 @@ application data directory. Use `--data-root PATH` to select another directory.
 The application creates `library.sqlite3` and `library.lock` there.
 
 The app opens `library.lock` with exclusive access. Do not start two app
-processes against the same library at the same time.
+processes against the same library at the same time. A sharing violation produces
+`LibraryInUseException`; the desktop explains that SceneQuill is already running and
+how to return to its window. Permission and other I/O failures are not classified as
+duplicate instances. A leftover, unlocked `library.lock` does not prevent startup.
+Startup failures are recorded in the local diagnostic log.
 
 ## SQLite contents
 
