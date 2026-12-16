@@ -8,6 +8,8 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+## v0.2.17 - 2026-12-15
+
 ### Changed
 
 - Scenequill now checks the renamed GitHub repository and accepts both Scenequill and AudioTranscriber update filenames. (#100)
