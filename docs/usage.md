@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users
-**Last verified:** 2026-12-15 against 6c0a4ef
+**Last verified:** 2026-12-15 against ff3dbe1
 **Code:** `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.App/MainWindow.axaml`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/TranscriptPresentation.cs`, `tests/SceneQuill.App.Tests/PresentationTests.cs`, `src/SceneQuill.App`, `src/SceneQuill.App/WindowsAppIdentity.cs`, `tests/SceneQuill.App.Tests/WindowsAppIdentityTests.cs`, `tests/SceneQuill.App.Tests/SceneQuill.App.Tests.csproj`, `src/SceneQuill.App/AppUpdater.cs`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.App/TemplatesViewModel.cs`, `src/SceneQuill.Application`, `src/SceneQuill.Audio`, `src/SceneQuill.Storage`, `src/SceneQuill.Providers`, `src/SceneQuill.Diarization`, `src/SceneQuill.Discord`, `src/SceneQuill.Integrations`
 
 SceneQuill is a native .NET 10 x64 Avalonia application for Windows and
@@ -295,11 +295,18 @@ search/page, to TXT, JSON, SRT, or WebVTT. JSON retains raw text/corrections and
 timing/source fields. Text/subtitle exports include a provenance sidecar. Export
 does not manufacture finer timing than the stored rows.
 
+Right-click a session or a transcript line for **Export full transcript**.
+To save only selected lines, right-click the selection and choose **Export this line** or **Export N lines**.
+Choose TXT, SRT or WebVTT. The excerpt omits session details and uses saved corrections.
+In **Notes** or **Manage templates**, right-click one task with output and choose **Export note…** for Markdown or plain text.
+This saves a copy without changing the task's automatic output file.
+
 ### Live transcript file (read it in VS Code while recording)
 
-On **Record / import**, check **Write the transcript to a live text file** and
-choose a folder (default `Documents\AudioTranscriber\Live transcripts`; the path and
-checkbox are remembered). Each session gets its own file in that folder, named after
+On **Record / import**, **Write transcript to a live text file** is on unless you saved a different choice.
+New recordings and media imports write plain text to `Documents\AudioTranscriber\Live transcripts` by default.
+Check whether your Documents folder syncs to the cloud. Choose another folder or clear the checkbox before recording private material.
+Each session gets its own file in that folder, named after
 the session and its start date and time to the second, for example
 `Session 2026-10-09 14-05-30.txt`. If a file with that name already exists when a
 new session starts, a numeric suffix such as ` (2)` is appended so older transcripts

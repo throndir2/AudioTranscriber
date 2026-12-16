@@ -173,7 +173,7 @@ public sealed class MainViewModel : ObservableObject
         PlayRowCommand = new AsyncCommand(PlayRowAsync, () => SelectedRow is not null && !Busy && !closing);
         PlayTrackCommand = new AsyncCommand(PlayTrackAsync, () => SelectedSession is not null && SelectedTrack is not null && !Busy && !closing);
         StopPlaybackCommand = new RelayCommand(() => Guard(controller.StopPlayback), () => !closing);
-        ExportCommand = new AsyncCommand(ExportAsync, CanWorkWithSession);
+        ExportCommand = new AsyncCommand(() => ExportAsync(), CanWorkWithSession);
         CancelOperationCommand = new RelayCommand(() => operationCancellation?.Cancel(),
             () => Busy && operationCancellation is not null && !closing);
         BrowseLiveFileCommand = new AsyncCommand(async () =>
@@ -913,9 +913,8 @@ public sealed class MainViewModel : ObservableObject
     {
         try
         {
-            if (!File.Exists(LiveSettingsPath)) return;
-            var saved = System.Text.Json.JsonSerializer.Deserialize<LiveFileSettings>(File.ReadAllText(LiveSettingsPath));
-            if (saved is null) return;
+            var saved = System.Text.Json.JsonSerializer.Deserialize<LiveFileSettings>(File.ReadAllText(LiveSettingsPath))
+                ?? throw new System.Text.Json.JsonException("Missing live transcript settings.");
             // The old default was one shared file; move it to the per-session folder. A file the user picked stays fixed.
             if (!string.IsNullOrWhiteSpace(saved.Path))
             {
@@ -931,13 +930,22 @@ public sealed class MainViewModel : ObservableObject
             }
             liveFileEnabled = saved.Enabled;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
+        catch (FileNotFoundException) { liveFileEnabled = true; }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            liveFileStatus = "Could not read live transcript settings. Live files are off.";
+            AppLog.Error(liveFileStatus, error);
+        }
     }
 
     private void SaveLiveSettings()
     {
         try { File.WriteAllText(LiveSettingsPath, System.Text.Json.JsonSerializer.Serialize(new LiveFileSettings(LiveFilePath, LiveFileEnabled))); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Error("Could not save live transcript settings.", error);
+            SetStatus("Could not save the live file choice. Check it again after restarting.", true);
+        }
     }
 
     private void StartLiveFile(Guid sessionId, bool avoidOverwrite = false)
@@ -2286,13 +2294,16 @@ public sealed class MainViewModel : ObservableObject
         return RunAsync("Opening the selected original audio track…", token => controller.PlayAsync(session.Id, track.Id, ticks, token));
     }
 
-    private async Task ExportAsync()
+    public async Task ExportAsync(string? extension = null, IReadOnlyList<TranscriptItem>? selection = null)
     {
         if (SelectedSession is not { } session) return;
-        var path = await dialogs.SaveExportAsync(session.Name);
-        if (path is not null)
-            await RunAsync("Exporting the complete transcript, one bounded page at a time…",
-                token => TranscriptExporter.ExportAsync(controller.Store, session.Id, path, token));
+        var lines = selection?.Select(item => item.Line).ToArray();
+        var path = await dialogs.SaveExportAsync(session.Name, extension, lines is not null);
+        if (path is null) return;
+        await RunAsync(lines is null ? "Exporting the complete transcript…" : "Exporting selected lines…",
+            token => lines is null
+                ? TranscriptExporter.ExportAsync(controller.Store, session.Id, path, token)
+                : TranscriptExporter.ExportSelectionAsync(controller.Store, session.Id, path, lines, token));
     }
 
     private Task RunForSessionAsync(string message, Func<Guid, CancellationToken, Task> action)

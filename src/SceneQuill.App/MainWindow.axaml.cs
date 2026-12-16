@@ -185,7 +185,25 @@ public partial class MainWindow : Window
             SelectedLineTab.IsSelected = true;
             Dispatcher.UIThread.Post(() => { CorrectionInput.Focus(); CorrectionInput.SelectAll(); }, DispatcherPriority.Input);
         }, enabled: rows.Count == 1));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(TranscriptExportMenu($"Export {count}", rows));
+        menu.Items.Add(TranscriptExportMenu("Export full transcript"));
         return true;
+    }
+
+    private MenuItem TranscriptExportMenu(string header, IReadOnlyList<TranscriptItem>? selection = null)
+    {
+        var menu = new MenuItem { Header = header, IsEnabled = viewModel.ExportCommand.CanExecute(null) };
+        void Add(string label, string extension)
+        {
+            var command = new AsyncCommand(() => viewModel.ExportAsync(extension, selection));
+            menu.Items.Add(Item(label, () => Dispatcher.UIThread.Post(() => command.Execute(null), DispatcherPriority.Input)));
+        }
+        Add("Plain text (.txt)…", ".txt");
+        Add("SubRip subtitles (.srt)…", ".srt");
+        Add("WebVTT captions (.vtt)…", ".vtt");
+        if (selection is null) Add("JSON with source details (.json)…", ".json");
+        return menu;
     }
 
     private static void SelectContextRow(object? sender, PointerPressedEventArgs e)
@@ -227,6 +245,8 @@ public partial class MainWindow : Window
             if (!notes.EditingNotes) menu.Items.Add(Item("Edit prompt and inputs", EditNotes));
             menu.Items.Add(Item("Duplicate", () => notes.DuplicateTemplateCommand.Execute(null)));
             menu.Items.Add(Item("Copy output", () => notes.CopyOutputCommand.Execute(null), enabled: notes.CopyOutputCommand.CanExecute(null)));
+            menu.Items.Add(Item("Export note…", () => Dispatcher.UIThread.Post(() => notes.ExportOutputCommand.Execute(null), DispatcherPriority.Input),
+                enabled: notes.ExportOutputCommand.CanExecute(null)));
         }
         return true;
     }
@@ -260,6 +280,7 @@ public partial class MainWindow : Window
             menu.Items.Add(Item($"● Continue recording into \"{name}\"", Later(() => viewModel.ContinueRecordingCommand.Execute(null)), enabled: viewModel.ContinueRecordingCommand.CanExecute(null)));
             menu.Items.Add(Item("Merge with other sessions…", Later(() => viewModel.MergeSessionsCommand.Execute(null)), enabled: viewModel.MergeSessionsCommand.CanExecute(null)));
             menu.Items.Add(Item("Name all microphone lines…", Later(() => _ = viewModel.NameMicrophoneLinesAsync()), enabled: viewModel.NameMicrophoneLinesCommand.CanExecute(null)));
+            menu.Items.Add(TranscriptExportMenu("Export full transcript"));
             menu.Items.Add(new Separator());
             menu.Items.Add(Item($"Delete \"{name}\"…", Later(() => _ = viewModel.DeleteSessionAsync(session)), enabled: viewModel.CanDeleteSession(session)));
             menu.Items.Add(new Separator());

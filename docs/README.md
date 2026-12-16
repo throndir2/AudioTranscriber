@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users, contributors, and coding agents
-**Last verified:** 2026-12-15 against 6c0a4ef
-**Code:** `SceneQuill.slnx`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/WindowsAppIdentity.cs`, `src/SceneQuill.App/TranscriptPresentation.cs`, `src/SceneQuill.Application/SpeakerBudget.cs`, `src/SceneQuill.App/Templates/TemplateModels.cs`
+**Last verified:** 2026-12-15 against ff3dbe1
+**Code:** `SceneQuill.slnx`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/WindowsAppIdentity.cs`, `src/SceneQuill.App/TranscriptPresentation.cs`, `src/SceneQuill.Application/SpeakerBudget.cs`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.Storage/TranscriptExporter.cs`
 
 Start with a question in `repo-kb`. Read the cited section and follow its **Code:** paths to the source.
 The pages describe implemented behavior. Sections marked Planned describe work that is not built.
@@ -27,6 +27,7 @@ The pages describe implemented behavior. Sections marked Planned describe work t
 - [Images](images/README.md): Where are the user-interface screenshots?
 - [Internal](internal/README.md): What is the KB contract and contributor search procedure?
 - [User guide](wiki/Home.md): How do I record a call, name speakers, make notes and share the result?
+- [Live files and exports](wiki/Sharing-a-Transcript.md): How do I export selected lines or save a note without sharing the whole session?
 - [Guide index](wiki/README.md): Where are the sources for all the wiki pages?
 
 ## Main code areas

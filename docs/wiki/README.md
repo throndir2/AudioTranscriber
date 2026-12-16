@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 6c0a4ef
+**Last verified:** 2026-12-15 against ff3dbe1
 **Code:** `src/SceneQuill.App`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.App/Templates/ReferenceLibrary.cs`, `src/SceneQuill.Application`, `src/SceneQuill.Storage`, `scripts/Publish-Wiki.ps1`
 
 Start at [Home](Home.md) or read the [public wiki](https://github.com/throndir2/Scenequill/wiki).
@@ -12,7 +12,7 @@ These files are the source for the public pages.
 - [Recording a call](Recording-a-Call.md): How do I capture both sides of a call without duplicate voices?
 - [Working through the queue](Working-Through-the-Queue.md): Can I name speakers while other recordings are still processing?
 - [Meeting notes and game recaps](Notes-and-Recaps.md): How do I turn a transcript into notes I can share?
-- [Sharing a transcript](Sharing-a-Transcript.md): Which export should I send, and how do I check it first?
+- [Sharing a transcript](Sharing-a-Transcript.md): How do I export a session, selected lines or a note?
 
 - [Guide index](README.md): Where are all the desktop feature guides?
 - [Architecture and conventions](Architecture-and-Conventions.md): Which projects own each part of the application?

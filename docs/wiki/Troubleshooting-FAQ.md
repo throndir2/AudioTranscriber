@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against d32ca08
+**Last verified:** 2026-12-15 against ff3dbe1
 **Code:** `src/SceneQuill.App/AppDiagnostics.cs`, `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.Application`
 
 ## Start with the symptom
@@ -17,7 +17,7 @@
 | There are more speaker numbers than people | [Listen before merging](Speakers-and-Voice-Library.md#listen-to-numbered-speakers). Fix isolated lines separately. |
 | The preview has no audio | Check for a linked recording. A `.vtt` import contains text and times only. |
 | A summary describes the wrong meeting | Transcript tasks use the active recording first. When it ends, select the intended session and choose **Update now**. |
-| My export includes people I filtered out | [Export saves the whole session](Sharing-a-Transcript.md). Make a separate edited copy before sharing. |
+| My export includes people I filtered out | The Export button saves the whole session. Right-click the [selected lines](Sharing-a-Transcript.md#save-only-the-selected-lines) instead. |
 | The app still uses an AudioTranscriber folder | This is intentional. Keep the folder so SceneQuill can find your [recordings and settings](Data-and-Recovery.md). |
 
 ## Reporting a problem (diagnostics ZIP)
