@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users, contributors, and coding agents
-**Last verified:** 2026-12-15 against 8cb7c0b
-**Code:** `AudioTranscriber.slnx`
+**Last verified:** 2026-12-15 against a982055
+**Code:** `AudioTranscriber.slnx`, `src/AudioTranscriber.App/MainWindow.axaml.cs`, `src/AudioTranscriber.App/TranscriptPresentation.cs`
 
 Start with a question in `repo-kb`. Read the cited section and follow its **Code:** paths to the source.
 The pages describe implemented behavior. Sections marked Planned describe work that is not built.
@@ -21,7 +21,7 @@ The pages describe implemented behavior. Sections marked Planned describe work t
 - [Providers](providers.md): How do local and hosted speech providers process recognition requests?
 - [Releases](releases.md): How are Scenequill downloads and older update filenames packaged?
 - [Storage](storage.md): How do SQLite transactions store sessions, jobs, transcripts, and voice profiles?
-- [Usage](usage.md): How do I record, transcribe, run scene prompts, export notes, or [update Scenequill](wiki/Updates-and-Closing.md)?
+- [Usage](usage.md): How do I record, transcribe, [preview and name speakers while the queue runs](usage.md#setting-who-is-speaking), run scene prompts, export notes, or [update Scenequill](wiki/Updates-and-Closing.md)?
 - [Validation](validation.md): Which local validation limits and evidence apply?
 - [Benchmarks](benchmarks/README.md): Where are the historical comparison fixtures and results?
 - [Images](images/README.md): Where are the user-interface screenshots?

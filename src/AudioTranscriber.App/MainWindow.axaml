@@ -223,7 +223,32 @@
                     <Grid Grid.Row="1" ColumnDefinitions="*,*" Margin="0,4,0,0"><TextBox x:Name="CorrectionInput" Text="{Binding Correction, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" AutomationProperties.Name="Editable transcript correction" /><TextBox Grid.Column="1" Text="{Binding RawText}" IsReadOnly="True" TextWrapping="Wrap" Background="{StaticResource SurfaceAlt}" Foreground="{StaticResource Muted}" AutomationProperties.Name="Preserved raw recognition" /></Grid>
                   </Grid>
                 </TabItem>
-                <TabItem Header="Speaker names"><ScrollViewer><StackPanel Margin="8,6"><TextBlock Classes="help" Text="Giving two speakers the same name merges them. With voice memory on, Scenequill remembers speakers you name as soon as it has enough clear speech." /><WrapPanel><ComboBox Width="190" ItemsSource="{Binding Speakers}" SelectedItem="{Binding ManagedSpeaker}" DisplayMemberBinding="{Binding Name}" AutomationProperties.Name="Speaker to rename" /><TextBox Width="220" Text="{Binding SpeakerName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Speaker display name"><TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding RenameSpeakerCommand}" /></TextBox.KeyBindings></TextBox><Button Content="Rename throughout session" Command="{Binding RenameSpeakerCommand}" /></WrapPanel><WrapPanel><Button Content="Fill speakers now" Command="{Binding FillSpeakersCommand}" ToolTip.Tip="Speakers fill in automatically as you record and label lines. Click to run a full pass now and see the match summary." /><Button Content="Match known voices" Command="{Binding RecognizeVoicesCommand}" /><Button Content="Name all microphone lines…" Command="{Binding NameMicrophoneLinesCommand}" /></WrapPanel></StackPanel></ScrollViewer></TabItem>
+                <TabItem Header="Speaker names">
+                  <Grid Margin="8,6" ColumnDefinitions="190,*">
+                    <ListBox ItemsSource="{Binding Speakers}" SelectedItem="{Binding ManagedSpeaker}" AutoScrollToSelectedItem="True"
+                             Background="{StaticResource InputBg}" AutomationProperties.Name="Session speakers">
+                      <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DataTemplate></ListBox.ItemTemplate>
+                    </ListBox>
+                    <ScrollViewer Grid.Column="1" Margin="10,0,0,0">
+                      <StackPanel>
+                        <WrapPanel>
+                          <Button Content="▶ Play preview" Command="{Binding PreviewSpeakerCommand}" ToolTip.Tip="Play up to eight seconds from the original recording." />
+                          <Button Content="■ Stop" Command="{Binding StopPlaybackCommand}" />
+                          <TextBox Width="180" Text="{Binding SpeakerName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Speaker display name">
+                            <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding RenameSpeakerCommand}" /></TextBox.KeyBindings>
+                          </TextBox>
+                          <Button Content="Rename throughout session" Command="{Binding RenameSpeakerCommand}" />
+                        </WrapPanel>
+                        <TextBlock Classes="help" Text="Select a speaker, listen, then type a name and press Enter. An existing name prompts you to merge the speakers." />
+                        <WrapPanel>
+                          <Button Content="Fill speakers now" Command="{Binding FillSpeakersCommand}" ToolTip.Tip="Speakers fill in automatically as you record and label lines. Click to run a full pass now and see the match summary." />
+                          <Button Content="Match known voices" Command="{Binding RecognizeVoicesCommand}" />
+                          <Button Content="Name all microphone lines…" Command="{Binding NameMicrophoneLinesCommand}" />
+                        </WrapPanel>
+                      </StackPanel>
+                    </ScrollViewer>
+                  </Grid>
+                </TabItem>
                 <TabItem Header="Track playback"><ScrollViewer><StackPanel Margin="8,6"><TextBlock Classes="help" Text="Play one original track from a time. Unlinked VTT tracks have no audio." /><WrapPanel><ComboBox Width="260" ItemsSource="{Binding Tracks}" SelectedItem="{Binding SelectedTrack}" DisplayMemberBinding="{Binding Name}" AutomationProperties.Name="Original track to play" /><TextBox Width="140" Text="{Binding PlaybackTimestamp, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Original track playback timestamp" /><Button Content="▶ Play track" Command="{Binding PlayTrackCommand}" /><Button Content="■ Stop playback" Command="{Binding StopPlaybackCommand}" /></WrapPanel></StackPanel></ScrollViewer></TabItem>
               </TabControl>
             </Grid>

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia.Automation;
+using Avalonia.Layout;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -14,6 +15,7 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel viewModel;
     private bool closed, closing, followTranscriptEnd = true;
+    private TranscriptItem? editedBeforeReload;
     public bool SmokeMode { get; init; }
 
     public MainWindow(MainViewModel viewModel)
@@ -32,7 +34,13 @@ public partial class MainWindow : Window
         SessionList.ContextMenu!.Opening += (_, e) => e.Cancel = !BuildSessionMenu();
         if (OperatingSystem.IsWindows()) UseCustomTitleBar();
         else foreach (var tab in MainTabs.Items.OfType<TabItem>()) tab.Tag = null;
-        viewModel.TranscriptReloading += () => followTranscriptEnd = true;
+        viewModel.TranscriptReloading += () =>
+        {
+            editedBeforeReload = viewModel.SelectedRow;
+            var bar = TranscriptGrid.GetVisualDescendants().OfType<ScrollBar>()
+                .FirstOrDefault(b => b.Orientation == Orientation.Vertical);
+            followTranscriptEnd = bar is null || !bar.IsVisible || bar.Value >= bar.Maximum - 1;
+        };
         viewModel.TranscriptReloaded += RestoreTranscriptSelection;
         viewModel.SessionsReloaded += RestoreSessionSelection;
         viewModel.ActivityLog.CollectionChanged += (_, e) =>
@@ -107,20 +115,26 @@ public partial class MainWindow : Window
 
     private void RestoreTranscriptSelection(bool reset, TranscriptItem? target)
     {
-        var ids = viewModel.SelectedRows.SelectMany(item => item.Rows).Select(row => row.Id).ToHashSet();
-        viewModel.RestoringSelection = true;
-        try
+        var selected = viewModel.SelectedRows;
+        var unchanged = TranscriptGrid.SelectedItems.Count == selected.Count && selected.All(TranscriptGrid.SelectedItems.Contains);
+        if (!unchanged)
         {
-            TranscriptGrid.SelectedItems.Clear();
-            foreach (var item in viewModel.Transcript)
-                if (item.Rows.Any(row => ids.Contains(row.Id))) TranscriptGrid.SelectedItems.Add(item);
+            viewModel.RestoringSelection = true;
+            try
+            {
+                TranscriptGrid.SelectedItems.Clear();
+                foreach (var line in selected) TranscriptGrid.SelectedItems.Add(line);
+            }
+            finally { viewModel.RestoringSelection = false; }
+            viewModel.UpdateSelection(TranscriptGrid.SelectedItems.OfType<TranscriptItem>());
         }
-        finally { viewModel.RestoringSelection = false; }
-        viewModel.UpdateSelection(TranscriptGrid.SelectedItems.OfType<TranscriptItem>());
+        var edited = viewModel.SelectedRow;
+        var item = TranscriptPresentation.ScrollTarget(viewModel.Transcript, target, reset, edited, followTranscriptEnd, editedBeforeReload);
+        if (item is null) return;
         Dispatcher.UIThread.Post(() =>
         {
-            var item = target ?? (viewModel.Transcript.Count > 0 ? viewModel.Transcript[^1] : null);
-            if (item is not null) TranscriptGrid.ScrollIntoView(item, null);
+            if (viewModel.SelectedRow == edited && viewModel.Transcript.Contains(item))
+                TranscriptGrid.ScrollIntoView(item, null);
         }, DispatcherPriority.Background);
     }
 
