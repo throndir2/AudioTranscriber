@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 2a42bfe
+**Last verified:** 2026-12-15 against 8cb7c0b
 **Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Storage`
 
 These checked-in pages are the source documents. The optional wiki mirror is not
@@ -25,7 +25,7 @@ available: its Git repository returns "Repository not found".
 - [Privacy and uploads](Privacy-and-Uploads.md): When does a configured key allow NVIDIA uploads?
 - [Recording and importing](Recording-and-Importing.md): How does a user capture devices or import media?
 - [Releasing](Releasing.md): Which Scenequill downloads and compatibility copies are published?
-- [Speakers and voice library](Speakers-and-Voice-Library.md): How does a user name and remember speakers?
+- [Speakers and voice library](Speakers-and-Voice-Library.md): How do I name, preview, and correct remembered voices?
 - [Transcription providers](Transcription-Providers.md): How does a user select a local or hosted recognizer?
 - [Transcripts and search](Transcripts-and-Search.md): How does a user correct, search, play, and export text?
 - [Troubleshooting](Troubleshooting-FAQ.md): How does a user resolve common failures?

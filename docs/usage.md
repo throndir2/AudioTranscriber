@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users
-**Last verified:** 2026-12-15 against 2a42bfe
+**Last verified:** 2026-12-15 against 8cb7c0b
 **Code:** `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.App/MainWindow.axaml`, `src/AudioTranscriber.App`, `src/AudioTranscriber.App/AppUpdater.cs`, `src/AudioTranscriber.App/Templates/TemplateModels.cs`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Discord`, `src/AudioTranscriber.Integrations`
 
 Scenequill is a native .NET 10 x64 Avalonia application for Windows and
@@ -249,7 +249,7 @@ profiles that speaker analysis already stores, so it is instant.
   to the new name. Renaming a speaker back to "Speaker N" keeps it unnamed for good.
 - **Speaker names → Match known voices** applies the library to the open session
   now, including one you are still recording or an older one.
-  **Remember this session's named voices** adds one session's named speakers.
+  You do not need to save a named voice manually. Scenequill waits for enough clear speech.
 - Speakers you named before the voice library existed are learned automatically
   the first time the app starts with remembering on (oldest session first, so
   each voice keeps its newest samples). **Privacy / models → Voice library →
@@ -258,6 +258,9 @@ profiles that speaker analysis already stores, so it is instant.
 - **Privacy / models → Voice library** lists remembered voices. From there you can
   **Rename…** a voice (choosing another remembered name combines the two),
   **Forget selected voice**, **Forget all voices…**, or turn remembering off.
+  Select a voice and its **Recording source**. **Play preview** plays up to eight seconds from the original recording.
+  **Remove source…** removes that session speaker's samples. Removing the last source forgets the voice.
+  If you deleted the original recording, you can still remove the source but cannot play it.
   Forgetting deletes the samples at once. Past sessions keep their speaker names
   and their own in-session voice profiles.
 - Different mics, heavy compression, a cold, or character voices can prevent a

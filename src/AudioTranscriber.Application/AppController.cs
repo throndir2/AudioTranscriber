@@ -890,13 +890,18 @@ public sealed class AppController : IAppController
         return recognized;
     }
 
-    public async Task<IReadOnlyList<string>> RememberSessionVoicesAsync(Guid sessionId, CancellationToken cancellationToken = default)
+    public void ForgetVoiceSource(Guid voiceId, Guid sessionId, string speakerId)
     {
-        var remembered = new List<string>();
-        await registryGate.WaitAsync(cancellationToken);
-        try { RememberSessionVoicesLocked(sessionId, remembered); }
-        finally { registryGate.Release(); }
-        return remembered;
+        lock (voiceGate)
+        {
+            var voice = Store.GetVoices().FirstOrDefault(v => v.Id == voiceId)
+                ?? throw new InvalidOperationException("This voice is no longer in the library.");
+            var rest = voice.Samples.Where(s => s.SessionId != sessionId || s.SpeakerId != speakerId).ToArray();
+            if (rest.Length == voice.Samples.Count) throw new InvalidOperationException("This voice source has already been removed.");
+            if (rest.Length == 0) Store.DeleteVoice(voiceId);
+            else Store.SaveVoice(voice with { Samples = rest, UpdatedUtc = DateTimeOffset.UtcNow });
+            Store.SetSpeakerParticipant(sessionId, speakerId, ForgottenVoiceLink);
+        }
     }
 
     public async Task<IReadOnlyList<string>> RememberAllSessionVoicesAsync(bool firstRunOnly = false, CancellationToken cancellationToken = default)
@@ -963,6 +968,8 @@ public sealed class AppController : IAppController
     private static string VoiceLink(Guid voiceId) => LibraryStore.VoiceLinkPrefix + voiceId.ToString("D");
     // Marks a speaker the user deliberately left unnamed, so the library never renames it.
     private const string ManualVoiceLink = LibraryStore.VoiceLinkPrefix + "manual";
+    private const string ForgottenVoiceLink = LibraryStore.ForgottenVoiceLink;
+    private const string PendingVoiceLink = LibraryStore.VoiceLinkPrefix + "pending";
 
     // Keeps the voice library in step with a name the user gave a session speaker. Caller holds registryGate.
     private StoredVoice? SyncVoiceLocked(Guid sessionId, string speakerId, bool renamed, bool force)
@@ -972,6 +979,7 @@ public sealed class AppController : IAppController
         {
             var speaker = Store.GetSpeakers(sessionId).FirstOrDefault(item => item.Id == speakerId);
             if (speaker is null) return null;
+            if (!renamed && speaker.ParticipantId == ForgottenVoiceLink) return null;
             var name = speaker.Name.Trim();
             var automatic = IsAutomaticName(name);
             var now = DateTimeOffset.UtcNow;
@@ -992,7 +1000,11 @@ public sealed class AppController : IAppController
             var json = Store.GetSpeakerRegistry(sessionId);
             var print = json is null || !Guid.TryParse(speakerId, out var guid) ? null
                 : VoiceLibrary.FromSession(CoreRegistrySerializer.Deserialize(json), guid);
-            if (print is null) return null;
+            if (print is null)
+            {
+                if (renamed) Store.SetSpeakerParticipant(sessionId, speakerId, PendingVoiceLink);
+                return null;
+            }
             var existing = voices.FirstOrDefault(voice => SameName(voice.Name, name));
             return SaveVoiceSamplesLocked(sessionId, speakerId, name, print.Samples, existing, now);
         }
@@ -1038,6 +1050,7 @@ public sealed class AppController : IAppController
                     VoiceLibrary.FromSession(registry, guid) is not { } print || VoiceLibrary.BestMatch(print, prints, out _) is not { } index) continue;
                 var voice = voices[index].Voice;
                 var named = current.FirstOrDefault(item => item.Id != candidate.Id && SameName(item.Name, voice.Name));
+                if (named?.ParticipantId == ForgottenVoiceLink) continue;
                 string keep;
                 if (named is null)
                 {
@@ -1299,7 +1312,7 @@ public sealed class AppController : IAppController
                             }
                         foreach (var (speakerId, vecs) in perSpeakerVectors)
                         {
-                            if (!sessionSpeakers.TryGetValue(speakerId, out var sp)) continue;
+                            if (!sessionSpeakers.TryGetValue(speakerId, out var sp) || sp.ParticipantId == ForgottenVoiceLink) continue;
                             var spName = sp.Name.Trim();
                             if (IsAutomaticName(spName) || VoiceLibrary.FromSamples(vecs) is not { } print) continue;
                             var existing = Store.GetVoices().FirstOrDefault(voice => SameName(voice.Name, spName));
@@ -2117,18 +2130,34 @@ public sealed class AppController : IAppController
         }
     }
 
-    public async Task PlayAsync(Guid sessionId, Guid trackId, long sessionTicks, CancellationToken cancellationToken = default)
+    public Task PlayVoicePreviewAsync(Guid sessionId, string speakerId, CancellationToken cancellationToken = default)
+    {
+        var passage = Store.VoicePreview(sessionId, speakerId)
+            ?? throw new InvalidOperationException("No labeled audio is available for this source. The voice library stores no audio.");
+        return PlayCoreAsync(sessionId, passage.TrackId, passage.StartTicks,
+            Math.Min(passage.EndTicks - passage.StartTicks, 8 * TimeSpan.TicksPerSecond), cancellationToken);
+    }
+
+    public Task PlayAsync(Guid sessionId, Guid trackId, long sessionTicks, CancellationToken cancellationToken = default) =>
+        PlayCoreAsync(sessionId, trackId, sessionTicks, null, cancellationToken);
+
+    private async Task PlayCoreAsync(Guid sessionId, Guid trackId, long sessionTicks, long? previewTicks, CancellationToken cancellationToken)
     {
         var track = Store.GetTracks(sessionId).Single(item => item.Id == trackId);
         if (track.Kind == "Transcript")
             throw new InvalidOperationException("This transcript has no linked recording to play.");
+        if (timelinePlayer is not null)
+        {
+            if (previewTicks.HasValue) await timelinePlayer.StopAsync();
+            else await playback.StopAsync(cancellationToken);
+        }
         if (track.Kind == "Imported")
         {
             var checkpoint = ReadImport(track);
             var imported = checkpoint.Imported ?? throw new InvalidOperationException("The original media copy is not complete.");
             var format = imported.Probe.AudioStreams.Single(stream => stream.Index == imported.AudioStreamIndex).Format;
-            var maximum = Math.Max(TimeSpan.TicksPerSecond, Store.GetSession(sessionId).DurationTicks - sessionTicks);
-            if (timelinePlayer is not null)
+            var maximum = previewTicks ?? Math.Max(TimeSpan.TicksPerSecond, Store.GetSession(sessionId).DurationTicks - sessionTicks);
+            if (timelinePlayer is not null && previewTicks is null)
             {
                 await timelinePlayer.PlayAsync(new AudioTranscriber.Audio.PlaybackRequest(sessionTicks,
                     [new(trackId, Clips: [new(imported.ManagedOriginalPath, imported.AudioStreamIndex, checkpoint.SessionOffsetTicks,
@@ -2142,7 +2171,7 @@ public sealed class AppController : IAppController
         var chunks = Store.GetArchiveManifests(trackId).Select(DeserializeNative).OrderBy(chunk => chunk.SessionStartTicks).ToArray();
         var selected = chunks.FirstOrDefault(chunk => chunk.SessionStartTicks <= sessionTicks && chunk.SessionEndTicks > sessionTicks)
             ?? throw new InvalidOperationException("No original audio is retained at this timestamp; it may lie in a recorded gap.");
-        if (timelinePlayer is not null)
+        if (timelinePlayer is not null && previewTicks is null)
         {
             await timelinePlayer.PlayAsync(new AudioTranscriber.Audio.PlaybackRequest(sessionTicks,
                 [new(trackId, Clips: chunks.Select(chunk => new PlaybackClip(chunk.Path, 0,
@@ -2150,7 +2179,8 @@ public sealed class AppController : IAppController
             return;
         }
         await playback.PlayAsync(new(new(trackId, selected.Path, selected.Format, selected.SessionStartTicks,
-            selected.SourceFrameOffset, selected.SourceFrameCount), sessionTicks, selected.SessionEndTicks - sessionTicks), cancellationToken);
+            selected.SourceFrameOffset, selected.SourceFrameCount), sessionTicks,
+            Math.Min(previewTicks ?? long.MaxValue, selected.SessionEndTicks - sessionTicks)), cancellationToken);
     }
 
     public void StopPlayback() => Task.Run(async () =>
@@ -2896,7 +2926,13 @@ public sealed class AppController : IAppController
             }
             RefreshSpeakerAssignments(job.SessionId, job.TrackId, startTicks, endTicks);
             IReadOnlyList<string> recognized = [];
-            try { recognized = RecognizeVoicesLocked(job.SessionId, force: false); }
+            try
+            {
+                if (RememberVoices)
+                    foreach (var speaker in Store.GetSpeakers(job.SessionId).Where(s => s.ParticipantId == PendingVoiceLink))
+                        SyncVoiceLocked(job.SessionId, speaker.Id, renamed: false, force: false);
+                recognized = RecognizeVoicesLocked(job.SessionId, force: false);
+            }
             catch (Exception error) when (IsOperational(error)) { Notify("Matching remembered voices failed: " + error.Message, error); }
             TranscriptChanged?.Invoke(job.SessionId);
             ScheduleAutoFill(job.SessionId);

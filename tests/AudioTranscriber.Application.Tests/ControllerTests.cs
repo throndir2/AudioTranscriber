@@ -537,6 +537,54 @@ public sealed class ControllerTests
     }
 
     [Fact]
+    public async Task SpeakerNamedBeforeAnalysisIsRememberedWhenEvidenceArrives()
+    {
+        var id = Guid.NewGuid();
+        await using var fixture = new Fixture(speakerId: id);
+        fixture.Provider.Release.TrySetResult();
+        var session = await fixture.App.StartRecordingAsync("Early name", "synthetic-output", null, "local-whisper", "en", false);
+        fixture.App.Store.UpsertSpeaker(new(id.ToString(), session.Id, "Speaker 1", null, "Synthetic"));
+        await fixture.App.RenameSpeakerAsync(session.Id, id.ToString(), "Alice");
+        Assert.Empty(fixture.App.GetVoiceLibrary());
+        fixture.Capture.Emit(32000);
+        await fixture.App.StopRecordingAsync();
+        await UntilAsync(() => fixture.App.GetVoiceLibrary().Count == 1);
+        Assert.Equal("Alice", Assert.Single(fixture.App.GetVoiceLibrary()).Name);
+    }
+
+    [Fact]
+    public async Task VoicePreviewAndRemovalUseOnlyTheChosenSessionSpeaker()
+    {
+        await using var fixture = new Fixture();
+        fixture.Provider.Release.TrySetResult();
+        var session = await fixture.App.StartRecordingAsync("Voice source", "synthetic-output", null, "local-whisper", "en", false);
+        fixture.Capture.Emit(32000);
+        await fixture.App.StopRecordingAsync();
+        await UntilAsync(() => fixture.App.Store.GetProgress(session.Id).Succeeded == 3);
+        var speaker = Assert.Single(fixture.App.Store.GetSpeakers(session.Id));
+        await fixture.App.RenameSpeakerAsync(session.Id, speaker.Id, "Alice");
+        var voice = Assert.Single(fixture.App.GetVoiceLibrary());
+        var other = voice.Samples[0] with { SessionId = Guid.NewGuid() };
+        fixture.App.Store.SaveVoice(voice with { Samples = [.. voice.Samples, other] });
+
+        await fixture.App.PlayVoicePreviewAsync(session.Id, speaker.Id);
+        var request = Assert.IsType<PlaybackRequest>(fixture.Playback.LastRequest);
+        Assert.Equal(fixture.Capture.TrackId, request.Source.TrackId);
+        Assert.InRange(request.MaximumDurationTicks, 1, 8 * TimeSpan.TicksPerSecond);
+        fixture.App.ForgetVoiceSource(voice.Id, session.Id, speaker.Id);
+        await fixture.App.RememberAllSessionVoicesAsync();
+        Assert.Equal(other.SessionId, Assert.Single(Assert.Single(fixture.App.GetVoiceLibrary()).Samples).SessionId);
+        Assert.Equal("Alice", Assert.Single(fixture.App.Store.GetSpeakers(session.Id)).Name);
+        Assert.NotEmpty(fixture.App.Store.GetArchiveManifests(fixture.Capture.TrackId));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.App.PlayVoicePreviewAsync(other.SessionId, other.SpeakerId));
+        fixture.App.ForgetVoiceSource(voice.Id, other.SessionId, other.SpeakerId);
+        Assert.Empty(fixture.App.GetVoiceLibrary());
+        fixture.App.ForgetAllVoices();
+        Assert.Empty(await fixture.App.RememberAllSessionVoicesAsync());
+        Assert.Empty(fixture.App.GetVoiceLibrary());
+    }
+
+    [Fact]
     public async Task NamedVoiceIsRecognizedInALaterSessionUntilForgotten()
     {
         await using var fixture = new Fixture();
@@ -674,13 +722,14 @@ public sealed class ControllerTests
         public string Root { get; } = Path.Combine(Path.GetTempPath(), "AudioTranscriber-controller-" + Guid.NewGuid().ToString("N"));
         public FakeCapture Capture { get; } = new();
         public FakeMedia Media { get; } = new();
+        public FakePlayback Playback { get; } = new();
         public FakeProvider Provider { get; }
         public AppController App { get; }
         public ConcurrentQueue<AppNotification> Notifications { get; } = new();
-        public Fixture(string provider = "local-whisper")
+        public Fixture(string provider = "local-whisper", Guid? speakerId = null)
         {
             Provider = new(provider);
-            App = new(Root, Capture, Media, new FakePlayback(), _ => Provider, () => new FakeDiarizer());
+            App = new(Root, Capture, Media, Playback, _ => Provider, () => new FakeDiarizer(speakerId));
             App.Notification += Notifications.Enqueue;
         }
         public void Sql(string commandText)
@@ -828,7 +877,7 @@ public sealed class ControllerTests
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
-    private sealed class FakeDiarizer : IDiarizationService, ISpeakerEmbeddingService
+    private sealed class FakeDiarizer(Guid? speakerId = null) : IDiarizationService, ISpeakerEmbeddingService
     {
         public Task<DiarizationResult> DiarizeAsync(DiarizationRequest request, SpeakerRegistrySnapshot registry,
             CancellationToken cancellationToken = default)
@@ -837,7 +886,7 @@ public sealed class ControllerTests
             var speaker = registry.Speakers.FirstOrDefault();
             if (speaker is null)
             {
-                var identity = new SpeakerIdentity(Guid.NewGuid(), request.SessionId, 1, "Speaker 1");
+                var identity = new SpeakerIdentity(speakerId ?? Guid.NewGuid(), request.SessionId, 1, "Speaker 1");
                 var vector = Enumerable.Range(0, 256).Select(index => index == 0 ? 1f : 0f).ToImmutableArray();
                 var embedding = new SpeakerEmbedding(Guid.NewGuid(), request.SessionId, identity.Id,
                     DiarizationModels.EmbeddingSha256, vector, request.SessionStartTicks, end);
@@ -871,7 +920,12 @@ public sealed class ControllerTests
     private sealed class FakePlayback : IAudioPlaybackService
     {
         public event Action<PlaybackPosition>? PositionChanged;
-        public Task PlayAsync(PlaybackRequest request, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public PlaybackRequest? LastRequest { get; private set; }
+        public Task PlayAsync(PlaybackRequest request, CancellationToken cancellationToken = default)
+        {
+            LastRequest = request;
+            return Task.CompletedTask;
+        }
         public Task StopAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
         public ValueTask DisposeAsync() { GC.KeepAlive(PositionChanged); return ValueTask.CompletedTask; }
     }

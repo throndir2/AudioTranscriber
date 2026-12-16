@@ -163,7 +163,8 @@ public sealed class MainViewModel : ObservableObject
             () => SelectedSession is not null && ManagedSpeaker is not null && !string.IsNullOrWhiteSpace(SpeakerName) && !closing);
         SetLineSpeakerCommand = new RelayCommand(SetLineSpeaker, () => SelectedRows.Count > 0 && !closing);
         RecognizeVoicesCommand = new AsyncCommand(RecognizeVoicesAsync, () => CanWorkWithSession() && Voices.Count > 0);
-        RememberSessionVoicesCommand = new AsyncCommand(RememberSessionVoicesAsync, CanWorkWithSession);
+        PreviewVoiceCommand = new AsyncCommand(PreviewVoiceAsync, () => SelectedVoiceSource is not null && !Busy && !closing);
+        ForgetVoiceSourceCommand = new AsyncCommand(ForgetVoiceSourceAsync, () => SelectedVoiceSource is not null && !closing);
         RememberAllVoicesCommand = new AsyncCommand(RememberAllVoicesAsync, () => !Busy && !closing);
         RenameVoiceCommand = new AsyncCommand(RenameVoiceAsync, () => SelectedVoice is not null && !closing);
         ForgetVoiceCommand = new AsyncCommand(ForgetVoiceAsync, () => SelectedVoice is not null && !closing);
@@ -356,7 +357,33 @@ public sealed class MainViewModel : ObservableObject
     public ObservableCollection<StoredJob> Jobs { get; } = [];
     // Remembered voices shared by all sessions.
     public ObservableCollection<StoredVoice> Voices { get; } = [];
-    public StoredVoice? SelectedVoice { get => selectedVoice; set => Set(ref selectedVoice, value); }
+    public sealed record VoiceSource(Guid SessionId, string SpeakerId, string Label);
+    public IReadOnlyList<VoiceSource> VoiceSources { get; private set; } = [];
+    private VoiceSource? selectedVoiceSource;
+    public VoiceSource? SelectedVoiceSource
+    {
+        get => selectedVoiceSource;
+        set { if (Set(ref selectedVoiceSource, value)) CommandManager.InvalidateRequerySuggested(); }
+    }
+    public StoredVoice? SelectedVoice
+    {
+        get => selectedVoice;
+        set
+        {
+            if (!Set(ref selectedVoice, value)) return;
+            VoiceSources = value?.Samples.GroupBy(s => (s.SessionId, s.SpeakerId)).Reverse().Select(group =>
+            {
+                var (sessionId, speakerId) = group.Key;
+                var session = Sessions.FirstOrDefault(s => s.Id == sessionId);
+                var title = session is null ? $"Session {sessionId:N}" : $"{session.Name} · {session.CreatedUtc.ToLocalTime():g}";
+                var count = group.Count();
+                return new VoiceSource(sessionId, speakerId, $"{title} · {count} sample{(count == 1 ? "" : "s")}");
+            }).ToArray() ?? [];
+            Changed(nameof(VoiceSources));
+            SelectedVoiceSource = VoiceSources.FirstOrDefault();
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
     private StoredVoice? selectedVoice;
     private string voiceStamp = "";
     public string VoiceLibrarySummary => Voices.Count == 0
@@ -809,7 +836,8 @@ public sealed class MainViewModel : ObservableObject
     public ICommand RenameSpeakerCommand { get; }
     public ICommand SetLineSpeakerCommand { get; }
     public ICommand RecognizeVoicesCommand { get; }
-    public ICommand RememberSessionVoicesCommand { get; }
+    public ICommand PreviewVoiceCommand { get; }
+    public ICommand ForgetVoiceSourceCommand { get; }
     public ICommand RememberAllVoicesCommand { get; }
     public ICommand RenameVoiceCommand { get; }
     public ICommand ForgetVoiceCommand { get; }
@@ -2122,8 +2150,12 @@ public sealed class MainViewModel : ObservableObject
         if (stamp == voiceStamp) return;
         voiceStamp = stamp;
         var selectedId = SelectedVoice?.Id;
+        var source = SelectedVoiceSource;
         Replace(Voices, voices);
         SelectedVoice = Voices.FirstOrDefault(voice => voice.Id == selectedId);
+        if (source is not null && VoiceSources.FirstOrDefault(s =>
+                s.SessionId == source.SessionId && s.SpeakerId == source.SpeakerId) is { } keep)
+            SelectedVoiceSource = keep;
         Changed(nameof(VoiceLibrarySummary));
         CommandManager.InvalidateRequerySuggested();
     }
@@ -2137,14 +2169,26 @@ public sealed class MainViewModel : ObservableObject
               "A speaker is compared once it has about 20 seconds of clear speech.");
     });
 
-    private Task RememberSessionVoicesAsync() => RunForSessionAsync("Remembering this session's named voices…", async (id, token) =>
+    private Task PreviewVoiceAsync()
     {
-        var names = await controller.RememberSessionVoicesAsync(id, token);
-        RefreshVoices();
-        SetStatus(names.Count > 0
-            ? $"Remembered {string.Join(", ", names)}. Future recordings name them automatically."
-            : "No named speaker in this session has a voice profile yet. Run speaker analysis, then name speakers or label a few of their lines.");
-    });
+        if (SelectedVoiceSource is not { } source) return Task.CompletedTask;
+        return RunAsync("Opening a short passage from the original recording…",
+            token => controller.PlayVoicePreviewAsync(source.SessionId, source.SpeakerId, token));
+    }
+
+    private async Task ForgetVoiceSourceAsync()
+    {
+        if (SelectedVoice is not { } voice || SelectedVoiceSource is not { } source) return;
+        var effect = VoiceSources.Count == 1 ? "This is the last source, so the remembered voice will be deleted." : "Other sources will stay in the library.";
+        if (!await dialogs.ConfirmAsync("Remove voice source?",
+            $"Remove these samples from \"{voice.Name}\"?\n\n{source.Label}\n\n{effect} The original recording and speaker names will not change.")) return;
+        Guard(() =>
+        {
+            controller.ForgetVoiceSource(voice.Id, source.SessionId, source.SpeakerId);
+            RefreshVoices();
+            SetStatus($"Removed the selected source from \"{voice.Name}\".");
+        });
+    }
 
     private Task RememberAllVoicesAsync() => RunAsync("Remembering the named voices from every session…", async token =>
     {

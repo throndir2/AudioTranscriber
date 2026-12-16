@@ -848,6 +848,21 @@ public sealed class LibraryStore
             ("$participant", participantId), ("$session", sessionId), ("$id", speakerId));
 
     public const string VoiceLinkPrefix = "voice:";
+    public const string ForgottenVoiceLink = VoiceLinkPrefix + "forgotten";
+
+    // Embeddings have no audio. Prefer a manually labeled passage, then a clear speaker turn.
+    public (Guid TrackId, long StartTicks, long EndTicks)? VoicePreview(Guid sessionId, string speakerId) =>
+        Read<(Guid, long, long)?>("""
+            SELECT track_id,start_ticks,end_ticks FROM (
+                SELECT track_id,start_ticks,end_ticks,CASE WHEN manual_speaker=1 THEN 0 ELSE 2 END AS priority
+                FROM segments WHERE session_id=$session AND speaker_id=$speaker AND uncertain=0
+                UNION ALL
+                SELECT t.track_id,t.start_ticks,t.end_ticks,1 FROM turns t JOIN tracks a ON a.id=t.track_id
+                WHERE a.session_id=$session AND t.speaker_id=$speaker AND t.overlap=0 AND t.uncertain=0
+            ) WHERE end_ticks>start_ticks
+            ORDER BY (end_ticks-start_ticks >= 15000000) DESC,priority,end_ticks-start_ticks DESC,start_ticks LIMIT 1
+            """, r => (G(r, "track_id"), L(r, "start_ticks"), L(r, "end_ticks")),
+            ("$session", sessionId), ("$speaker", speakerId)).SingleOrDefault();
 
     public IReadOnlyList<StoredVoice> GetVoices() =>
         Read("SELECT * FROM voices ORDER BY name COLLATE NOCASE", r => new StoredVoice(G(r, "id"), S(r, "name"), S(r, "model"),
@@ -886,7 +901,8 @@ public sealed class LibraryStore
             using var connection = Open();
             using var transaction = connection.BeginTransaction();
             var count = Execute(connection, "DELETE FROM voices");
-            Execute(connection, "UPDATE speakers SET participant_id=NULL WHERE participant_id LIKE 'voice:%'");
+            Execute(connection, "UPDATE speakers SET participant_id=NULL WHERE participant_id LIKE 'voice:%' AND participant_id<>$forgotten",
+                ("$forgotten", ForgottenVoiceLink));
             transaction.Commit();
             return count;
         }

@@ -1,10 +1,10 @@
 # Local speaker diarization
 
 **Status:** Implemented
-**Last Updated:** 2026-12-10
+**Last Updated:** 2026-12-15
 **Audience:** Contributors
-**Last verified:** 2026-12-10 against 9ba3f31
-**Code:** `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Worker`, `src/AudioTranscriber.Application`
+**Last verified:** 2026-12-15 against 8cb7c0b
+**Code:** `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Worker`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Application/IAppController.cs`, `src/AudioTranscriber.Storage/LibraryStore.cs`, `tests/AudioTranscriber.Application.Tests/ControllerTests.cs`
 
 ## What runs locally
 
@@ -252,8 +252,11 @@ the session speaker that already has the name, and stores `voice:<id>` in
 "Speaker N", so the library never renames it. Voices from a different embedding
 model are ignored. Deleting a voice clears its links; session registries are
 untouched. The preference `RememberVoices` (on by default) gates both remembering
-and automatic recognition. The explicit **Match known voices**, **Remember this
-session's named voices** and **Learn from past sessions** actions ignore it.
+and automatic recognition. The explicit **Match known voices** and **Learn from past sessions** actions ignore it.
+When a user names a speaker before a voice profile exists, `voice:pending` requests another attempt after speaker analysis.
+`ForgetVoiceSource` removes one session speaker's contribution. The `voice:forgotten` marker prevents automatic learning and backfill from restoring it.
+Renaming that speaker can teach the voice again.
+`PlayVoicePreviewAsync` plays a labeled passage from the original track, not audio from a stored profile.
 `RememberAllSessionVoicesAsync` runs `SyncVoiceLocked` for every named speaker of
 every session, oldest first; with `firstRunOnly` it runs once per library (when
 remembering is on) and then sets the `VoiceLibraryBackfilled` preference, so
