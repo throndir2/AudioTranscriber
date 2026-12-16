@@ -8,6 +8,8 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+## v0.2.27 - 2026-12-16
+
 ### Added
 - Right-click a session, transcript lines or a note to export the full transcript, a selected passage or the note output. (#123)
 
