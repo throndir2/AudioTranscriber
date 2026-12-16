@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users
-**Last verified:** 2026-12-15 against 8cb7c0b
-**Code:** `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.App/MainWindow.axaml`, `src/AudioTranscriber.App`, `src/AudioTranscriber.App/AppUpdater.cs`, `src/AudioTranscriber.App/Templates/TemplateModels.cs`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Discord`, `src/AudioTranscriber.Integrations`
+**Last verified:** 2026-12-15 against a982055
+**Code:** `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.App/MainWindow.axaml`, `src/AudioTranscriber.App/MainWindow.axaml.cs`, `src/AudioTranscriber.App/TranscriptPresentation.cs`, `tests/AudioTranscriber.App.Tests/PresentationTests.cs`, `src/AudioTranscriber.App`, `src/AudioTranscriber.App/AppUpdater.cs`, `src/AudioTranscriber.App/Templates/TemplateModels.cs`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Discord`, `src/AudioTranscriber.Integrations`
 
 Scenequill is a native .NET 10 x64 Avalonia application for Windows and
 Linux. It works out of the
@@ -181,7 +181,8 @@ saved corrections) and can be combined with a speaker filter; the grid then show
 every matching line. **Find / jump** with a timestamp scrolls that time to the top.
 Timestamps accept seconds, `mm:ss`, or `hh:mm:ss`; hours can exceed 23. Refresh
 library also refreshes the transcript. Unsaved text in the correction box and a
-typed speaker name survive live refreshes of the same line.
+typed speaker name survive live refreshes of the same line. When you select lines
+to set or rename a speaker, queue updates no longer scroll to the last line.
 
 Recognition splits long speech at sentence ends, short pauses and chunk edges. When
 consecutive rows on the same track belong to the same known speaker and are at most
@@ -200,6 +201,12 @@ the preserved raw recognition, and **Restore raw** drops your correction. Hover 
 raw box for the line's provenance and timing.
 
 ### Setting who is speaking
+
+Open **Transcript → Speaker names** to review the session list, including numbered speakers.
+Select a speaker and choose **Play preview**. The app plays up to eight seconds of clear speech from the original recording.
+You do not need a saved voice. A preview needs linked audio and a passage that the app could assign to that speaker.
+Type a name and press Enter to rename the speaker throughout the session.
+New speakers appear at the end of the list as the queue runs.
 
 - **Right-click** one or more lines (Ctrl/Shift-click selects several) and choose
   **Set speaker for …** → an existing speaker, **Unknown / unassigned**, or

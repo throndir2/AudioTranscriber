@@ -8,6 +8,12 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+### Added
+- Select a speaker in Transcript → Speaker names, listen to a short preview, and rename them across the session. (#109)
+
+### Fixed
+- The transcript no longer jumps to the last line when you set or rename speakers while the queue runs. (#109)
+
 ## v0.2.20 - 2026-12-15
 
 ### Added

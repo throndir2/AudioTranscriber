@@ -159,6 +159,7 @@ public sealed class MainViewModel : ObservableObject
         }, () => SelectedSession is not null && !closing);
         SaveCorrectionCommand = new RelayCommand(SaveCorrection, () => SelectedRow is not null && !closing);
         RestoreRawCommand = new RelayCommand(RestoreRaw, () => SelectedRow?.HasCorrection == true && !closing);
+        PreviewSpeakerCommand = new AsyncCommand(PreviewSpeakerAsync, () => ManagedSpeaker is not null && !Busy && !closing);
         RenameSpeakerCommand = new AsyncCommand(() => RenameSpeakerAsync(ManagedSpeaker, SpeakerName),
             () => SelectedSession is not null && ManagedSpeaker is not null && !string.IsNullOrWhiteSpace(SpeakerName) && !closing);
         SetLineSpeakerCommand = new RelayCommand(SetLineSpeaker, () => SelectedRows.Count > 0 && !closing);
@@ -751,14 +752,14 @@ public sealed class MainViewModel : ObservableObject
         set
         {
             // Reloading a page briefly empties the grid; keep the selection (and any unsaved edits) across it.
-            if ((reloadingTranscript && value is null) || RestoringSelection) return;
+            if (reloadingTranscript || RestoringSelection) return;
             var previous = selectedRow;
             if (!Set(ref selectedRow, value)) return;
-            var sameRow = previous is not null && value is not null && previous.Row.Id == value.Row.Id;
+            var sameRow = previous is not null && value is not null && value.Contains(previous.Row.Id);
             if (!sameRow || Correction == previous!.Text) Correction = value?.Text ?? "";
             if (!sameRow || LineSpeaker == previous!.Speaker) LineSpeaker = value?.Speaker ?? "";
             if (!sameRow) ManagedSpeaker = Speakers.FirstOrDefault(x => x.Id == value?.Row.SpeakerId) ?? ManagedSpeaker;
-            if (!reloadingTranscript && (value is null || !selectedRows.Contains(value))) SelectedRows = value is null ? [] : [value];
+            if (value is null || !selectedRows.Contains(value)) SelectedRows = value is null ? [] : [value];
             Changed(nameof(RowDetails));
             Changed(nameof(RawText));
         }
@@ -783,7 +784,7 @@ public sealed class MainViewModel : ObservableObject
     public bool RestoringSelection { get; set; }
     public void UpdateSelection(IEnumerable<TranscriptItem> rows)
     {
-        if (reloadingTranscript) return;
+        if (reloadingTranscript || RestoringSelection) return;
         SelectedRows = rows.OrderBy(row => row.Row.StartTicks).ThenBy(row => row.Row.Id, StringComparer.Ordinal).ToArray();
     }
     // Every session selected in the list (Shift/Ctrl-click); SelectedSession is the one the main pane shows.
@@ -833,6 +834,7 @@ public sealed class MainViewModel : ObservableObject
     public ICommand ClearSearchCommand { get; }
     public ICommand SaveCorrectionCommand { get; }
     public ICommand RestoreRawCommand { get; }
+    public ICommand PreviewSpeakerCommand { get; }
     public ICommand RenameSpeakerCommand { get; }
     public ICommand SetLineSpeakerCommand { get; }
     public ICommand RecognizeVoicesCommand { get; }
@@ -1581,7 +1583,12 @@ public sealed class MainViewModel : ObservableObject
             var managedId = ManagedSpeaker?.Id;
             var typedSpeaker = LineSpeaker;
             var typedName = SpeakerName;
-            Replace(Speakers, speakers);
+            // New detections arrive in creation order. Keep the list and its scroll position intact.
+            if (Speakers.Count < speakers.Count && Speakers.SequenceEqual(speakers.Take(Speakers.Count)))
+            {
+                for (var i = Speakers.Count; i < speakers.Count; i++) Speakers.Add(speakers[i]);
+            }
+            else Replace(Speakers, speakers);
             Replace(SpeakerFilters, new[] { new SpeakerChoice(null, "All speakers"), new SpeakerChoice("", "Unknown / unassigned") }
                 .Concat(speakers.Select(x => new SpeakerChoice(x.Id, x.Name))));
             Replace(SpeakerNames, speakers.Select(x => x.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase)
@@ -2168,6 +2175,13 @@ public sealed class MainViewModel : ObservableObject
             : "No unnamed speaker in this session matched a remembered voice closely enough, so nothing was renamed. " +
               "A speaker is compared once it has about 20 seconds of clear speech.");
     });
+
+    private Task PreviewSpeakerAsync()
+    {
+        if (ManagedSpeaker is not { } speaker) return Task.CompletedTask;
+        return RunAsync($"Opening a preview of {speaker.Name}…",
+            token => controller.PlayVoicePreviewAsync(speaker.SessionId, speaker.Id, token));
+    }
 
     private Task PreviewVoiceAsync()
     {

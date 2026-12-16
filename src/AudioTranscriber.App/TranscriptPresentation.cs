@@ -76,6 +76,15 @@ public sealed class TranscriptCollection : ObservableCollection<TranscriptItem>
 
 public static class TranscriptPresentation
 {
+    public static TranscriptItem? ScrollTarget(IReadOnlyList<TranscriptItem> items, TranscriptItem? jump,
+        bool reset, TranscriptItem? selected, bool atEnd, TranscriptItem? previous = null)
+    {
+        if (jump is not null || items.Count == 0) return jump;
+        if (reset) return items[0];
+        if (selected is not null) return selected == previous ? null : selected;
+        return atEnd && previous is null ? items[^1] : null;
+    }
+
     public static bool TryTimestamp(string text, out long ticks)
     {
         ticks = 0;

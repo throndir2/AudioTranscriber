@@ -6,6 +6,23 @@ namespace AudioTranscriber.App.Tests;
 
 public sealed class PresentationTests
 {
+    [Fact]
+    public void QueueRefreshKeepsSpeakerSelectionAndFollowsOnlyFromTheEnd()
+    {
+        var row = new TranscriptRow("one", Guid.NewGuid(), Guid.NewGuid(), 0, 10,
+            "first", null, null, "Unknown", "segment", "local", false);
+        var first = new TranscriptItem(row, "Output");
+        var last = new TranscriptItem(row with { Id = "two" }, "Output");
+        TranscriptItem[] lines = [first, last];
+        Assert.Same(first, TranscriptPresentation.ScrollTarget(lines, null, false, first, true));
+        Assert.Null(TranscriptPresentation.ScrollTarget(lines, null, false, first, true, first));
+        Assert.Same(first, TranscriptPresentation.ScrollTarget(lines, null, false, first, false, new TranscriptItem(row, "Output")));
+        Assert.Null(TranscriptPresentation.ScrollTarget(lines, null, false, null, false));
+        Assert.Same(last, TranscriptPresentation.ScrollTarget(lines, null, false, null, true));
+        Assert.Same(first, TranscriptPresentation.ScrollTarget(lines, null, true, last, true));
+        Assert.Same(last, TranscriptPresentation.ScrollTarget(lines, last, true, first, false));
+    }
+
     [Theory]
     [InlineData("0", 0)]
     [InlineData("1.25", 12_500_000)]
