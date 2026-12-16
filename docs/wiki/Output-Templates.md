@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against d32ca08
-**Code:** `src/SceneQuill.App/Templates`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.App/Templates/TemplateTable.cs`, `src/SceneQuill.App/TemplatesViewModel.cs`, `src/SceneQuill.App/MainWindow.axaml`, `src/SceneQuill.App/MainWindow.axaml.cs`
+**Last verified:** 2026-12-15 against 0aa3df2
+**Code:** `src/SceneQuill.App/MainWindow.axaml`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/TemplatesViewModel.cs`, `src/SceneQuill.App/Templates`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.App/Templates/TemplateTable.cs`
 
 The **Notes** tab turns a transcript into documents you define with prompts: DM
 guidance, a running session summary, NPC/item/place lists, or similar notes. The list
@@ -18,10 +18,12 @@ Role filters show suggested tasks, not permission levels. Review reference files
 Start a custom name with `DM:` or `Player:` to include it in that filter.
 Select a task to read the latest note. **Copy** copies the result. **History** opens saved versions.
 
-Shift-click to select a range. Right-click a selected task to apply an action to the group.
+In **Notes** or **Manage templates**, click the first task. Hold Shift and left-click the last task to select a range.
+Right-click a selected task to apply an action to the group. Right-click an unselected task to act on that task alone.
+The menu counts each selected task once, even if you select its Favorites shortcut too. Folder headings do not count.
 Choose **Set to live (automatic)** to refresh each task when its inputs change, using its own interval and connection.
 **Set to manual** prevents future automatic runs. **Stop running tasks** cancels current runs without changing their mode.
-You can also add or remove favorites. For one task, the menu includes update, edit, duplicate, and copy.
+You can also add or remove favorites. For one task, use **Update now**, **Duplicate**, or **Copy output**.
 
 Select **Edit prompt and inputs** for the current task. **Manage templates** opens the same editor with the folder tree.
 The editor includes automatic refresh, model selection, reference files, screenshot controls, output files, and the template table.
