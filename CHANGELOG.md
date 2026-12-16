@@ -8,6 +8,8 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+## v0.2.24 - 2026-12-15
+
 ### Added
 - In Manage templates, Shift-click a range and right-click a selected task to set automatic or manual updates for the group. (#116)
 
