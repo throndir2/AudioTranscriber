@@ -13,6 +13,22 @@ public static class GpuProbe
     public const int MinimumMemoryMiB = 4096;
     public static readonly Version MinimumDriver = new(527, 41);
 
+    public static async Task<bool> HasGraphicsHeadroomAsync(CancellationToken token)
+    {
+        var smi = FindNvidiaSmi();
+        if (smi is null) return false;
+        try
+        {
+            var result = await ToolProcess.RunAsync(smi,
+                ["--query-gpu=memory.free,utilization.gpu", "--format=csv,noheader,nounits"], TimeSpan.FromSeconds(2), token);
+            var lines = result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            return result.ExitCode == 0 && lines.Length > 0 && lines.All(line =>
+                line.Split(',') is [var free, var busy] && int.TryParse(free, out var mib) && mib >= 1024 &&
+                int.TryParse(busy, out var percent) && percent is >= 0 and < 75);
+        }
+        catch (Exception error) when (error is System.ComponentModel.Win32Exception or IOException or TimeoutException) { return false; }
+    }
+
     public static async Task<IReadOnlyList<NvidiaGpu>> QueryNvidiaGpusAsync(CancellationToken cancellationToken = default)
     {
         var smi = FindNvidiaSmi();

@@ -8,6 +8,9 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+### Changed
+- Speaker checks reuse previous voice analysis and run in parallel when resources allow, slowing down while you record to leave room for your virtual tabletop. (#113)
+
 ## v0.2.22 - 2026-12-15
 
 ### Changed

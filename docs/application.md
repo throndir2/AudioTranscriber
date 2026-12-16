@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Contributors
-**Last verified:** 2026-12-15 against 682f5be
-**Code:** `src/SceneQuill.Application`, `src/SceneQuill.Application/AppController.cs`, `src/SceneQuill.Core`, `src/SceneQuill.App`, `src/SceneQuill.Storage/LibraryStore.cs`, `tests/SceneQuill.Application.Tests/ControllerTests.cs`
+**Last verified:** 2026-12-15 against 6947a9e
+**Code:** `src/SceneQuill.Application`, `src/SceneQuill.Application/AppController.cs`, `src/SceneQuill.Application/SpeakerBudget.cs`, `src/SceneQuill.Core`, `src/SceneQuill.App`, `src/SceneQuill.Storage/LibraryStore.cs`, `tests/SceneQuill.Application.Tests/ControllerTests.cs`
 
 `SceneQuill.Application` coordinates a session from capture or import
 through transcription, speaker analysis, playback, and export. The desktop
@@ -49,6 +49,16 @@ Hosted requests, including active NVIDIA rechecks of Whisper results, retain the
 This flow does not select another provider after a general provider failure.
 Local Whisper has the separately documented, consent-gated low-confidence
 fallback in [ASR providers](providers.md#low-confidence-fallback-for-local-whisper).
+
+## Speaker worker budget
+
+The speaker scheduler starts conservatively and reevaluates between batches.
+It allows one two-thread worker per six logical CPUs (minimum one, maximum four).
+Recording, CPU transcription, unknown or high CPU load (65% or more), or less than
+2 GiB of available physical memory limit it to one. Unavailable readings default to one.
+At 45% CPU load, during GPU transcription, or with limited graphics headroom,
+it allows at most two. These limits apply to queued speaker windows, not the
+separate transcription or manual voice enrollment processes.
 
 ## Desktop and MCP entry points
 

@@ -24,6 +24,8 @@ internal static class Program
                     return 1;
                 }
             }
+            if (args is ["--speaker-server"])
+                return await ServeSpeakersAsync();
             if (args is ["--embed", var embedRequestPath, var embedResultPath])
             {
                 var embed = await DiarizationWorkerProtocol.ReadAsync<SpeakerEmbeddingWorkerRequest>(embedRequestPath);
@@ -62,6 +64,34 @@ internal static class Program
                 _ => "Local diarization failed. Verify the model installation and bounded PCM16 request."
             });
             return 1;
+        }
+    }
+
+    private static async Task<int> ServeSpeakersAsync()
+    {
+        AnalysisRequest? first = null;
+        SherpaDiarizationService? engine = null;
+        try
+        {
+            while (await Console.In.ReadLineAsync() is { } line)
+            {
+                var directory = System.Text.Json.JsonSerializer.Deserialize<string>(line)
+                    ?? throw new InvalidDataException("Missing job directory.");
+                var request = await DiarizationWorkerProtocol.ReadAsync<AnalysisRequest>(Path.Combine(directory, "request.json"));
+                first ??= request;
+                if (request.Version != DiarizationWorkerProtocol.Version || request.Models != first.Models || request.Matching != first.Matching)
+                    throw new InvalidDataException("Incompatible analysis request.");
+                engine ??= new(request.Models, request.Matching);
+                var result = await engine.AnalyzeAsync(request.Audio, CancellationToken.None);
+                await DiarizationWorkerProtocol.WriteAsync(Path.Combine(directory, "result.json"), result);
+                Console.Write('1');
+                Console.Out.Flush();
+            }
+            return 0;
+        }
+        finally
+        {
+            if (engine is not null) await engine.DisposeAsync();
         }
     }
 }

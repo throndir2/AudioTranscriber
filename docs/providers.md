@@ -3,8 +3,13 @@
 **Status:** Partial
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 682f5be
-**Code:** `src/SceneQuill.Providers`, `src/SceneQuill.Application`, `src/SceneQuill.Diarization`, `src/SceneQuill.Diarization/ParakeetSpeech.cs`, `tools/SceneQuill.Benchmarks`
+**Last verified:** 2026-12-15 against 6947a9e
+**Code:** `src/SceneQuill.Providers`, `src/SceneQuill.Providers/NvidiaGpuProbe.cs`, `src/SceneQuill.Application`, `src/SceneQuill.Diarization`, `src/SceneQuill.Diarization/ParakeetSpeech.cs`, `tools/SceneQuill.Benchmarks`
+
+When GPU Parakeet is active, the background [speaker scheduler](application.md#speaker-worker-budget)
+checks NVIDIA free memory and utilization at most once per 15 seconds during backlog processing.
+Less than 1 GiB free, at least 75% GPU utilization or unavailable readings limit parallel work.
+This does not change the selected provider or move audio to a hosted service.
 
 Metadata checked **2026-09-11 UTC**. Catalog identity is not a guarantee of
 availability on a particular account, a runtime model name, or free quota.

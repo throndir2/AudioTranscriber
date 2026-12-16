@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users, contributors, and coding agents
-**Last verified:** 2026-12-15 against 682f5be
-**Code:** `SceneQuill.slnx`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/TranscriptPresentation.cs`
+**Last verified:** 2026-12-15 against 6947a9e
+**Code:** `SceneQuill.slnx`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/TranscriptPresentation.cs`, `src/SceneQuill.Application/SpeakerBudget.cs`
 
 Start with a question in `repo-kb`. Read the cited section and follow its **Code:** paths to the source.
 The pages describe implemented behavior. Sections marked Planned describe work that is not built.
@@ -15,7 +15,7 @@ The pages describe implemented behavior. Sections marked Planned describe work t
 - [Application](application.md): How do live recording, device changes and shutdown affect queued work?
 - [Benchmark procedure](benchmark.md): How does the local model comparison run?
 - [Cleanup](cleanup.md): Which generated files can a contributor remove safely?
-- [Diarization](diarization.md): How are speakers remembered automatically and how do voice previews work?
+- [Diarization](diarization.md): How are voices remembered, and how does the [speaker queue](diarization.md#speaker-queue-and-rechecks) leave room for a virtual tabletop?
 - [MCP](mcp.md): How do agents control the headless engine and desktop window?
 - [Privacy](privacy.md): When can audio leave the computer, and where are credentials stored?
 - [Providers](providers.md): How do local and hosted speech providers process recognition requests?

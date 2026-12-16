@@ -3,8 +3,26 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Contributors
-**Last verified:** 2026-12-15 against 682f5be
-**Code:** `src/SceneQuill.Diarization`, `src/SceneQuill.Worker`, `src/SceneQuill.Application`, `src/SceneQuill.Application/IAppController.cs`, `src/SceneQuill.Storage/LibraryStore.cs`, `tests/SceneQuill.Application.Tests/ControllerTests.cs`
+**Last verified:** 2026-12-15 against 6947a9e
+**Code:** `src/SceneQuill.Diarization`, `src/SceneQuill.Worker`, `src/SceneQuill.Application`, `src/SceneQuill.Application/SpeakerAnalysisCache.cs`, `src/SceneQuill.Application/IAppController.cs`, `src/SceneQuill.Storage/LibraryStore.cs`, `tests/SceneQuill.Application.Tests/ControllerTests.cs`, `tests/SceneQuill.Diarization.Tests/NativeRuntimeTests.cs`
+
+## Speaker queue and rechecks
+
+During recording, only the live session gets speaker work, with one below-normal-priority
+CPU worker. Afterward, [resource limits](application.md#speaker-worker-budget) allow up to
+four workers. This is a scheduling limit, not a guarantee of frame rate in Roll20 or other apps.
+Speaker work does not load another GPU model.
+
+Each worker keeps its models loaded across windows. The app sends the JSON-encoded
+job directory over stdin to `--speaker-server` and waits for a one-character acknowledgment.
+Idle workers exit when the queue empties, except for the live recording's worker.
+Only segmentation and voice feature extraction run in parallel. Results match against
+the latest registry and commit in claim order, so a rename isn't overwritten by an older snapshot.
+
+The app caches turns and voice features, not speaker names, in memory by session and
+PCM SHA-256 (up to 4,096 windows or 32 MiB of payload). Deleting a session clears its
+entries. Restarting clears the cache, so the first pass after an update still needs inference.
+Automatic rechecks wait five seconds for more voice edits; new audio doesn't wait.
 
 ## What runs locally
 
@@ -12,7 +30,7 @@
 Production callers must use `WorkerDiarizationService`; the in-process
 `SherpaDiarizationService` is for the owned worker and controlled tests. Neither
 transmits audio, calls an ASR provider, nor downloads models during inference.
-The worker receives only local request/result paths on its command line. Its
+One-shot workers receive local request/result paths on the command line. Their
 bounded JSON request contains local PCM/model paths, timing, matching settings,
 and the session registry—not provider credentials. Only an allowlist of runtime
 environment variables is inherited.
@@ -283,7 +301,7 @@ its per-call JSON directory. Calls are serialized per service. Default timeout i
 five minutes, configurable up to thirty minutes. There is no reliance on the
 native progress callback's return value, which does not reliably cancel inference.
 The worker protocol is versioned, request/result JSON is capped at 12 MiB, and
-each redirected output channel is capped at 65,536 characters. Output is not
+diagnostic streams are capped at 65,536 characters. Output is not
 forwarded as private native error text. App crashes can leave a job directory;
 application recovery should clean its own abandoned directories.
 
@@ -346,6 +364,7 @@ To run unit tests and explicitly enable installed-model tests:
 
 ```powershell
 $env:DIARIZATION_MODEL_DIRECTORY = (Resolve-Path .models\diarization).Path
+$env:AUDIOTRANSCRIBER_DEV_MODELS = (Resolve-Path .models).Path
 $env:DIARIZATION_WORKER_EXE = (Resolve-Path `
     src\SceneQuill.Worker\bin\Debug\net10.0-windows\win-x64\SceneQuill.Worker.dll).Path
 $env:DIARIZATION_DOTNET_HOST = (Resolve-Path .tools\dotnet\dotnet.exe).Path

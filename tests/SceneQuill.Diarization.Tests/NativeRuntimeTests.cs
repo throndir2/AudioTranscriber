@@ -47,6 +47,35 @@ public sealed class NativeRuntimeTests
     private static WorkerDiarizationService CreateWorker(string directory) => new(Worker, directory, Models,
         dotnetHostPath: Environment.GetEnvironmentVariable("DIARIZATION_DOTNET_HOST"));
 
+    [NativeSpeechFact]
+    public async Task WarmWorkerReusesModelsAndMatchesAgainstLatestRegistry()
+    {
+        using var directory = new TestDirectory();
+        var path = Environment.GetEnvironmentVariable("DIARIZATION_SYNTHETIC_PCM")!;
+        var request = new DiarizationRequest(Guid.NewGuid(), Guid.NewGuid(), path, new FileInfo(path).Length / 2, 0);
+        await using var service = CreateWorker(directory.Path);
+        var starts = new List<int>();
+        service.WorkerStarted += starts.Add;
+        var analysis = await service.AnalyzeAsync(request, CancellationToken.None);
+        Assert.NotEmpty(analysis.Evidence);
+        var first = SherpaDiarizationService.Match(request, new(request.SessionId, 0, []), analysis, new(), CancellationToken.None);
+        var renamed = first.Registry with
+        {
+            Speakers = first.Registry.Speakers.Select(s => s with { Identity = s.Identity with { DisplayName = "Renamed" } }).ToImmutableArray()
+        };
+        var second = SherpaDiarizationService.Match(request, renamed, analysis, new(), CancellationToken.None);
+        Assert.NotEmpty(second.Registry.Speakers);
+        Assert.All(second.Registry.Speakers, s => Assert.Equal("Renamed", s.Identity.DisplayName));
+        Assert.NotEmpty((await service.AnalyzeAsync(request, CancellationToken.None)).Evidence);
+        Assert.Single(starts);
+        Assert.Empty(Directory.GetDirectories(directory.Path, "diarization-*"));
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.AnalyzeAsync(request, cancellation.Token));
+        Assert.Empty(Directory.GetDirectories(directory.Path, "diarization-*"));
+        Assert.NotEmpty((await service.AnalyzeAsync(request, CancellationToken.None)).Evidence);
+        Assert.Equal(2, starts.Count);
+    }
+
     [NativePublicSpeechFact]
     public async Task VerifiedPublicReadSpeechProducesRealCleanSpeakerEmbeddings()
     {
