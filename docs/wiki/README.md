@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 19b53cd
+**Last verified:** 2026-12-15 against 54110a0
 **Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Storage`
 
 These checked-in pages are the source documents. The optional wiki mirror is not
@@ -29,7 +29,7 @@ available: its Git repository returns "Repository not found".
 - [Transcription providers](Transcription-Providers.md): How does a user select a local or hosted recognizer?
 - [Transcripts and search](Transcripts-and-Search.md): How does a user correct, search, play, and export text?
 - [Troubleshooting](Troubleshooting-FAQ.md): How does a user resolve common failures?
-- [Updates and closing](Updates-and-Closing.md): How do I check manually or enable automatic updates?
+- [Updates and closing](Updates-and-Closing.md): How do I check for updates, and which download names work?
 - [Validation and testing](Validation-and-Testing.md): Which checks are local, and which results are historical?
 - [Footer](_Footer.md): Where are the repository, release, and issue links?
 - [Sidebar](_Sidebar.md): What navigation links appear beside wiki pages?
