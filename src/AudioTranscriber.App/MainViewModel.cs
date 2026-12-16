@@ -25,7 +25,7 @@ public sealed class MainViewModel : ObservableObject
     private string sessionName = DefaultSessionName();
     private bool sessionNameIsDefault = true;
     private string language = "en";
-    private bool microphoneEnabled, newCloudConsent, selectedCloudConsent, reduceEcho = true;
+    private bool microphoneEnabled, selectedCloudConsent, reduceEcho = true;
     private bool? savedMicrophoneEnabled;
     private bool microphoneDefaulted, vcInstalling, shownDiarizationReady;
     private string? shownWhisperPath;
@@ -585,7 +585,6 @@ public sealed class MainViewModel : ObservableObject
     public string SetupStatus { get => setupStatus; private set { if (Set(ref setupStatus, value)) Changed(nameof(HasSetupStatus)); } }
     public bool HasSetupStatus => SetupStatus.Length > 0;
     public string Language { get => language; set => Set(ref language, value); }
-    public bool NewCloudConsent { get => newCloudConsent; set => Set(ref newCloudConsent, value); }
     public bool SelectedCloudConsent { get => selectedCloudConsent; set => Set(ref selectedCloudConsent, value); }
     public bool MicrophoneEnabled { get => microphoneEnabled; set => Set(ref microphoneEnabled, value); }
     public bool ReduceEcho { get => reduceEcho; set => Set(ref reduceEcho, value); }
@@ -620,7 +619,6 @@ public sealed class MainViewModel : ObservableObject
         {
             if (!Set(ref selectedProvider, value)) return;
             if (value is { IsCloud: true }) lastCloudProviderId = value.Id;
-            NewCloudConsent = false;
             NotifyProviderSelectionChanged();
             SaveRecordingPreferences();
         }
@@ -669,7 +667,7 @@ public sealed class MainViewModel : ObservableObject
     }
     public string ProviderHelp => SelectedProvider is { } p
         ? $"{(p.IsCloud
-            ? "Hosted on the internet: audio chunks are uploaded to NVIDIA's cloud. Requires this session's upload consent AND an NVIDIA API key. English only."
+            ? "NVIDIA cloud: recording or importing with a configured key sends all enabled audio tracks to NVIDIA. English only."
             : p.Id == "local-parakeet"
                 ? $"Runs locally on this PC (no upload, no key). {ParakeetStatus} Most accurate local option; 25 European languages, detected automatically."
                 : "Runs locally on this PC (no upload, no key). Uses your GPU through Vulkan (NVIDIA, AMD, or Intel) when a driver is present, otherwise the CPU (much slower). Any language. English chunks Whisper is unsure about are re-checked by local Parakeet when it's installed, otherwise by hosted Parakeet only if you allow NVIDIA uploads below.")} {p.TimingDescription}."
@@ -1574,6 +1572,9 @@ public sealed class MainViewModel : ObservableObject
         previousSucceeded = progress.Succeeded;
     }
 
+    internal static bool NewSessionUploadAllowed(ProviderOption provider, bool hasNvidiaKey) =>
+        provider.IsCloud && hasNvidiaKey;
+
     private async Task StartRecordingAsync()
     {
         if (SelectedProvider is not { } provider || OutputDevice is not { } output) return;
@@ -1585,12 +1586,11 @@ public sealed class MainViewModel : ObservableObject
         var name = TakeSessionName();
         var locale = Language.Trim();
         var microphoneId = MicrophoneFor(output);
-        var consent = NewCloudConsent;
+        var consent = NewSessionUploadAllowed(provider, controller.HasNvidiaKey);
         var reduceEcho = ReduceEcho;
         SaveRecordingPreferences();
         await RunAsync("Starting the explicitly selected audio devices…", async token =>
         {
-            NewCloudConsent = false;
             var session = await controller.StartRecordingAsync(name, output.Id, microphoneId, provider.Id, locale, consent, reduceEcho, token);
             ApplyMicrophoneName(session, microphoneId);
             if (sessionNameIsDefault) ResetSessionName();
@@ -1757,7 +1757,6 @@ public sealed class MainViewModel : ObservableObject
             });
             return;
         }
-        var consent = NewCloudConsent;
         SaveRecordingPreferences();
         await RunAsync("Probing the selected media file…", async token =>
         {
@@ -1766,7 +1765,7 @@ public sealed class MainViewModel : ObservableObject
             var stream = probe.Streams.Count == 1 ? probe.Streams[0] : await dialogs.ChooseStreamAsync(probe);
             if (stream is null) { SetStatus("Import not started."); return; }
             SetStatus($"Importing stream {stream.Index}. Retaining a managed original; preparing audio…");
-            NewCloudConsent = false;
+            var consent = NewSessionUploadAllowed(provider, controller.HasNvidiaKey);
             var session = await controller.ImportAudioAsync(name, path, stream.Index, provider.Id, locale, consent, token);
             if (sessionNameIsDefault) ResetSessionName();
             if (LiveFileEnabled) StartLiveFile(session.Id, avoidOverwrite: true);

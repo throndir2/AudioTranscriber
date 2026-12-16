@@ -170,13 +170,6 @@
                         <TextBlock Text="{Binding LiveFileStatus}" Classes="caption" />
                       </StackPanel>
                     </Border>
-                    <Border Classes="card warning">
-                      <StackPanel>
-                        <local:SectionHeader Text="Optional NVIDIA upload — this new session only" Foreground="#F2B3A8" />
-                        <TextBlock Classes="help" Text="If enabled, audio for this session may be sent to the selected NVIDIA-hosted ASR service. Local Parakeet never uploads." />
-                        <CheckBox IsChecked="{Binding NewCloudConsent}" AutomationProperties.Name="Explicit NVIDIA upload consent for this new session" Content="I explicitly permit NVIDIA uploads for this new session." />
-                      </StackPanel>
-                    </Border>
                   </StackPanel>
                 </ScrollViewer>
               </DockPanel>
@@ -253,8 +246,9 @@
                     </StackPanel>
                   </StackPanel>
                   <Grid Grid.Row="1" IsVisible="{Binding !EditingNotes}">
-                    <ListBox ItemsSource="{Binding NoteChoices}" SelectedItem="{Binding ActiveNote, Mode=TwoWay}" Background="Transparent" BorderThickness="0"
+                    <ListBox x:Name="NoteTasks" SelectionMode="Multiple" ItemsSource="{Binding NoteChoices}" SelectedItem="{Binding ActiveNote, Mode=TwoWay}" Background="Transparent" BorderThickness="0"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Note tasks">
+                      <ListBox.ContextMenu><ContextMenu AutomationProperties.Name="Task actions" /></ListBox.ContextMenu>
                       <ListBox.ItemTemplate>
                         <DataTemplate>
                           <StackPanel Spacing="3">
@@ -292,6 +286,7 @@
                     </TreeView>
                   </Grid>
                   <StackPanel Grid.Row="2" Margin="0,10,0,0">
+                    <TextBlock Classes="caption" Text="Shift-click a range. Right-click for task actions." IsVisible="{Binding !EditingNotes}" Margin="0,0,0,8" />
                     <Button Content="New template" Command="{Binding AddTemplateCommand}" HorizontalAlignment="Stretch" IsVisible="{Binding !EditingNotes}" />
                     <Button Content="Manage templates" Click="ManageNotesClick" HorizontalAlignment="Stretch" IsVisible="{Binding !EditingNotes}" />
                     <Button Content="Back to notes" Classes="primary" Click="ShowNotesClick" HorizontalAlignment="Stretch" IsVisible="{Binding EditingNotes}" />
@@ -516,6 +511,7 @@
                     </StackPanel>
                     <Border Classes="inset" Padding="10,8"><StackPanel Spacing="6">
                       <TextBlock Classes="caption" Text="NVIDIA API key" />
+                      <TextBlock Classes="caption" Text="With a key, starting a new NVIDIA cloud recording or import permits upload of all enabled audio tracks. Local sessions stay local unless you grant permission separately." />
                       <TextBlock Text="{Binding KeyStatus}" Classes="help" />
                       <WrapPanel><TextBox x:Name="NvidiaKeyInput" Width="280" PasswordChar="●" AutomationProperties.Name="NVIDIA key, password input, never logged" /><Button Content="Use entered key" Click="SaveKeyClick" /><Button Content="Clear key" Click="ClearKeyClick" /></WrapPanel>
                       <CheckBox Content="Remember key (encrypted for your user account)" IsChecked="{Binding RememberKey}" />

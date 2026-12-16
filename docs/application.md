@@ -1,10 +1,10 @@
 # Application orchestration
 
 **Status:** Implemented
-**Last Updated:** 2026-12-10
+**Last Updated:** 2026-12-15
 **Audience:** Contributors
-**Last verified:** 2026-12-10 against 9ba3f31
-**Code:** `src/AudioTranscriber.Application`, `src/AudioTranscriber.Core`, `src/AudioTranscriber.App`
+**Last verified:** 2026-12-15 against 2a42bfe
+**Code:** `src/AudioTranscriber.Application`, `src/AudioTranscriber.Application/AppController.cs`, `src/AudioTranscriber.Core`, `src/AudioTranscriber.App`, `src/AudioTranscriber.Storage/LibraryStore.cs`, `tests/AudioTranscriber.Application.Tests/ControllerTests.cs`
 
 `AudioTranscriber.Application` coordinates a session from capture or import
 through transcription, speaker analysis, playback, and export. The desktop
@@ -33,14 +33,18 @@ outside Core.
    reads them and writes bounded mono PCM16 chunks at 16 kHz.
 3. The controller queues recognition work for the session's selected provider.
    When diarization models are available, it also queues local speaker work.
-4. The storage layer claims eligible jobs, prioritizing chunks from an active
-   `Recording` session ahead of older queued backlogs so live transcription
-   stays responsive. The controller invokes the selected service, records the
+4. During capture, both schedulers claim only jobs for the recording session.
+   The controller checks the session again after the database claim.
+   The controller invokes the selected service, records the
    response, and commits transcript rows or speaker data. `ResplitSessionAsync`
    can also switch an existing session to a newly selected provider before
    re-transcribing.
-5. Transcript-change events tell the desktop view models to refresh. Pause,
-   resume, cancellation, and cloud consent remain explicit session operations.
+5. Transcript-change events tell the desktop view models to refresh. The controller checks upload permission for each session.
+
+When recording starts, older local Whisper and speaker jobs can yield. Active Parakeet and hosted requests can finish.
+Interrupted local jobs return to the queue without using a retry. A revoked lease cannot undo a manual pause or cancellation.
+Stopping capture releases the other sessions. Closing cancels local processing after sealing capture.
+Hosted requests, including active NVIDIA rechecks of Whisper results, retain their 65-second grace period.
 
 This flow does not select another provider after a general provider failure.
 Local Whisper has the separately documented, consent-gated low-confidence

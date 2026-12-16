@@ -71,7 +71,7 @@ public sealed class TemplatesViewModel : ObservableObject
         OpenVersionsCommand = new RelayCommand(OpenVersions, () => SelectedTemplate is not null);
         RunTemplateCommand = new RelayCommand(() => { if (SelectedTemplate is { } t) _ = RunAsync(t, manual: true); },
             () => SelectedTemplate is { IsRunning: false });
-        StopTemplateCommand = new RelayCommand(() => { if (SelectedTemplate is { } t && running.TryGetValue(t.Id, out var c)) c.Cancel(); },
+        StopTemplateCommand = new RelayCommand(() => { if (SelectedTemplate is { } t) StopTasks([t]); },
             () => SelectedTemplate is { IsRunning: true });
         BrowseOutputCommand = new AsyncCommand(BrowseOutputAsync, () => SelectedTemplate is not null);
         BrowseFolderCommand = new AsyncCommand(async () => { if (await dialogs.ChooseFolderAsync(ContextFolder) is { } folder) ContextFolder = folder; });
@@ -279,6 +279,24 @@ public sealed class TemplatesViewModel : ObservableObject
     }
     public IReadOnlyList<OutputTemplate> NoteChoices { get; private set; } = [];
     public bool NoNotes => NoteChoices.Count == 0;
+    public void SetLive(IEnumerable<OutputTemplate> tasks, bool live)
+    {
+        foreach (var task in tasks) task.AutoUpdate = live;
+        Save();
+    }
+
+    public void SetFavorites(IEnumerable<OutputTemplate> tasks, bool favorite)
+    {
+        foreach (var task in tasks) task.IsFavorite = favorite;
+        Save();
+    }
+
+    public void StopTasks(IEnumerable<OutputTemplate> tasks)
+    {
+        foreach (var task in tasks)
+            if (running.TryGetValue(task.Id, out var cancellation)) cancellation.Cancel();
+    }
+
     public OutputTemplate? ActiveNote
     {
         get => SelectedTemplate;
@@ -288,7 +306,9 @@ public sealed class TemplatesViewModel : ObservableObject
 
     private void RefreshNotes()
     {
-        NoteChoices = Templates.Where(t => t.MatchesNoteFilter(NoteFilter, NoteSearch.Trim())).ToArray();
+        var choices = Templates.Where(t => t.MatchesNoteFilter(NoteFilter, NoteSearch.Trim())).ToArray();
+        if (NoteChoices.SequenceEqual(choices) && SelectedTemplate is not null && choices.Contains(SelectedTemplate)) return;
+        NoteChoices = choices;
         Changed(nameof(NoteChoices));
         Changed(nameof(NoNotes));
         if (!EditingNotes && (SelectedTemplate is null || !NoteChoices.Contains(SelectedTemplate)))
@@ -1016,7 +1036,7 @@ public sealed class TemplatesViewModel : ObservableObject
             foreach (var template in due)
             {
                 var inputs = TemplateGraph.Inputs(template, Templates);
-                if (template.IsRunning || inputs.Any(i => i.IsRunning)) continue;
+                if (!template.AutoUpdate || template.IsRunning || inputs.Any(i => i.IsRunning)) continue;
                 if (template.UseTranscript && rows == 0) continue;
                 if (template.UseScreenshot && shot is null)
                 {

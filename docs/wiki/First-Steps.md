@@ -1,9 +1,9 @@
 # First Steps
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-11-14 against b3ed981
+**Last verified:** 2026-12-15 against 2a42bfe
 **Code:** `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.Application/AppController.cs`, `src/AudioTranscriber.Providers`
 
 The fastest path is: extract the release ZIP, run `AudioTranscriber.App.exe`, and click
@@ -48,5 +48,5 @@ If the hardware plan recommends a supported NVIDIA GPU, the app asks whether to 
 runtime and full-precision Parakeet model to run Parakeet locally on the
 GPU. Declining keeps CPU Parakeet.
 
-If you choose an NVIDIA cloud provider, you must enter a key and grant upload consent
-for that session. Review [Privacy and Uploads](Privacy-and-Uploads.md) first.
+With an NVIDIA key configured, starting a desktop recording or import with an NVIDIA cloud provider permits uploads.
+Review [Privacy and Uploads](Privacy-and-Uploads.md) first.

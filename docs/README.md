@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users, contributors, and coding agents
-**Last verified:** 2026-12-15 against dd5510f
+**Last verified:** 2026-12-15 against 2a42bfe
 **Code:** `AudioTranscriber.slnx`
 
 Start with a question in `repo-kb`. Read the cited section and follow its **Code:** paths to the source.
@@ -12,7 +12,7 @@ The pages describe implemented behavior. Sections marked Planned describe work t
 ## Page map
 
 - [Audio](audio.md): How do capture, normalization, archive recovery, and playback work?
-- [Application](application.md): Which class owns session state, job scheduling, and recognition coordination?
+- [Application](application.md): How do live recording, device changes and shutdown affect queued work?
 - [Benchmark procedure](benchmark.md): How does the local model comparison run?
 - [Cleanup](cleanup.md): Which generated files can a contributor remove safely?
 - [Diarization](diarization.md): How are speaker segments and voice profiles produced?

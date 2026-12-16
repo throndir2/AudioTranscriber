@@ -8,6 +8,19 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+### Added
+
+- Shift-click a range of Notes tasks and right-click to switch them to live or manual, stop runs, or change favorites. (#105)
+
+### Changed
+
+- A new desktop recording or import with NVIDIA cloud selected and a configured key no longer requires an extra upload checkbox. Local sessions do not opt in. (#105)
+
+### Fixed
+
+- Other sessions’ queued transcription and speaker jobs now wait during recording and resume afterward without losing progress. (#105)
+- Closing the app no longer waits up to 65 seconds before canceling local recognition. Switching Whisper between CPU and GPU retries interrupted audio. (#105)
+
 ## v0.2.18 - 2026-12-15
 
 ### Added

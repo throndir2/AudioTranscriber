@@ -22,8 +22,8 @@ public sealed class AppController : IAppController
     private const double DefaultFallbackBelowConfidence = 0.85;
     private volatile string? fallbackSuspended;
     // Parakeet on this PC's NVIDIA GPU (CUDA build in a worker process), once the user accepts the one-time download.
-    private ParakeetGpuWorker? parakeetGpu;
-    private Task? localGpuStart, cpuParakeetSetup;
+    private volatile ParakeetGpuWorker? parakeetGpu;
+    private volatile Task? localGpuStart, cpuParakeetSetup;
     private volatile string? localGpuStatus, localGpuSetupStatus, gpuOffer;
     private Task? whisperSetup;
     private volatile string? whisperSetupStatus;
@@ -84,12 +84,18 @@ public sealed class AppController : IAppController
     private Guid? microphoneTrackId;
     private volatile LocalSettings settings;
     private bool captureFaulted;
-    private bool stopping;
+    private volatile bool stopping;
+    private readonly object jobGate = new();
+    private Guid? recordingSessionId;
     private bool disposed;
     private double outputLevel, microphoneLevel;
     public LibraryStore Store { get; }
     public bool IsRecording => RecordingSessionId is not null;
-    public Guid? RecordingSessionId { get; private set; }
+    public Guid? RecordingSessionId
+    {
+        get { lock (jobGate) return recordingSessionId; }
+        private set { lock (jobGate) recordingSessionId = value; }
+    }
     public bool HasNvidiaKey { get; private set; }
     public bool DiarizationModelsReady
     {
@@ -188,7 +194,9 @@ public sealed class AppController : IAppController
 
     public void SetWhisperGpu(bool enabled)
     {
+        var changed = WhisperOnGpu != enabled;
         UpdateSettings(current => current with { WhisperUseGpu = enabled });
+        if (changed) CancelActiveJobs(lane => lane.Interruptible && lane.Job?.ProviderId == "local-whisper");
         Notify(enabled ? "Local Whisper uses the GPU (Vulkan) from its next chunk." : "Local Whisper uses the CPU from its next chunk.");
     }
 
@@ -402,11 +410,9 @@ public sealed class AppController : IAppController
         UpdateSettings(current => current with { UseGpuParakeet = enabled });
         gpuOffer = null;
         if (enabled) { StartLocalGpu(); return; }
-        if (parakeetGpu is { } running)
-        {
-            parakeetGpu = null;
-            _ = running.DisposeAsync().AsTask();
-        }
+        ParakeetGpuWorker? running;
+        lock (setupGate) running = Interlocked.Exchange(ref parakeetGpu, null);
+        if (running is not null) _ = running.DisposeAsync().AsTask();
         localGpuStatus = "Parakeet uses the CPU (you chose not to use the GPU; change it here any time).";
         StartCpuParakeetDownload();
     }
@@ -461,9 +467,15 @@ public sealed class AppController : IAppController
             var started = new ParakeetGpuWorker(worker, host, parent, gpu.Index);
             try { await started.StartAsync(TimeSpan.FromMinutes(5), token); }
             catch { await started.DisposeAsync(); throw; }
-            if (settings.UseGpuParakeet != true) { await started.DisposeAsync(); return; }
-            parakeetGpu = started;
-            localGpuStatus = $"Parakeet is running on {gpu.Name} (loaded in {started.LoadMilliseconds / 1000.0:0.0} s). No audio leaves this PC.";
+            lock (setupGate)
+            {
+                if (settings.UseGpuParakeet == true && !stopping && !token.IsCancellationRequested)
+                {
+                    parakeetGpu = started;
+                    localGpuStatus = $"Parakeet is running on {gpu.Name} (loaded in {started.LoadMilliseconds / 1000.0:0.0} s). No audio leaves this PC.";
+                }
+            }
+            if (parakeetGpu != started) { await started.DisposeAsync(); return; }
             Store.ReleaseProviderJobs(SherpaParakeetProvider.ProviderId);
             wake.Release();
             Notify(localGpuStatus);
@@ -479,9 +491,9 @@ public sealed class AppController : IAppController
         finally { localGpuSetupStatus = null; }
     }
 
-    private void OnGpuFailed(string reason)
+    private void OnGpuFailed(ParakeetGpuWorker failed, string reason)
     {
-        if (Interlocked.Exchange(ref parakeetGpu, null) is not { } failed) return;
+        if (Interlocked.CompareExchange(ref parakeetGpu, null, failed) != failed) return;
         _ = failed.DisposeAsync().AsTask();
         localGpuStatus = "Parakeet stopped working on the GPU (" + reason + "). The CPU model is used until the app restarts.";
         Notify(localGpuStatus, true);
@@ -597,6 +609,9 @@ public sealed class AppController : IAppController
                 PauseSplitAfterMilliseconds: LivePauseSplitAfterMilliseconds, SessionOffsetTicks: offsetTicks,
                 PauseMilliseconds: PhrasePauseMilliseconds), cancellationToken);
             Store.SetSessionState(session.Id, "Recording");
+            CancelActiveJobs(lane => lane.Interruptible && lane.Session != session.Id);
+            wake.Release();
+            Notify("Live recording has priority. Other sessions' queued transcription and speaker jobs resume when recording stops.");
             Notify((offsetTicks > 0 ? $"Continuing \"{session.Name}\" at {Clock(offsetTicks)}: recording" : "Recording") +
                 (external is null ? " selected Windows output" : " " + external) +
                 (microphoneDeviceId is null ? ". Local microphone is not captured." : " and a separate microphone track."));
@@ -613,6 +628,7 @@ public sealed class AppController : IAppController
                 {
                     captureFeeds.Clear();
                     RecordingSessionId = null;
+                    wake.Release();
                     if (offsetTicks > 0)
                         UpdateCaptureCheckpoint(() => Store.SetSessionState(session.Id, session.State, session.Error));
                     else
@@ -2447,8 +2463,11 @@ public sealed class AppController : IAppController
 
     private void CancelActiveJobs(Func<JobLane, bool> predicate)
     {
-        foreach (var lane in new[] { speechLane, speakerLane })
-            if (predicate(lane)) lane.Cancellation?.Cancel();
+        lock (jobGate)
+        {
+            foreach (var lane in new[] { speechLane, speakerLane })
+                if (lane.Cancellation is { } cancellation && predicate(lane)) _ = cancellation.CancelAsync();
+        }
     }
 
     private async Task SchedulerAsync(JobLane lane, string? provider, string? excludeProvider)
@@ -2457,7 +2476,7 @@ public sealed class AppController : IAppController
         while (!shutdown.IsCancellationRequested && !stopping)
         {
             StoredJob? job;
-            try { job = Store.ClaimNextJob(provider, excludeProvider); }
+            try { job = Store.ClaimNextJob(provider, excludeProvider, RecordingSessionId); }
             catch (Exception error) when (error is Microsoft.Data.Sqlite.SqliteException or IOException or UnauthorizedAccessException)
             {
                 Notify("The durable job queue is unavailable; capture retains its own originals. " + error.Message, true);
@@ -2471,12 +2490,24 @@ public sealed class AppController : IAppController
                 catch (OperationCanceledException) when (shutdown.IsCancellationRequested) { break; }
                 continue;
             }
-            lane.Session = job.SessionId;
-            lane.Cloud = job.Cloud;
             using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token);
-            lane.Cancellation = cancellation;
+            lock (jobGate)
+            {
+                // Capture can start while SQLite claims a job. Do not start a stale claim.
+                if (!stopping && (recordingSessionId is null || recordingSessionId == job.SessionId))
+                {
+                    lane.Job = job;
+                    lane.Interruptible = job.ProviderId is "local-whisper" or DiarizationProvider;
+                    lane.Cancellation = cancellation;
+                }
+            }
             try
             {
+                if (lane.Job is null)
+                {
+                    Store.DeferJob(job, "Waiting for live recording or shutdown.", TimeSpan.Zero);
+                    continue;
+                }
                 lane.Task = ProcessJobAsync(job, cancellation.Token);
                 await lane.Task;
             }
@@ -2495,10 +2526,14 @@ public sealed class AppController : IAppController
             }
             finally
             {
-                lane.Task = null;
-                lane.Cancellation = null;
-                lane.Session = null;
-                lane.Cloud = false;
+                lock (jobGate)
+                {
+                    lane.Task = null;
+                    lane.Cancellation = null;
+                    lane.Job = null;
+                    lane.HostedFallback = false;
+                    lane.Interruptible = false;
+                }
             }
         }
     }
@@ -2542,24 +2577,27 @@ public sealed class AppController : IAppController
                 return;
             }
             // The GPU worker, when running, decodes without the CPU model.
-            if (job.ProviderId == SherpaParakeetProvider.ProviderId && providerOverride is null && parakeetGpu is null && !ParakeetModelReady)
+            if (job.ProviderId == SherpaParakeetProvider.ProviderId && providerOverride is null && parakeetGpu is null)
             {
-                if (settings.UseGpuParakeet == true && GpuParakeetInstalled && localGpuStart is null)
+                if (settings.UseGpuParakeet == true && localGpuStart is null && GpuParakeetInstalled)
                     StartLocalGpu();
-                if (localGpuStart is { IsCompleted: false })
+                if (settings.UseGpuParakeet == true && localGpuStart is { IsCompleted: false } && GpuParakeetInstalled)
                 {
                     Store.DeferJob(job, "Loading Parakeet onto your GPU; transcription starts automatically.", TimeSpan.FromSeconds(15));
                     if (parakeetGpu is not null) Store.ReleaseProviderJobs(SherpaParakeetProvider.ProviderId);
                     return;
                 }
-                if (modelSetup is { IsCompleted: false } || cpuParakeetSetup is { IsCompleted: false })
+                if (parakeetGpu is null && !ParakeetModelReady)
                 {
-                    Store.DeferJob(job, "Waiting for the Parakeet model download to finish; transcription starts automatically.", TimeSpan.FromSeconds(60));
-                    if (ParakeetModelReady || parakeetGpu is not null) Store.ReleaseProviderJobs(SherpaParakeetProvider.ProviderId);
+                    if (modelSetup is { IsCompleted: false } || cpuParakeetSetup is { IsCompleted: false })
+                    {
+                        Store.DeferJob(job, "Waiting for the Parakeet model download to finish; transcription starts automatically.", TimeSpan.FromSeconds(60));
+                        if (ParakeetModelReady || parakeetGpu is not null) Store.ReleaseProviderJobs(SherpaParakeetProvider.ProviderId);
+                        return;
+                    }
+                    Store.FailJob(job, "The Parakeet model is not installed. Install it from Privacy / models (or choose Local Whisper); this audio is transcribed afterward.", "Blocked");
                     return;
                 }
-                Store.FailJob(job, "The Parakeet model is not installed. Install it from Privacy / models (or choose Local Whisper); this audio is transcribed afterward.", "Blocked");
-                return;
             }
             if (await IsSilentChunkAsync(chunk, cancellationToken))
             {
@@ -2593,6 +2631,8 @@ public sealed class AppController : IAppController
                 checked(chunk.StartSample - window.CoreStartSample),
                 checked(source.SourceFrameOffset - Core.AudioTime.Scale(window.CoreStartSample, source.SourceFormat.SampleRate, 16000)));
             var result = NormalizeResult(await provider.TranscribeAsync(request, cancellationToken));
+            // A recheck may already have sent audio to a hosted provider. Do not replay it for priority changes.
+            lock (jobGate) speechLane.Interruptible = false;
             object? fallbackEvidence = null;
             string? fallbackNote = null;
             if (await RunConfidenceFallbackAsync(job, request, result, cancellationToken) is { } fallback)
@@ -2644,8 +2684,12 @@ public sealed class AppController : IAppController
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            Store.FailJob(job, "Interrupted; the durable source remains available.",
-                shutdown.IsCancellationRequested || Volatile.Read(ref leaseLost) != 0 ? "Pending" : "Paused");
+            // Explicit pause and cancel already revoked the lease, so this cannot undo either choice.
+            if (!job.Cloud && Volatile.Read(ref leaseLost) == 0)
+                Store.DeferJob(job, "Interrupted; queued for later.", TimeSpan.Zero);
+            else
+                Store.FailJob(job, "Interrupted; the durable source remains available.",
+                    shutdown.IsCancellationRequested || Volatile.Read(ref leaseLost) != 0 ? "Pending" : "Paused");
         }
         catch (TranscriptionProviderException error)
         {
@@ -2705,7 +2749,16 @@ public sealed class AppController : IAppController
             target = CreateProvider(SherpaParakeetProvider.ProviderId);
         else if (!HasNvidiaKey || fallbackSuspended is not null || settings.CloudBlockReason is not null ||
             !IsFallbackLanguage(job.Language) || !Store.GetSession(job.SessionId).CloudConsent) return null;
-        else target = CreateProvider(FallbackProviderId);
+        else
+        {
+            lock (jobGate)
+            {
+                if (stopping) return null;
+                cancellationToken.ThrowIfCancellationRequested();
+                speechLane.HostedFallback = true;
+            }
+            target = CreateProvider(FallbackProviderId);
+        }
         try { return (target, NormalizeResult(await target.TranscribeAsync(request, cancellationToken)), score, threshold); }
         catch (TranscriptionProviderException error)
         {
@@ -2937,7 +2990,9 @@ public sealed class AppController : IAppController
 
     private ITranscriptionProvider CreateProvider(string id)
     {
-        var cacheKey = id == "local-whisper" ? id + ":" + settings.WhisperModelPath + ":" + (WhisperOnGpu ? "gpu" : "cpu") : id;
+        var model = settings.WhisperModelPath;
+        var useGpu = id == "local-whisper" && WhisperOnGpu;
+        var cacheKey = id == "local-whisper" ? id + ":" + model + ":" + (useGpu ? "gpu" : "cpu") : id;
         if (providerCache.TryGetValue(cacheKey, out var existing)) return existing;
         if (id == "local-whisper")
         {
@@ -2947,20 +3002,20 @@ public sealed class AppController : IAppController
                 providerCache.Remove(old);
             }
         }
-        var provider = MakeProvider(id);
+        var provider = MakeProvider(id, model, useGpu);
         providerCache.Add(cacheKey, provider);
         return provider;
     }
 
-    private ITranscriptionProvider MakeProvider(string id)
+    private ITranscriptionProvider MakeProvider(string id, string? model, bool useGpu)
     {
         if (providerOverride is not null) return providerOverride(id);
         if (id == "local-whisper")
         {
-            if (string.IsNullOrWhiteSpace(settings.WhisperModelPath))
+            if (string.IsNullOrWhiteSpace(model))
                 throw new TranscriptionProviderException(new(ProviderErrorCode.ModelUnavailable,
                     "No local Whisper model is installed yet. Install the recommended model from Privacy / models; this audio is transcribed automatically afterward. No cloud fallback was used."));
-            return new LocalWhisperProvider(settings.WhisperModelPath, WhisperOnGpu);
+            return new LocalWhisperProvider(model, useGpu);
         }
         if (id == SherpaParakeetProvider.ProviderId)
             return new SherpaParakeetProvider(ParakeetModelDirectory, gpu: () => parakeetGpu, gpuFailed: OnGpuFailed);
@@ -3049,16 +3104,16 @@ public sealed class AppController : IAppController
     {
         if (disposed) return;
         disposed = true;
+        stopping = true;
         try { await StopRecordingAsync(CancellationToken.None); }
         finally
         {
-            stopping = true;
             try
             {
-                Notify("Closing: finishing the current recognition response before checkpointing remaining work.");
-                var active = new[] { speechLane.Task, speakerLane.Task }.OfType<Task>().ToArray();
-                if (active.Length > 0)
-                    await Task.WhenAny(Task.WhenAll(active), Task.Delay(TimeSpan.FromSeconds(65)));
+                Notify("Closing: saving unfinished local jobs for the next start.");
+                CancelActiveJobs(lane => !lane.Cloud && !lane.HostedFallback);
+                if (speechLane.Cloud || speechLane.HostedFallback)
+                    await Task.WhenAny(scheduler, Task.Delay(TimeSpan.FromSeconds(65)));
                 await shutdown.CancelAsync();
                 wake.Release();
                 await Task.WhenAll(scheduler, speakerScheduler);
@@ -3106,15 +3161,26 @@ public sealed class AppController : IAppController
     private sealed class JobLane
     {
         public volatile Task? Task;
-        public volatile CancellationTokenSource? Cancellation;
-        public Guid? Session;
-        public volatile bool Cloud;
+        public CancellationTokenSource? Cancellation;
+        public volatile StoredJob? Job;
+        public Guid? Session => Job?.SessionId;
+        public bool Cloud => Job?.Cloud == true;
+        public volatile bool HostedFallback;
+        public bool Interruptible;
     }
     private sealed class WakeSignal
     {
         public SemaphoreSlim Speech { get; } = new(0);
         public SemaphoreSlim Speaker { get; } = new(0);
-        public void Release() { Speech.Release(); Speaker.Release(); }
+        public void Release()
+        {
+            // One pending signal per lane is enough, even after a long import.
+            lock (this)
+            {
+                if (Speech.CurrentCount == 0) Speech.Release();
+                if (Speaker.CurrentCount == 0) Speaker.Release();
+            }
+        }
     }
     private sealed class ConsentReader(LibraryStore store) : ICloudConsentStore
     {

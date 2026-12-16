@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 19b53cd
+**Last verified:** 2026-12-15 against 2a42bfe
 **Code:** `src/AudioTranscriber.Providers`, `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.Application/AppController.cs`
 
 Scenequill is source-language ASR only. It does not translate, use chat prompts
@@ -80,7 +80,7 @@ Optional hosted routes are `nvidia-parakeet-tdt-v3`, `nvidia-canary`, and
 route; Canary and hosted Whisper return coarse input intervals. These routes do not
 advertise native diarization in this app.
 
-NVIDIA upload requires a key and explicit per-session consent. Account quota, endpoint
+Starting a desktop recording or import with NVIDIA cloud selected and a configured key grants permission for that session. Account quota, endpoint
 availability, logging, and terms are NVIDIA's. Authentication, permission, quota, or
 resource errors need attention; the app does not silently reroute.
 

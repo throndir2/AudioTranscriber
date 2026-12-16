@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users
-**Last verified:** 2026-12-15 against 19b53cd
-**Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Integrations`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Discord`
+**Last verified:** 2026-12-15 against 2a42bfe
+**Code:** `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.App/MainWindow.axaml`, `src/AudioTranscriber.App`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Integrations`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Discord`
 
 Scenequill is a Windows and Linux desktop application. A selected render endpoint
 captures audio played to that endpoint, not every other output device. A local
@@ -29,7 +29,9 @@ Automatic updates are off by default. If enabled, release builds check `api.gith
 request carries no audio, transcripts, credentials, or identifiers beyond what any
 HTTPS request reveals. Check manually or change the setting in Privacy / models → Updates.
 
-Each session requires explicit permission before its audio is sent to NVIDIA.
+Each session requires permission before its audio is sent to NVIDIA.
+Starting a new desktop recording or import with NVIDIA cloud selected and an active or remembered key grants that permission.
+Saving a key alone does not grant access to existing or local sessions.
 This includes each enabled track, so separately transcribing microphone and
 output audio submits both tracks. Permission is checked for each outgoing job.
 Revocation stops future submissions; it cannot recall audio already received by
