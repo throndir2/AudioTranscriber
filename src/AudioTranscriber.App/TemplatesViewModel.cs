@@ -38,7 +38,7 @@ public sealed class TemplatesViewModel : ObservableObject
     private DateTime tableStamp;
     private char tableSeparator = TemplateTable.DefaultSeparator;
     private bool tablePending;
-    private const int CurrentLibraryVersion = 2;
+    private const int CurrentLibraryVersion = 3;
     private string contextFolder = "", pinnedFiles = "", connectionStatus = "", targetDescription = "No session selected.";
     private string captureTarget = "", captureCaption = "No screenshot taken yet.";
     private int captureMaxWidth = ScreenCapture.DefaultMaxWidth;
@@ -210,6 +210,7 @@ public sealed class TemplatesViewModel : ObservableObject
             if (template.ConnectionId == id) return;
             template.ConnectionId = id;
             Changed();
+            Changed(nameof(NoteConnection));
         }
     }
 
@@ -233,11 +234,67 @@ public sealed class TemplatesViewModel : ObservableObject
             if (!Set(ref selectedTemplate, value)) return;
             Changed(nameof(HasTemplate));
             Changed(nameof(SelectedTemplateConnectionId));
+            Changed(nameof(ActiveNote));
+            Changed(nameof(NoteConnection));
             RebuildInputOptions();
             if (value is not null && selectedNode?.Template != value) SelectNode(value);
+            CommandManager.InvalidateRequerySuggested();
         }
     }
     public bool HasTemplate => SelectedTemplate is not null;
+
+    private string noteFilter = "All", noteSearch = "";
+    private bool editingNotes;
+    public IReadOnlyList<string> NoteFilters { get; } = ["All", "DM", "Player", "Favorites"];
+    public bool EditingNotes
+    {
+        get => editingNotes;
+        set
+        {
+            if (!Set(ref editingNotes, value)) return;
+            if (value)
+            {
+                SelectedTemplate ??= selectedNode?.Template ?? Templates.FirstOrDefault();
+                return;
+            }
+            if (SelectedTemplate is { } t && !NoteChoices.Contains(t))
+            {
+                noteSearch = "";
+                noteFilter = "All";
+                Changed(nameof(NoteSearch));
+                Changed(nameof(NoteFilter));
+            }
+            RefreshNotes();
+        }
+    }
+    public string NoteFilter
+    {
+        get => noteFilter;
+        set { if (value != null && Set(ref noteFilter, value)) RefreshNotes(); }
+    }
+    public string NoteSearch
+    {
+        get => noteSearch;
+        set { if (Set(ref noteSearch, value ?? "")) RefreshNotes(); }
+    }
+    public IReadOnlyList<OutputTemplate> NoteChoices { get; private set; } = [];
+    public bool NoNotes => NoteChoices.Count == 0;
+    public OutputTemplate? ActiveNote
+    {
+        get => SelectedTemplate;
+        set { if (value is not null) SelectedTemplate = value; }
+    }
+    public LlmConnection? NoteConnection => SelectedTemplate is { } t ? ConnectionFor(t) : null;
+
+    private void RefreshNotes()
+    {
+        NoteChoices = Templates.Where(t => t.MatchesNoteFilter(NoteFilter, NoteSearch.Trim())).ToArray();
+        Changed(nameof(NoteChoices));
+        Changed(nameof(NoNotes));
+        if (!EditingNotes && (SelectedTemplate is null || !NoteChoices.Contains(SelectedTemplate)))
+            SelectedTemplate = NoteChoices.FirstOrDefault();
+        Changed(nameof(ActiveNote));
+    }
 
     // ---------- folder tree ----------
 
@@ -250,6 +307,7 @@ public sealed class TemplatesViewModel : ObservableObject
 
     private void RebuildTree()
     {
+        RefreshNotes();
         var top = new List<TemplateTreeNode>();
         var folders = new Dictionary<string, TemplateTreeNode>(StringComparer.OrdinalIgnoreCase);
         List<TemplateTreeNode> ChildrenOf(string path)
@@ -493,6 +551,11 @@ public sealed class TemplatesViewModel : ObservableObject
             AddMissing(OutputTemplate.SceneTemplates());
             dirty = true;
         }
+        if (saved.LibraryVersion is 1 or 2)
+        {
+            AddMissing([OutputTemplate.NpcDialogue()]);
+            dirty = true;
+        }
         if (!File.Exists(TablePath)) dirty = true;
         selectedTemplate = Templates.FirstOrDefault();
     }
@@ -503,6 +566,7 @@ public sealed class TemplatesViewModel : ObservableObject
         {
             if (e.PropertyName is not (nameof(OutputTemplate.Status) or nameof(OutputTemplate.IsRunning) or nameof(OutputTemplate.Summary))) dirty = true;
             if (item is OutputTemplate && e.PropertyName is nameof(OutputTemplate.Folder) or nameof(OutputTemplate.IsFavorite)) QueueTreeRebuild();
+            if (!EditingNotes && item is OutputTemplate && e.PropertyName == nameof(OutputTemplate.Name)) RefreshNotes();
         };
         list.Add(item);
     }
@@ -663,6 +727,7 @@ public sealed class TemplatesViewModel : ObservableObject
 
     private void RefreshChoiceLabels()
     {
+        Changed(nameof(NoteConnection));
         foreach (var choice in ConnectionChoices)
             choice.Label = choice.Id == Guid.Empty
                 ? DefaultConnection is { } fallback ? $"Default ({fallback.Name})" : "Default"
@@ -783,6 +848,7 @@ public sealed class TemplatesViewModel : ObservableObject
 
     private void AddTemplate(OutputTemplate template)
     {
+        EditingNotes = true;
         Track(template, Templates);
         SelectedTemplate = template;
         dirty = true;

@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 54110a0
+**Last verified:** 2026-12-15 against dd5510f
 **Code:** `src/AudioTranscriber.App/AppUpdater.cs`, `src/AudioTranscriber.App/MainViewModel.cs`, `src/AudioTranscriber.App/MainWindow.axaml.cs`, `tests/AudioTranscriber.App.Tests/AppUpdaterTests.cs`
 
 From v0.2.17, the updater checks `throndir2/Scenequill` and prefers Scenequill filenames.
@@ -21,7 +21,7 @@ For a manual check, select **Privacy / models → Updates → Check for updates 
 
 With **Automatically download new releases and install them when the app closes** on,
 the app checks shortly after startup and every six hours. Windows downloads
-`AudioTranscriber-<tag>-win-x64.zip` into `%LOCALAPPDATA%\AudioTranscriber.Updates`.
+`Scenequill-<tag>-win-x64.zip` into `%LOCALAPPDATA%\AudioTranscriber.Updates`.
 Linux selects a tarball or a package that matches the installation.
 
 The download is verified against at least one SHA-256 source: GitHub's asset digest or

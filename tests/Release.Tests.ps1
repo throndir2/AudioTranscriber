@@ -12,8 +12,9 @@ foreach ($assetName in @($names.WinZip, $names.WinSetup, $names.LinuxTar, $names
 }
 function New-MockAssets([object]$Names) {
     $assets = @()
-    foreach ($assetName in @($Names.WinZip, $Names.WinSetup, $Names.LinuxTar, $Names.Deb, $Names.Rpm)) {
-        $hash = $script:hashes[$assetName]
+    foreach ($assetName in $Names.Files.Where({ !$_.EndsWith('.sha256') })) {
+        $source = $Names.Legacy[$assetName] ?? $assetName
+        $hash = $script:hashes[$source]
         $text = "$hash  $assetName`n"
         $assets += [pscustomobject]@{ name = $assetName; state = 'uploaded'; size = 123; digest = "sha256:$hash"; label = $null }
         $assets += [pscustomobject]@{ name = "$assetName.sha256"; state = 'uploaded'; size = [Text.Encoding]::UTF8.GetByteCount($text); digest = 'sha256:' + (Get-TextHash $text); label = $null }
@@ -47,6 +48,13 @@ function Expect-Draft([object]$Release) { Expect-Api GET 'releases/tags/v0.1.0' 
 function Assert-Equal([object]$Actual, [object]$Expected) { if ($Actual -cne $Expected) { throw "Expected '$Expected'; received '$Actual'." } }
 function Assert-Throws([scriptblock]$Action, [string]$Message) { try { & $Action | Out-Null } catch { if ($_.Exception.Message -notlike "*$Message*") { throw }; return }; throw "Expected failure containing '$Message'." }
 function Test-Case([string]$Name, [scriptblock]$Action) { $script:requests = [Collections.Generic.Queue[object]]::new(); & $Action; Assert-Equal $script:requests.Count 0; Write-Host "PASS $Name" }
+
+Test-Case 'Older clients must be able to skip the bridge release' {
+    $withoutZip = [pscustomobject]@{ assets = @($draft.assets | Where-Object name -ne 'AudioTranscriber-v0.1.0-win-x64.zip') }
+    Assert-Equal (Test-CompleteReleaseAssets $withoutZip $names) $false
+    $withoutRpm = [pscustomobject]@{ assets = @($draft.assets | Where-Object name -notmatch '\.rpm(\.sha256)?$') }
+    Assert-Equal (Test-CompleteReleaseAssets $withoutRpm $names) $true
+}
 
 Test-Case 'Published release uses the tag endpoint directly' { Expect-Api GET 'releases/tags/v0.1.0' $published; Assert-Equal (Get-OwnedRelease $version $commit).id 42 }
 Test-Case 'Draft omitted by the tag endpoint is discovered' { Expect-Draft $draft; Assert-Equal (Get-OwnedRelease $version $commit).id 42 }

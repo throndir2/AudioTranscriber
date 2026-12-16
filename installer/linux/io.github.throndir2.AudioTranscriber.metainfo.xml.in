@@ -8,7 +8,7 @@
     <p>It keeps recordings and transcripts on the local computer unless an external provider is explicitly configured and approved.</p>
   </description>
   <launchable type="desktop-id">audiotranscriber.desktop</launchable>
-  <url type="homepage">https://github.com/throndir2/AudioTranscriber</url>
+  <url type="homepage">https://github.com/throndir2/Scenequill</url>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>LicenseRef-Proprietary</project_license>
   <developer id="io.github.throndir2">

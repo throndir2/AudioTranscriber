@@ -67,6 +67,24 @@ public partial class MainWindow : Window
         viewModel.Templates.SetKey("");
     }
 
+    private void EditNotesClick(object? sender, RoutedEventArgs e)
+    {
+        viewModel.Templates.EditingNotes = true;
+        NoteEditor.ScrollToHome();
+    }
+
+    private void ManageNotesClick(object? sender, RoutedEventArgs e)
+    {
+        viewModel.Templates.EditingNotes = true;
+        Dispatcher.UIThread.Post(() => NoteManagement.BringIntoView(), DispatcherPriority.Background);
+    }
+
+    private void ShowNotesClick(object? sender, RoutedEventArgs e)
+    {
+        viewModel.Templates.EditingNotes = false;
+        NoteEditor.ScrollToHome();
+    }
+
     private void OpenConnectionsClick(object? sender, RoutedEventArgs e)
     {
         ModelsTab.IsSelected = true;

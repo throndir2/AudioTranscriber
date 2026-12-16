@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 54110a0
+**Last verified:** 2026-12-15 against dd5510f
 **Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Storage`
 
 These checked-in pages are the source documents. The optional wiki mirror is not
@@ -21,10 +21,10 @@ available: its Git repository returns "Repository not found".
 - [Limits](Limits-and-Known-Gaps.md): What limits must users understand?
 - [MCP hooks](MCP-Hooks.md): How can an agent drive the engine or window?
 - [Managing sessions](Managing-Sessions.md): How does a user save, reopen, or delete sessions?
-- [Output templates](Output-Templates.md): How do players and DMs create notes and scene prompts in Scenequill?
+- [Notes and templates](Output-Templates.md): How do I filter tasks, read live notes, and edit templates?
 - [Privacy and uploads](Privacy-and-Uploads.md): Which features send data to a hosted provider?
 - [Recording and importing](Recording-and-Importing.md): How does a user capture devices or import media?
-- [Releasing](Releasing.md): How are public release packages produced?
+- [Releasing](Releasing.md): Which Scenequill downloads and compatibility copies are published?
 - [Speakers and voice library](Speakers-and-Voice-Library.md): How does a user name and remember speakers?
 - [Transcription providers](Transcription-Providers.md): How does a user select a local or hosted recognizer?
 - [Transcripts and search](Transcripts-and-Search.md): How does a user correct, search, play, and export text?

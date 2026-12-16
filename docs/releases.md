@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Contributors
-**Last verified:** 2026-12-15 against 54110a0
-**Code:** `.github/workflows/release.yml`, `scripts/Release.ps1`, `scripts/Publish.ps1`, `scripts/Setup.ps1`, `installer`
+**Last verified:** 2026-12-15 against dd5510f
+**Code:** `.github/workflows/release.yml`, `scripts/Release.ps1`, `scripts/Publish.ps1`, `scripts/Setup.ps1`, `installer`, `tests/Release.Tests.ps1`, `src/AudioTranscriber.App/AppUpdater.cs`
 
 **Build and publish all releases locally.** Do not run `.github\workflows\release.yml` in GitHub Actions; this repository is on a free plan and must not spend GitHub Actions minutes. The workflow has no tag-push trigger (`workflow_dispatch` only) so pushing a version tag never starts a hosted run.
 
@@ -108,13 +108,17 @@ inventory. It does not install or execute the application.
 
 ## Release assets and reruns
 
-Each GitHub Release receives exactly these workflow-owned assets (each with a matching `.sha256` file):
+From v0.2.18, each release uses these Scenequill downloads (each with a matching `.sha256` file):
 
-- `AudioTranscriber-<tag>-win-x64.zip` (kept for the existing auto-updater)
-- `AudioTranscriber-<tag>-win-x64-setup.exe` (per-user NSIS installer; unsigned)
-- `AudioTranscriber-<tag>-linux-x64.tar.gz` (portable folder plus install/uninstall scripts)
-- `audiotranscriber_<version>_amd64.deb`
-- `audiotranscriber-<version>-1.x86_64.rpm`
+- `Scenequill-<tag>-win-x64.zip` (Windows updater)
+- `Scenequill-<tag>-win-x64-setup.exe` (per-user NSIS installer; unsigned)
+- `Scenequill-<tag>-linux-x64.tar.gz` (portable folder plus install/uninstall scripts)
+- `scenequill_<version>_amd64.deb`
+- `scenequill-<version>-1.x86_64.rpm` (when `rpmbuild` is available)
+
+The updater checks only the latest release. Users can skip v0.2.17, which first accepted both names.
+Publish identical ZIP, tarball, DEB and available RPM copies under the old AudioTranscriber names.
+Each copy needs its own checksum file with its exact filename. Only the setup program needs no copy.
 
 The Windows ZIP contains the complete Windows x64 distribution and a
 `BUILD-PROVENANCE.json` identifying its tag, commit, SDK, and platform. The setup
@@ -146,7 +150,7 @@ so a missing tag lookup falls back to the authenticated, paginated release list.
 Ambiguous duplicate releases for the same tag are rejected. All asset digests and checksum contents are verified using GitHub's SHA256 asset
 metadata before publishing. Assets are uploaded without a GitHub display `label`
 so the GitHub Release page shows each asset's full filename (including version
-and platform, such as `AudioTranscriber-<tag>-win-x64-setup.exe`) rather than a
+and platform, such as `Scenequill-<tag>-win-x64-setup.exe`) rather than a
 hash string. The remote tag is checked again immediately before and after
 publication.
 

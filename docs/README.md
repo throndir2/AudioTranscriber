@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users, contributors, and coding agents
-**Last verified:** 2026-12-15 against 54110a0
+**Last verified:** 2026-12-15 against dd5510f
 **Code:** `AudioTranscriber.slnx`
 
 Start with a question in `repo-kb`. Read the cited section and follow its **Code:** paths to the source.
@@ -19,7 +19,7 @@ The pages describe implemented behavior. Sections marked Planned describe work t
 - [MCP](mcp.md): How do agents control the headless engine and desktop window?
 - [Privacy](privacy.md): When can audio leave the computer, and where are credentials stored?
 - [Providers](providers.md): How do local and hosted speech providers process recognition requests?
-- [Releases](releases.md): How are release versions, packages, and updates built?
+- [Releases](releases.md): How are Scenequill downloads and older update filenames packaged?
 - [Storage](storage.md): How do SQLite transactions store sessions, jobs, transcripts, and voice profiles?
 - [Usage](usage.md): How do I record, transcribe, run scene prompts, export notes, or [update Scenequill](wiki/Updates-and-Closing.md)?
 - [Validation](validation.md): Which local validation limits and evidence apply?

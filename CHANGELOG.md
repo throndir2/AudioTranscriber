@@ -8,6 +8,15 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+### Added
+
+- “DM: What should I say next?” gives guidance on an NPC’s motives, tone, and reactions over several exchanges, even when the transcript lags behind play. (#102)
+
+### Changed
+
+- The Templates tab is now Notes. Search tasks, filter by DM, Player or Favorites, and read results beside the list. Manage templates keeps the full editor. (#102)
+- Choose Scenequill downloads for new installations. Older apps can update directly using identical files with the AudioTranscriber name. (#102)
+
 ## v0.2.17 - 2026-12-15
 
 ### Changed

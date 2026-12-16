@@ -3,20 +3,20 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 19b53cd
+**Last verified:** 2026-12-15 against dd5510f
 **Code:** `installer`, `scripts/Release.ps1`, `src/AudioTranscriber.App/AppUpdater.cs`, `src/AudioTranscriber.App/Prerequisites.cs`
 
 Scenequill runs on Windows x64 and Linux x64. Every
-[release](https://github.com/throndir2/AudioTranscriber/releases/latest) has one download
+[release](https://github.com/throndir2/Scenequill/releases/latest) has one download
 per system, each with a matching `.sha256` file. Builds are unsigned.
 
 | System | Asset | Install |
 | --- | --- | --- |
-| Windows 10/11 | `AudioTranscriber-<tag>-win-x64-setup.exe` | Run it. Installs for your user into `%LOCALAPPDATA%\Programs\AudioTranscriber` with a Start menu shortcut and an uninstaller (Settings → Apps). Add `/S` for a silent install. |
-| Windows (portable) | `AudioTranscriber-<tag>-win-x64.zip` | Extract to a folder you can write to and run `AudioTranscriber.App.exe`. Keep the whole folder together. |
-| Ubuntu, Debian, Mint, Pop!_OS | `audiotranscriber_<version>_amd64.deb` | `sudo apt install ./audiotranscriber_<version>_amd64.deb` |
-| Fedora, openSUSE, RHEL | `audiotranscriber-<version>-1.x86_64.rpm` | `sudo dnf install ./audiotranscriber-<version>-1.x86_64.rpm` (`zypper install` on openSUSE) |
-| Any other Linux | `AudioTranscriber-<tag>-linux-x64.tar.gz` | Extract, then `./install.sh` (home-folder install) or `./install.sh --system` (`/opt`, uses sudo). `./uninstall.sh` removes it. |
+| Windows 10/11 | `Scenequill-<tag>-win-x64-setup.exe` | Run it. Installs for your user into `%LOCALAPPDATA%\Programs\AudioTranscriber` with a Start menu shortcut and an uninstaller (Settings → Apps). Add `/S` for a silent install. |
+| Windows (portable) | `Scenequill-<tag>-win-x64.zip` | Extract to a folder you can write to and run `AudioTranscriber.App.exe`. Keep the whole folder together. |
+| Ubuntu, Debian, Mint, Pop!_OS | `scenequill_<version>_amd64.deb` | `sudo apt install ./scenequill_<version>_amd64.deb` |
+| Fedora, openSUSE, RHEL | `scenequill-<version>-1.x86_64.rpm` | `sudo dnf install ./scenequill-<version>-1.x86_64.rpm` (`zypper install` on openSUSE) |
+| Any other Linux | `Scenequill-<tag>-linux-x64.tar.gz` | Extract, then `./install.sh` (home-folder install) or `./install.sh --system` (`/opt`, uses sudo). `./uninstall.sh` removes it. |
 
 The packages bundle the .NET runtime, FFmpeg/FFprobe, SQLite and the speech/speaker
 runtimes. System prerequisites can still be required. The packages also
@@ -62,7 +62,7 @@ scripts from the installed application folder.
 
 ## Updates
 
-Automatic updates are off by default. Download names still use AudioTranscriber for compatibility. With
+Automatic updates are off by default. Choose Scenequill downloads. Files with the old name support older updaters. With
 automatic updates on, the app downloads and verifies the new version in the background,
 then installs it when the app closes or when you choose **Restart to update**:
 
