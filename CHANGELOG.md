@@ -8,6 +8,9 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+### Changed
+- Notes now converts PDF references to Markdown with page headings and bullet lists on your computer. (#119)
+
 ## v0.2.24 - 2026-12-15
 
 ### Added

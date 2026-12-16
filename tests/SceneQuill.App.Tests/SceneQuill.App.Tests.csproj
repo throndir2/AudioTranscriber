@@ -10,6 +10,7 @@
   <ItemGroup>
     <Compile Include="..\..\src\SceneQuill.App\AppUpdater.cs" Link="Presentation\AppUpdater.cs" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.10.0" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
     <ProjectReference Include="..\..\src\SceneQuill.Storage\SceneQuill.Storage.csproj" />
@@ -20,5 +21,6 @@
     <Compile Include="..\..\src\SceneQuill.App\TranscriptPresentation.cs" Link="Presentation\TranscriptPresentation.cs" />
     <Compile Include="..\..\src\SceneQuill.App\Templates\ContextBudget.cs" Link="Templates\ContextBudget.cs" />
     <Compile Include="..\..\src\SceneQuill.App\Templates\LlmClient.cs" Link="Templates\LlmClient.cs" />
+    <Compile Include="..\..\src\SceneQuill.App\Templates\ReferenceLibrary.cs" Link="Templates\ReferenceLibrary.cs" />
   </ItemGroup>
 </Project>

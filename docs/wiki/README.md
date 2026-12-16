@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 68d5d53
-**Code:** `src/SceneQuill.App`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.Application`, `src/SceneQuill.Storage`, `scripts/Publish-Wiki.ps1`
+**Last verified:** 2026-12-15 against 6c0a4ef
+**Code:** `src/SceneQuill.App`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.App/Templates/ReferenceLibrary.cs`, `src/SceneQuill.Application`, `src/SceneQuill.Storage`, `scripts/Publish-Wiki.ps1`
 
 Start at [Home](Home.md) or read the [public wiki](https://github.com/throndir2/Scenequill/wiki).
 These files are the source for the public pages.
@@ -27,6 +27,7 @@ These files are the source for the public pages.
 - [MCP hooks](MCP-Hooks.md): How can an agent drive the engine or window?
 - [Managing sessions](Managing-Sessions.md): How do I manage sessions and jobs during recording?
 - [Notes and templates](Output-Templates.md): Where are the built-in tasks, and how do I change the run mode for a group in either view?
+- [PDF references](Output-Templates.md#reference-files): How does Notes convert PDF text to Markdown?
 - [Privacy and uploads](Privacy-and-Uploads.md): When does a configured key allow NVIDIA uploads?
 - [Recording and importing](Recording-and-Importing.md): How does a user capture devices or import media?
 - [Releasing](Releasing.md): Which SceneQuill downloads and compatibility copies are published?
