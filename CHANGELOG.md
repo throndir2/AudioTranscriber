@@ -8,6 +8,8 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+## v0.2.16 - 2026-12-15
+
 ### Added
 
 - Open Templates → TTRPG for three manual prompts: suggest a player reply, summarize the last scene, or help the DM move play forward. (#98)
