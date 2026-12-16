@@ -3,8 +3,8 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 68d5d53
-**Code:** `src/SceneQuill.App/MainWindow.axaml`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/TemplatesViewModel.cs`, `src/SceneQuill.App/Templates`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.App/Templates/TemplateTable.cs`
+**Last verified:** 2026-12-15 against 6c0a4ef
+**Code:** `src/SceneQuill.App/MainWindow.axaml`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/TemplatesViewModel.cs`, `src/SceneQuill.App/Templates`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.App/Templates/TemplateTable.cs`, `src/SceneQuill.App/Templates/ReferenceLibrary.cs`, `tests/SceneQuill.App.Tests/ReferenceLibraryTests.cs`, `tests/SceneQuill.App.Tests/SceneQuill.App.Tests.csproj`
 
 For a first note, follow [Make meeting notes or a game recap](Notes-and-Recaps.md).
 A **template** saves instructions and input choices. A **task** runs those instructions. A **note** is the result.
@@ -188,8 +188,14 @@ Reference files are shared across templates unless unticked for a template. The 
 can browse the chosen context folder with read-only list, search, and read tools for
 PDF, DOCX, Markdown, text, JSON, CSV, and similar files.
 
-The tools cannot reach outside the context folder. Always-included files are sent in
-full with every update, about 60,000 characters total, so keep them short.
+Add a PDF as an always-included file or put it in the context folder.
+SceneQuill converts the text to Markdown on your computer. It uses page headings
+and converts round bullets to list items. It skips pages without text but keeps
+the original page numbers. For image-only scans, use text recognition first.
+
+The model receives text, not the PDF or its images. Token use depends on the text and model.
+Always-included files share about 60,000 characters per update. For long documents,
+use the context folder. The model can search by text and read up to 20,000 characters at a time.
 
 ## LLM connections
 

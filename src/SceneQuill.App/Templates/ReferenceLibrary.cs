@@ -18,6 +18,7 @@ public sealed partial class ReferenceLibrary(string? folder, IReadOnlyList<strin
     private const int ReadChunk = 20000;
     private const int MaxListed = 400;
     private const int MaxMatches = 40;
+    private const string PdfPageHeading = "#### Page ";
     private static readonly ConcurrentDictionary<string, (DateTime Written, long Length, string Text)> Cache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly HashSet<string> TextExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -182,12 +183,14 @@ public sealed partial class ReferenceLibrary(string? folder, IReadOnlyList<strin
             catch { continue; }
             var lineStart = 0;
             var page = 0;
+            var isPdf = Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase);
             while (lineStart < text.Length && matches < MaxMatches)
             {
                 var end = text.IndexOf('\n', lineStart);
                 if (end < 0) end = text.Length;
                 var line = text.Substring(lineStart, end - lineStart);
-                if (line.StartsWith("[Page ")) int.TryParse(line.AsSpan(6).TrimEnd(']'), out page);
+                if (isPdf && line.StartsWith(PdfPageHeading, StringComparison.Ordinal) &&
+                    int.TryParse(line.AsSpan(PdfPageHeading.Length), out var number)) page = number;
                 else if (line.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                          (words.Length > 1 && words.All(w => line.Contains(w, StringComparison.OrdinalIgnoreCase))))
                 {
@@ -210,7 +213,7 @@ public sealed partial class ReferenceLibrary(string? folder, IReadOnlyList<strin
         var bytes = ReadShared(path);
         var text = Path.GetExtension(path).ToLowerInvariant() switch
         {
-            ".pdf" => Pdf(bytes),
+            ".pdf" => PdfMarkdown(bytes),
             ".docx" => Docx(bytes),
             _ => Encoding.UTF8.GetString(bytes).Replace("\0", "")
         };
@@ -228,7 +231,7 @@ public sealed partial class ReferenceLibrary(string? folder, IReadOnlyList<strin
         return bytes;
     }
 
-    private static string Pdf(byte[] bytes)
+    private static string PdfMarkdown(byte[] bytes)
     {
         var text = new StringBuilder();
         using var document = PdfDocument.Open(bytes);
@@ -237,8 +240,18 @@ public sealed partial class ReferenceLibrary(string? folder, IReadOnlyList<strin
             string pageText;
             try { pageText = ContentOrderTextExtractor.GetText(page); }
             catch { pageText = page.Text; }
-            text.Append("[Page ").Append(page.Number).AppendLine("]").AppendLine(pageText.Trim()).AppendLine();
+            if (string.IsNullOrWhiteSpace(pageText)) continue;
+            text.Append(PdfPageHeading).Append(page.Number).AppendLine().AppendLine();
+            using var lines = new StringReader(pageText.Trim());
+            while (lines.ReadLine() is { } line)
+            {
+                var content = line.Trim();
+                if (content.StartsWith('•')) content = "- " + content[1..].TrimStart();
+                text.AppendLine(content);
+            }
+            text.AppendLine();
         }
+        if (text.Length == 0) throw new InvalidDataException("No readable PDF text. For scans, use text recognition first.");
         return text.ToString();
     }
 
