@@ -3,12 +3,15 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 682f5be
+**Last verified:** 2026-12-15 against d32ca08
 **Code:** `installer`, `scripts/Release.ps1`, `src/SceneQuill.App/AppUpdater.cs`, `src/SceneQuill.App/Prerequisites.cs`
 
-SceneQuill runs on Windows x64 and Linux x64. Every
-[release](https://github.com/throndir2/Scenequill/releases/latest) has one download
-per system, each with a matching `.sha256` file. Builds are unsigned.
+SceneQuill runs on Windows x64 and Linux x64. Open the [latest release](https://github.com/throndir2/Scenequill/releases/latest) and expand **Assets**.
+On Windows, choose the Scenequill file ending in **-setup.exe**. You do not need the source code or a separate .NET installation.
+Files ending in `.sha256` are for checking downloads. They are not installers. Builds are unsigned.
+
+Files named AudioTranscriber support older updaters. You only need one download.
+If a Linux package is missing, use the Linux `.tar.gz` file. After installation, [make a test recording](First-Steps.md).
 
 | System | Asset | Install |
 | --- | --- | --- |

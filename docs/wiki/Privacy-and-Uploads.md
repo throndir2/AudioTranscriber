@@ -3,13 +3,26 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 682f5be
+**Last verified:** 2026-12-15 against d32ca08
 **Code:** `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.App/MainWindow.axaml`, `src/SceneQuill.Providers`, `src/SceneQuill.App/AppDiagnostics.cs`, `src/SceneQuill.App/Templates`, `src/SceneQuill.Discord`
 
 SceneQuill is local by default. Recording, retaining originals, importing,
 playback, editing, local Parakeet, local Whisper, and local speaker analysis do not
 require NVIDIA credentials. Local Whisper can use hosted Parakeet as a low-confidence
 fallback only when the session has upload consent and a key.
+
+## Keep a session on this computer
+
+1. Select **Local (private, on this PC)** under **Privacy / models**.
+2. Check the transcription model under **Record / import** before starting a new session.
+3. Leave upload permission off. For an existing session, check its own permission separately.
+4. Skip **Notes** or choose a text model running on this computer. Check automatic tasks too.
+5. Turn off voice memory if you do not want the app to recognize speakers in later recordings.
+6. Choose a folder outside shared or synchronized locations for live files and exports.
+
+The first model download needs an internet connection. Downloading a model does not send your recording.
+
+![Local transcription selected. The voice memory setting is separate, on the right.](https://raw.githubusercontent.com/throndir2/Scenequill/main/docs/images/privacy-models.png)
 
 ## Recording consent
 

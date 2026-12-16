@@ -3,11 +3,16 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 0aa3df2
-**Code:** `src/SceneQuill.App`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.Application`, `src/SceneQuill.Storage`
+**Last verified:** 2026-12-15 against 68d5d53
+**Code:** `src/SceneQuill.App`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.Application`, `src/SceneQuill.Storage`, `scripts/Publish-Wiki.ps1`
 
-These checked-in pages are the source documents. The optional wiki mirror is not
-available: its Git repository returns "Repository not found".
+Start at [Home](Home.md) or read the [public wiki](https://github.com/throndir2/Scenequill/wiki).
+These files are the source for the public pages.
+
+- [Recording a call](Recording-a-Call.md): How do I capture both sides of a call without duplicate voices?
+- [Working through the queue](Working-Through-the-Queue.md): Can I name speakers while other recordings are still processing?
+- [Meeting notes and game recaps](Notes-and-Recaps.md): How do I turn a transcript into notes I can share?
+- [Sharing a transcript](Sharing-a-Transcript.md): Which export should I send, and how do I check it first?
 
 - [Guide index](README.md): Where are all the desktop feature guides?
 - [Architecture and conventions](Architecture-and-Conventions.md): Which projects own each part of the application?

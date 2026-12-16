@@ -26,7 +26,8 @@ The pages describe implemented behavior. Sections marked Planned describe work t
 - [Benchmarks](benchmarks/README.md): Where are the historical comparison fixtures and results?
 - [Images](images/README.md): Where are the user-interface screenshots?
 - [Internal](internal/README.md): What is the KB contract and contributor search procedure?
-- [User guide pages](wiki/README.md): Where are the short guides for each desktop feature?
+- [User guide](wiki/Home.md): How do I record a call, name speakers, make notes and share the result?
+- [Guide index](wiki/README.md): Where are the sources for all the wiki pages?
 
 ## Main code areas
 

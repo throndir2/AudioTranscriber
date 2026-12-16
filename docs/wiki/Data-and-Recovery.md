@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 682f5be
+**Last verified:** 2026-12-15 against d32ca08
 **Code:** `src/SceneQuill.Storage`, `src/SceneQuill.Audio`, `src/SceneQuill.Application`, `scripts/Start-App.ps1`
 
 The normal data root is `%LOCALAPPDATA%\AudioTranscriber` on Windows. The app uses the
@@ -13,9 +13,15 @@ instance can own a data root at a time.
 
 ## SQLite library location and backup
 
-Back up the whole data root, not only exported text. It contains `library.sqlite3`,
-session folders, original chunks or managed imports, normalized derivatives, provider
-evidence, and speaker state.
+1. Stop recording. Wait for imports to finish and close SceneQuill.
+2. On Windows, paste `%LOCALAPPDATA%\AudioTranscriber` into the File Explorer address bar.
+3. On Linux, check `AudioTranscriber` under your local application data folder, usually `~/.local/share`.
+4. If you chose a different library, use that folder instead.
+5. Copy the whole folder to a private backup location. Keep the folder structure intact.
+6. Check the copy for `library.sqlite3` and the session folders before removing anything from the computer.
+
+Copy exported files, linked reference files and live transcripts separately if you saved them elsewhere.
+Saved credentials can depend on your operating system account. You may need to enter them again on another computer.
 
 The SQLite database is `library.sqlite3` directly inside the selected data root. The
 session audio files are also needed for a complete backup.

@@ -3,13 +3,29 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 682f5be
+**Last verified:** 2026-12-15 against d32ca08
 **Code:** `src/SceneQuill.App/AppDiagnostics.cs`, `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.Application`
+
+## Start with the symptom
+
+| What you see or hear | What to check first |
+| --- | --- |
+| I hear the meeting but not my own voice | Check **Include a separate microphone track**. The output device usually does not include your voice. |
+| I hear only myself | Match the output device to the one in the call app. [Check both tracks](Recording-a-Call.md). |
+| There is audio but no text yet | Select the session and open **Jobs**. Check **Live activity** for downloads. Clear the transcript search and speaker filter. |
+| Another session stopped making progress | Check for the red **RECORDING** indicator. [Other jobs can wait](Working-Through-the-Queue.md) while you record. |
+| There are more speaker numbers than people | [Listen before merging](Speakers-and-Voice-Library.md#listen-to-numbered-speakers). Fix isolated lines separately. |
+| The preview has no audio | Check for a linked recording. A `.vtt` import contains text and times only. |
+| A summary describes the wrong meeting | Transcript tasks use the active recording first. When it ends, select the intended session and choose **Update now**. |
+| My export includes people I filtered out | [Export saves the whole session](Sharing-a-Transcript.md). Make a separate edited copy before sharing. |
+| The app still uses an AudioTranscriber folder | This is intentional. Keep the folder so SceneQuill can find your [recordings and settings](Data-and-Recovery.md). |
 
 ## Reporting a problem (diagnostics ZIP)
 
-Open **Privacy / models → Diagnostics and bug reports**, choose **Save diagnostics
-ZIP…**, and attach the ZIP to a [GitHub issue](https://github.com/throndir2/Scenequill/issues).
+Describe what you selected, what you expected and what happened. Include the app version and operating system.
+Open **Privacy / models → Diagnostics and bug reports** and choose **Save diagnostics ZIP…** if you need more detail.
+Review the contents before you attach anything to a [public GitHub issue](https://github.com/throndir2/Scenequill/issues).
+Do not post keys, private recordings or transcripts.
 It holds the app's local logs (last 14 days), the updater log, the Activity panel
 without transcript lines, and a system summary (version, operating system, .NET, GPU,
 FFmpeg, prerequisites, and model status). It does not include the audio, database, or
@@ -36,8 +52,8 @@ prompt.
 ## A model is still downloading
 
 Default local models download and verify on first start. You can record while this
-happens. Queued jobs run automatically once models are ready. Use **Install / repair
-Parakeet model…** or **Install small diarization models** if a download failed.
+happens. Queued jobs run automatically once models are ready. Open **Privacy / models** if a download failed.
+For local Parakeet on the CPU, choose **Install / repair CPU model…**. For speaker labels, choose **Install small diarization models…**.
 
 ## NVIDIA upload does not start
 
@@ -48,8 +64,8 @@ future uploads until fixed.
 
 ## Speakers are unknown or wrong
 
-Label clear lines manually, then use **Analyze speakers** or **Fill speakers**
-workflows. Very short, overlapping, noisy, compressed, crowded, similar, or
+Label clear lines manually, then use **Transcript → Speaker names → Fill speakers now**.
+Very short, overlapping, noisy, compressed, crowded, similar, or
 character-voice speech may stay unknown. Labels are display labels, not verified
 identities.
 

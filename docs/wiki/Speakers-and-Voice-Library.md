@@ -3,11 +3,38 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 682f5be
+**Last verified:** 2026-12-15 against d32ca08
 **Code:** `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.App/MainWindow.axaml`, `src/SceneQuill.Application/AppController.cs`, `src/SceneQuill.Diarization`, `src/SceneQuill.Storage`
 
 Speaker labels are editable display labels, not verified identities. The speaker model
 matches voices, not names.
+
+## Listen to numbered speakers
+
+**Speaker 1** and **Speaker 17** are groups of similar speech, not a count of people.
+One person can have several numbers. A group can also contain a line from someone else.
+
+1. Select the session on the left. Open **Transcript → Speaker names** below the transcript.
+2. Select a number in the list. Choose **Play preview** to hear up to eight seconds of original audio.
+3. Choose **Stop** to end the sample early. If you are unsure, double-click other lines from that speaker in the transcript.
+4. If the group belongs to one person, replace the displayed name and press Enter.
+5. Check the new name on several lines. Select the next number and repeat.
+
+![Speaker 3 selected, with Ferry keeper entered as the new name before confirmation](https://raw.githubusercontent.com/throndir2/Scenequill/main/docs/images/speaker-review.png)
+
+The list can grow while the [queue runs](Working-Through-the-Queue.md). You do not need to save a voice before you can listen.
+Without a clear passage or linked audio, a preview may not be available. Imported captions alone have no sound.
+
+## Fix one line or merge two numbers
+
+| Example | Action | Result |
+| --- | --- | --- |
+| Only one line under Maya belongs to Jo | Select that line and use **Set speaker**. | Only the selected line changes. |
+| All lines under Speaker 4 belong to Maya | Rename Speaker 4 in **Speaker names**. | The name changes throughout the session. |
+| Speaker 4 and Speaker 9 are both Maya | Name one Maya. Give the other the same name and review the confirmation. | Confirming combines both groups and their voice samples. |
+
+Do not merge if you only want to correct one line. A wrapped line can contain several shorter parts.
+Use a speaker filter to see individual lines before correcting one part.
 
 ## Set who is speaking
 
@@ -51,8 +78,8 @@ voices, character voices, or too little clean speech can stay unknown.
 
 ## Remember speakers across sessions with the voice library
 
-When you give a speaker a name, up to three voice samples from that session are saved to
-the voice library. They are 256-number embeddings, not audio. A voice keeps the newest
+With **Remember speakers** on, the app can save up to three samples when you name a speaker with enough clear speech.
+The samples describe the voice with numbers. They are not audio clips. A voice keeps the newest
 15 samples, at most 3 per session speaker.
 
 New sessions compare automatic speakers such as **Speaker 1** to the library once

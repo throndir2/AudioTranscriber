@@ -1,10 +1,10 @@
 # Knowledge base contract
 
 **Status:** Implemented
-**Last Updated:** 2026-11-14
+**Last Updated:** 2026-12-15
 **Audience:** Contributors and coding agents
-**Last verified:** 2026-11-14 against 381c859
-**Code:** `.github/mcp.json`, `.github/github-app.yml`, `.github/copilot-instructions.md`, `AGENTS.md`, `scripts/Setup.ps1`, `scripts/kb/check_kb.py`, `scripts/kb/test_check_kb.py`, `docs/internal/repo-kb-eval.json`
+**Last verified:** 2026-12-15 against d32ca08
+**Code:** `.github/mcp.json`, `.github/github-app.yml`, `.github/copilot-instructions.md`, `AGENTS.md`, `scripts/Setup.ps1`, `scripts/kb/check_kb.py`, `scripts/kb/test_check_kb.py`, `docs/internal/repo-kb-eval.json`, `scripts/Publish-Wiki.ps1`
 
 ## Find code through the knowledge base
 
@@ -53,8 +53,9 @@ Generated output folders are not part of the KB.
 
 Scripts must regenerate generated pages. Do not edit generated pages by hand.
 The checked-in pages are currently maintained source documents, not generated output.
-The existing wiki publisher copies pages from `docs/wiki`; the wiki must not become a second source of truth.
-The wiki repository currently returns "Repository not found"; the optional new mirror is skipped.
+Edit `docs/wiki`, not the public wiki. After merge, run `.\scripts\Publish-Wiki.ps1` from the merged revision.
+It skips the folder index, removes contributor metadata and converts links for GitHub Wiki.
+It leaves unrelated pages in place. Check the published Home page and links after a page rename.
 
 ## Keep the source of truth current
 

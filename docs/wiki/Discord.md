@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 682f5be
+**Last verified:** 2026-12-15 against d32ca08
 **Code:** `src/SceneQuill.Discord`, `src/SceneQuill.App/DiscordViewModel.cs`, `src/SceneQuill.Providers/UserSecretProtection.cs`
 
 The **Discord** tab records a voice channel in a Discord server through **your own
@@ -17,6 +17,8 @@ is learned from their own lines and saved to the voice library under their Disco
 so later recordings from any source recognize them.
 
 ## Set up the bot
+
+![Discord setup before connecting a bot or inviting it to a server](https://raw.githubusercontent.com/throndir2/Scenequill/main/docs/images/discord.png)
 
 Discord has no API that creates an application, so the tab walks you through it:
 
