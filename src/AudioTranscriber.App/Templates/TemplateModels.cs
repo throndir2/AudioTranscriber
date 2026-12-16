@@ -169,6 +169,22 @@ public sealed class OutputTemplate : ObservableObject
 {
     public const string GeneralFolder = "General", TtrpgFolder = "TTRPG", TableFolder = "Virtual tabletop";
 
+    // Role shortcuts are views of the catalog, not additional templates or saved settings.
+    private string Audience { get; init; } = "";
+    private static readonly Lazy<Dictionary<string, (string Folder, string Audience)>> Catalog = new(() =>
+        BuiltIns().Concat(TableStarters()).ToDictionary(t => t.Name, t => (t.Folder, t.Audience), StringComparer.OrdinalIgnoreCase));
+
+    public bool MatchesNoteFilter(string filter, string search)
+    {
+        if (!Name.Contains(search, StringComparison.CurrentCultureIgnoreCase) &&
+            !Folder.Contains(search, StringComparison.CurrentCultureIgnoreCase)) return false;
+        if (filter == "All") return true;
+        if (filter == "Favorites") return IsFavorite;
+        if (Name.StartsWith(filter + ":", StringComparison.OrdinalIgnoreCase)) return true;
+        var role = Catalog.Value.GetValueOrDefault(Name).Audience;
+        return role == filter || role == "Both";
+    }
+
     private string name = "", folder = "", prompt = "", outputPath = "", output = "", status = "Not run yet.";
     private Guid? connectionId;
     private bool autoUpdate, writeToFile, includePrevious = true, useReferences = true, useTranscript = true, useScreenshot, running, keepVersions = true, includeTimestamps = true, isFavorite;
@@ -193,7 +209,17 @@ public sealed class OutputTemplate : ObservableObject
     /// <summary>Send each transcript line with its start and end time; off sends only "Speaker: text", so more of the session fits.</summary>
     public bool IncludeTimestamps { get => includeTimestamps; set => Set(ref includeTimestamps, value); }
     /// <summary>Other templates whose latest output is fed into this one; a change in any of them triggers an automatic update.</summary>
-    public List<Guid> InputTemplateIds { get => inputTemplateIds; set { if (Set(ref inputTemplateIds, value ?? [])) Changed(nameof(Summary)); } }
+    public List<Guid> InputTemplateIds
+    {
+        get => inputTemplateIds;
+        set
+        {
+            if (!Set(ref inputTemplateIds, value ?? [])) return;
+            Changed(nameof(Summary));
+            Changed(nameof(HasNoteInputs));
+        }
+    }
+    [JsonIgnore] public bool HasNoteInputs => InputTemplateIds.Count != 0;
     /// <summary>Attach a screenshot of the shared capture target (the user's virtual tabletop) to every run.</summary>
     public bool UseScreenshot { get => useScreenshot; set => Set(ref useScreenshot, value); }
     /// <summary>Most transcript characters sent; 0 sends as much of the transcript as the model's context window holds.</summary>
@@ -220,14 +246,10 @@ public sealed class OutputTemplate : ObservableObject
     /// <summary>The templates a new library starts with and <c>Add missing built-in templates</c> restores: starters and the TTRPG set.</summary>
     public static IReadOnlyList<OutputTemplate> BuiltIns() => [.. Starters(), .. TtrpgTemplates()];
 
-    private static Dictionary<string, string>? builtInFolders;
-
     /// <summary>The folder of the built-in template with this name, or null for the user's own templates.</summary>
     public static string? BuiltInFolder(string name)
     {
-        builtInFolders ??= BuiltIns().Concat(TableStarters()).GroupBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First().Folder, StringComparer.OrdinalIgnoreCase);
-        return builtInFolders.GetValueOrDefault(name);
+        return Catalog.Value.GetValueOrDefault(name).Folder;
     }
 
     public static IEnumerable<OutputTemplate> Starters() => StarterList().Select(t => { t.Folder = GeneralFolder; return t; });
@@ -236,23 +258,23 @@ public sealed class OutputTemplate : ObservableObject
     [
         new()
         {
-            Name = "DM guidance for the current scene",
+            Name = "DM guidance for the current scene", Audience = "DM",
             Prompt = "I am the Dungeon Master / Game Master running this tabletop session. From the most recent part of the transcript, work out the current scene: where the party is, who they are dealing with, and what they are trying to do. Then give concise, practical guidance for running it right now: relevant rules and DCs, NPC motivations and likely reactions, secrets, clues or encounters from the adventure material that apply here, possible complications, and 2–3 suggested next beats. Search the reference files for the names and places mentioned and cite file and page. Focus on the current scene, not the whole session. Use short Markdown headings and bullets."
         },
         new()
         {
-            Name = "Session summary",
+            Name = "Session summary", Audience = "Both",
             IncludeTimestamps = false,
             Prompt = "Write a running summary of this session so far: a 3–5 sentence overview, then the key events in order as bullets, decisions made, open threads and unresolved questions, and next steps or action items (with who owns them when mentioned). Be concise and factual; do not invent details."
         },
         new()
         {
-            Name = "NPCs and other entities",
+            Name = "NPCs and other entities", Audience = "DM",
             Prompt = "Maintain a list of the people, NPCs, creatures, factions and places mentioned in this session. For each give: name (spelled as in the reference files when you can find it), type, a one-line description, their relationship to the players or speakers, and the latest thing that happened with them. Group by type using Markdown bullets. Keep entries from your previous output unless they were clearly wrong, and add new ones."
         },
         new()
         {
-            Name = "Items and loot",
+            Name = "Items and loot", Audience = "Both",
             Prompt = "Maintain an inventory of items, loot, money and other notable objects mentioned in this session: what it is, who has it now, where it came from, and its properties (look up item details in the reference files when available). Mark items that were used up, sold, given away or lost. Use Markdown bullets grouped by owner."
         }
     ];
@@ -353,7 +375,7 @@ public sealed class OutputTemplate : ObservableObject
         };
         var reminders = new OutputTemplate
         {
-            Name = "Table: DM reminders",
+            Name = "Table: DM reminders", Audience = "DM",
             UseScreenshot = false, UseTranscript = true, UseReferences = true, IncludePrevious = false,
             MaxTranscriptChars = 12000, AutoUpdate = true, IntervalSeconds = 45,
             InputTemplateIds = [turnOrder.Id, movement.Id, health.Id, scene.Id],
@@ -373,6 +395,21 @@ public sealed class OutputTemplate : ObservableObject
         return all;
     }
 
+    public static OutputTemplate NpcDialogue() => new()
+    {
+        Folder = TtrpgFolder, Name = "DM: What should I say next? (NPC dialogue)",
+        UseReferences = false, IncludePrevious = false, IncludeTimestamps = false, MaxTranscriptChars = 6000,
+        Prompt = """
+            Coach the DM on playing the active NPC for the next few exchanges. Transcription and model replies lag behind play.
+            Do not script a reply to the last line. If no NPC is clear, briefly say what context is missing.
+            Lead with the NPC's name, immediate goal and attitude. Anchor the advice in one scene detail. Flag uncertain motives as guesses.
+            Describe how to convey that goal through tone, pacing and what the NPC avoids saying. Separate DM-only knowledge from speech.
+            Give two conditional reactions to plausible party approaches, explaining why each fits and how the NPC might shift position.
+            Include one optional line in the NPC's voice. End with a cue for when to change tactics or move on if play has advanced.
+            Respect established facts, keep secrets out of dialogue, and leave player choices open. Use short headings and about 100-140 words.
+            """
+    };
+
     public static IReadOnlyList<OutputTemplate> SceneTemplates() =>
     [
         new()
@@ -383,7 +420,7 @@ public sealed class OutputTemplate : ObservableObject
         },
         new()
         {
-            Folder = TtrpgFolder, Name = "Summarize the last scene",
+            Folder = TtrpgFolder, Name = "Summarize the last scene", Audience = "Both",
             UseReferences = false, IncludePrevious = false, MaxTranscriptChars = 24000,
             Prompt = "Find the most recent completed scene using changes of place, time or focus. Exclude the next scene. If no ending is clear, label the latest scene 'In progress'. Give three short bullets: who and where, what changed, and what remains unresolved. Use only events the party witnessed or learned about. Skip table chatter and speculation. If no scene is visible, say so."
         },
@@ -400,88 +437,89 @@ public sealed class OutputTemplate : ObservableObject
     {
         OutputTemplate[] templates =
         [
+            NpcDialogue(),
             .. SceneTemplates(),
             new()
             {
-                Name = "Recap: previously on…",
+                Name = "Recap: previously on…", Audience = "DM",
                 Prompt = "Write a read-aloud recap of this session for the Game Master to open the next session with. Start with \"Previously on…\" and write 1–3 short, vivid paragraphs in second person plural (\"you\"), past tense, covering only what the player characters did and learned, ending on the cliffhanger or the situation where play stopped. Do not reveal GM secrets from the reference files. After the recap add a heading \"Key reminders\" with up to 5 bullets the players will want to remember (names, promises, deadlines)."
             },
             new()
             {
-                Name = "Quest log and plot hooks",
+                Name = "Quest log and plot hooks", Audience = "Both",
                 Prompt = "Maintain the party's quest log. Use the headings Active quests, Completed or failed, and Unfollowed plot hooks. For each quest give: name, who gave it, the goal, current progress and next step, any reward promised, and any deadline. Under Unfollowed plot hooks list rumours, leads and offers the players heard but have not acted on yet. Use the reference files to name quests consistently with the adventure. Keep entries from your previous output, update their status, and add new ones. Do not invent quests that were not mentioned."
             },
             new()
             {
-                Name = "Combat tracker",
+                Name = "Combat tracker", Audience = "DM",
                 MaxTranscriptChars = 20000,
                 Prompt = "Track the current (or most recent) combat from the transcript. Show: the round number, the initiative order with whose turn it is, then one line per combatant with damage taken or HP remaining when stated, conditions and their durations (e.g. prone, poisoned until end of next turn), concentration, and notable resources used (spell slots, rage, ki, legendary actions, potions). List defeated or fled combatants separately. Mark anything you are unsure about with \"(?)\". If no combat is happening, reply with a one-line note and the outcome of the last fight. Keep it compact; no narration."
             },
             new()
             {
-                Name = "Rules questions and rulings",
+                Name = "Rules questions and rulings", Audience = "Both",
                 Prompt = "Keep a log of rules questions and rulings from this session. For each: the situation in one line, the ruling the GM made at the table, and what the rules say (search the reference files and cite file and page when you find it). Flag rulings that differ from the rules as written with \"Differs from RAW\" so the GM can decide whether to keep them as house rules. Keep previous entries and add new ones. Skip questions that were never resolved unless they are still open; list those under \"Open questions\"."
             },
             new()
             {
-                Name = "Lore and canon log",
+                Name = "Lore and canon log", Audience = "DM",
                 Prompt = "Maintain a canon log of facts about the world that were established during play, especially details the GM improvised: history, names, gods, customs, prices, distances, relationships, secrets revealed to the players. Group by topic with short bullets and note who said it when relevant. Compare against the reference files and add a \"Possible contradictions\" section when something said at the table conflicts with the adventure or setting material (cite file and page). Keep previous entries; do not invent facts."
             },
             new()
             {
-                Name = "Locations and travel",
+                Name = "Locations and travel", Audience = "Both",
                 Prompt = "Maintain a gazetteer of locations from this session. Start with \"Party is now at:\" and the current location. Then for each place visited or mentioned: name (spelled as in the reference files when found), region, a one-line description, notable features, who or what is there, and whether the party has visited it. End with a \"Routes\" section listing known paths, travel times and hazards between places. Keep previous entries and update them."
             },
             new()
             {
-                Name = "In-game calendar and timeline",
+                Name = "In-game calendar and timeline", Audience = "Both",
                 Prompt = "Track in-world time for this campaign. Give: the current in-game date or day number and time of day, then a timeline of events with in-game times (travel, rests, downtime, scenes), and a \"Deadlines and countdowns\" section with anything time-sensitive (rituals, festivals, ultimatums, spell or effect durations, poison or disease progress) and how much time is left. State assumptions when the transcript is vague (e.g. \"assumed one day of travel\"). Keep previous entries and extend the timeline."
             },
             new()
             {
-                Name = "Mysteries and clues",
+                Name = "Mysteries and clues", Audience = "DM",
                 Prompt = "Track the mysteries in this campaign. For each open mystery or question: what the players are trying to find out, the clues they have found so far (and where), what those clues actually point to according to the reference files (GM eyes only), and important clues they have not found or not connected yet. Suggest one or two new ways to deliver a missing clue if the players seem stuck. Mark solved mysteries as solved. Keep previous entries and update them."
             },
             new()
             {
-                Name = "Spotlight and player engagement",
+                Name = "Spotlight and player engagement", Audience = "DM",
                 Prompt = "For each player character (and the player's name when known), summarise: their key moments this session, personal goals or backstory threads that came up, and roughly how much spotlight they had (high, medium, low). Then suggest 1–2 concrete ways to give the lower-spotlight characters a moment next session, tied to their goals or abilities and to the adventure in the reference files. Be kind and practical; this is for the GM only."
             },
             new()
             {
-                Name = "Memorable quotes and moments",
+                Name = "Memorable quotes and moments", Audience = "Both",
                 Prompt = "Collect the memorable moments of this session: great or funny quotes (quote them exactly as transcribed, with the speaker), dramatic dice rolls, clever plans, epic fails and emotional beats. Use two headings, Quotes and Highlights, with short bullets in the order they happened. Keep previous entries and add new ones. Do not invent quotes."
             },
             new()
             {
-                Name = "In-character journal",
+                Name = "In-character journal", Audience = "Player",
                 UseReferences = false,
                 Prompt = "Write this session as an in-character journal entry by a member of the party (the most talkative player character, unless one is named as the chronicler). Write in first person, past tense, in that character's voice, 300–600 words. Include only what the characters experienced and know; no game mechanics, dice or out-of-character table talk. Update and extend your previous entry instead of starting over."
             },
             new()
             {
-                Name = "Player handout (spoiler-free)",
+                Name = "Player handout (spoiler-free)", Audience = "Both",
                 UseReferences = false,
                 Prompt = "Write a player-facing campaign wiki entry for this session that the GM can share with the players. Include: a short summary, NPCs met (one line each, only what the characters know), places visited, loot gained, and open leads. Leave out anything only the GM knows, any out-of-character table talk and anything the characters did not witness. Use Markdown headings and bullets."
             },
             new()
             {
-                Name = "Next session prep",
+                Name = "Next session prep", Audience = "DM",
                 Prompt = "Help the GM prepare the next session based on where this one ended. Give: a strong start for next session, the 3–5 scenes most likely to come up next, NPCs and monsters to have ready (with the file and page of their stat blocks or descriptions from the reference files), secrets and clues the players could discover, how the world reacts to what the players did (consequences, factions moving), and loose ends to follow up. Use short headings and bullets."
             },
             new()
             {
-                Name = "XP, milestones and rewards",
+                Name = "XP, milestones and rewards", Audience = "DM",
                 Prompt = "Track advancement and rewards for this session: encounters overcome (with the monsters involved), objectives and milestones reached, XP awarded when mentioned (or a suggested amount from the reference files' rules, marked as a suggestion), treasure and how it was split, and other rewards such as favours, titles or boons. End with whether the party looks ready for a level-up under milestone advancement. Keep previous entries and add new ones."
             },
             new()
             {
-                Name = "Character changes and conditions",
+                Name = "Character changes and conditions", Audience = "Both",
                 Prompt = "For each player character, track lasting changes from this session: level-ups, new spells, feats or abilities, ability score or HP changes, lasting conditions (exhaustion, curses, diseases, madness, injuries), attuned or equipped magic items, and resources still spent at the end of the session if no rest happened. Look up rules for conditions and effects in the reference files and note how they end. Keep previous entries and update them."
             },
             new()
             {
-                Name = "Improv helper: NPCs on the fly",
+                Name = "Improv helper: NPCs on the fly", Audience = "DM",
                 IncludePrevious = false, MaxTranscriptChars = 8000,
                 Prompt = "From the most recent part of the transcript, work out the current scene and setting. Give the GM three ready-to-use NPCs who could plausibly appear here, each with: a name that fits the setting, a one-line look, a voice or mannerism, what they want, and one secret or useful piece of information. Then list 8 spare names (mixed people, taverns and shops) that fit the setting. If the reference files describe this location, prefer NPCs from there and cite file and page. Keep it short."
             }
@@ -651,7 +689,7 @@ public sealed class TemplateSettings
     public int CaptureMaxWidth { get; set; } = ScreenCapture.DefaultMaxWidth;
     /// <summary>The template table (CSV) kept in sync with the list; empty uses templates.csv in the library folder.</summary>
     public string TablePath { get; set; } = "";
-    /// <summary>Version 1 added the TTRPG set. Version 2 added scene prompts.</summary>
+    /// <summary>Version 1 added the TTRPG set, 2 added scene prompts, and 3 added NPC dialogue guidance.</summary>
     public int LibraryVersion { get; set; }
 }
 

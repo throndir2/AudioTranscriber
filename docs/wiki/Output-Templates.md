@@ -3,21 +3,36 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 19b53cd
-**Code:** `src/AudioTranscriber.App/Templates`, `src/AudioTranscriber.App/Templates/TemplateModels.cs`, `src/AudioTranscriber.App/TemplatesViewModel.cs`, `src/AudioTranscriber.App/MainWindow.axaml`
+**Last verified:** 2026-12-15 against dd5510f
+**Code:** `src/AudioTranscriber.App/Templates`, `src/AudioTranscriber.App/Templates/TemplateModels.cs`, `src/AudioTranscriber.App/TemplatesViewModel.cs`, `src/AudioTranscriber.App/MainWindow.axaml`, `src/AudioTranscriber.App/MainWindow.axaml.cs`
 
-The **Templates** tab turns a transcript into documents you define with prompts: DM
+The **Notes** tab turns a transcript into documents you define with prompts: DM
 guidance, a running session summary, NPC/item/place lists, or similar notes. The list
 starts with four starter templates in **General** and the whole TTRPG set in **TTRPG**;
 delete what you don't need. **Add missing built-in templates** brings deleted ones back.
 
+## Live notes
+
+Search by name or folder. Choose **All**, **DM**, **Player**, or **Favorites**.
+Role filters show suggested tasks, not permission levels. Review reference files before sharing output.
+Start a custom name with `DM:` or `Player:` to include it in that filter.
+Select a task to read the latest note. **Copy** copies the result. **History** opens saved versions.
+
+Select **Edit prompt and inputs** for the current task. **Manage templates** opens the same editor with the folder tree.
+The editor includes automatic refresh, model selection, reference files, screenshot controls, output files, and the template table.
+Use **Back to notes** to return to the result.
+
 ## Scene prompts
 
-Select a session, open **Templates → TTRPG**, choose a prompt, and select **Update now**.
+Select a session, open **Notes**, search for `TTRPG`, choose a prompt, and select **Update now**.
 Scenequill adds these prompts once to existing libraries without replacing templates with the same name.
 By default, each uses only the recent transcript, not reference files or previous replies.
 
-- **Player: What should I say next?** gives three possible replies: curious, bold, and kind.
+- **DM: What should I say next? (NPC dialogue)** gives the NPC's goal, tone, possible reactions, and a cue to change tactics.
+  The transcript can lag behind play. The prompt covers several exchanges instead of answering only the last line.
+  It uses up to 6,000 recent transcript characters without timestamps. Enable **Reference files** for campaign context if needed.
+  File searches can add delay. Keep short character notes in the always-included files for faster access.
+- **Player: What should I say next?** gives three possible player replies: curious, bold, and kind.
 - **Summarize the last scene** describes the latest completed scene. If the ending is unclear, it marks the scene in progress.
 - **DM: How do I move this scene forward?** offers two cues and questions that leave the choice to the players.
 

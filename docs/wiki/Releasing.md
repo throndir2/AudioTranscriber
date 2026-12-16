@@ -1,9 +1,9 @@
 # Releasing
 
 **Status:** Implemented
-**Last Updated:** 2026-12-06
+**Last Updated:** 2026-12-15
 **Audience:** Users and contributors
-**Last verified:** 2026-12-06 against caedfed
+**Last verified:** 2026-12-15 against dd5510f
 **Code:** `scripts/Release.ps1`, `scripts/Publish.ps1`, `installer`, `.github/workflows/release.yml`
 
 Releases are built, packaged, tagged, and published **locally** with `scripts/Publish.ps1`
@@ -51,13 +51,16 @@ It does not install or execute the app, run tests, run benchmarks, or build ordi
 
 ## Assets
 
-Each release receives exactly these files, each with a matching `.sha256`:
+From v0.2.18, releases use these filenames, each with a matching `.sha256`:
 
-- `AudioTranscriber-<tag>-win-x64.zip` (portable; also what Windows auto-update downloads)
-- `AudioTranscriber-<tag>-win-x64-setup.exe` (NSIS per-user installer, `installer\windows`)
-- `AudioTranscriber-<tag>-linux-x64.tar.gz` (with `install.sh`/`uninstall.sh`; Linux home-folder auto-update)
-- `audiotranscriber_<version>_amd64.deb` (written by `Release.ps1` itself, no `dpkg-deb` needed)
-- `audiotranscriber-<version>-1.x86_64.rpm` (needs `rpmbuild`; skipped with a warning on hosts without it)
+- `Scenequill-<tag>-win-x64.zip` (portable; also what Windows auto-update downloads)
+- `Scenequill-<tag>-win-x64-setup.exe` (NSIS per-user installer, `installer\windows`)
+- `Scenequill-<tag>-linux-x64.tar.gz` (with `install.sh`/`uninstall.sh`; Linux home-folder auto-update)
+- `scenequill_<version>_amd64.deb` (written by `Release.ps1` itself, no `dpkg-deb` needed)
+- `scenequill-<version>-1.x86_64.rpm` (needs `rpmbuild`; skipped with a warning on hosts without it)
+
+For older updaters, the publisher also copies each download except the setup program under its AudioTranscriber filename.
+Each copy has the same digest and its own checksum file.
 
 The ZIP, setup executable, tarball, `.deb`, and `.rpm` all contain the complete distribution
 and `BUILD-PROVENANCE.json`, which the in-app updater reads to find the installed version. They

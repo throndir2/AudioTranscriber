@@ -10,7 +10,7 @@
 
 **Audience:** Users and contributors
 
-**Last verified:** 2026-12-15 against 19b53cd
+**Last verified:** 2026-12-15 against dd5510f
 
 **Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Integrations`, `src/AudioTranscriber.Discord`
 
@@ -18,22 +18,22 @@
 
 Scenequill (formerly AudioTranscriber) turns tabletop games, meetings, and interviews into searchable transcripts on Windows and Linux.
 Use optional AI templates to recap a scene, suggest dialogue, or track decisions.
-Downloads and data folders keep the AudioTranscriber name so existing installations still work.
+Choose a Scenequill download. Older apps use identical AudioTranscriber downloads. Data folders keep their existing names.
 
-[![Latest release](https://img.shields.io/github/v/release/throndir2/AudioTranscriber?style=for-the-badge&color=c9a227&label=latest)](https://github.com/throndir2/AudioTranscriber/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/throndir2/AudioTranscriber/total?style=for-the-badge&color=a67c00)](https://github.com/throndir2/AudioTranscriber/releases)
+[![Latest release](https://img.shields.io/github/v/release/throndir2/Scenequill?style=for-the-badge&color=c9a227&label=latest)](https://github.com/throndir2/Scenequill/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/throndir2/Scenequill/total?style=for-the-badge&color=a67c00)](https://github.com/throndir2/Scenequill/releases)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-8d6e1f?style=for-the-badge&logo=windows&logoColor=white)
 ![Linux x64](https://img.shields.io/badge/Linux-x64-8d6e1f?style=for-the-badge&logo=linux&logoColor=white)
 ![Runs locally](https://img.shields.io/badge/runs-local%20by%20default-6b5414?style=for-the-badge)
 ![Free](https://img.shields.io/badge/price-free-4e3d0e?style=for-the-badge)
 
-<a href="https://github.com/throndir2/AudioTranscriber/releases/latest"><img src="https://img.shields.io/badge/Download-for%20Windows-c9a227?style=for-the-badge&logo=windows&logoColor=white" alt="Download Scenequill for Windows" height="44"></a>
+<a href="https://github.com/throndir2/Scenequill/releases/latest"><img src="https://img.shields.io/badge/Download-for%20Windows-c9a227?style=for-the-badge&logo=windows&logoColor=white" alt="Download Scenequill for Windows" height="44"></a>
 &nbsp;
-<a href="https://github.com/throndir2/AudioTranscriber/releases/latest"><img src="https://img.shields.io/badge/Download-for%20Linux-c9a227?style=for-the-badge&logo=linux&logoColor=white" alt="Download Scenequill for Linux" height="44"></a>
+<a href="https://github.com/throndir2/Scenequill/releases/latest"><img src="https://img.shields.io/badge/Download-for%20Linux-c9a227?style=for-the-badge&logo=linux&logoColor=white" alt="Download Scenequill for Linux" height="44"></a>
 &nbsp;
 <a href="https://www.buymeacoffee.com/throndir" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="44"></a>
 
-[Features](#-everything-it-does) · [Screenshots](#-take-a-look) · [Get started](#-up-and-running-in-a-minute) · [Wiki](https://github.com/throndir2/AudioTranscriber/wiki)
+[Features](#-everything-it-does) · [Screenshots](#-take-a-look) · [Get started](#-up-and-running-in-a-minute) · [Wiki](https://github.com/throndir2/Scenequill/wiki)
 
 </div>
 
@@ -178,14 +178,14 @@ dark gold theme.
 
 ## 🚀 Up and running in a minute
 
-1. **[Download the latest release](https://github.com/throndir2/AudioTranscriber/releases/latest)** for your system:
+1. **[Download the latest release](https://github.com/throndir2/Scenequill/releases/latest)** for your system:
 
    | System | Download | Install |
    | --- | --- | --- |
-   | **Windows 10/11 x64** | `AudioTranscriber-<version>-win-x64-setup.exe` | Run it. Installs for your user only (no admin) with a Start menu shortcut and an uninstaller. Prefer no installer? Extract the `win-x64.zip` and run `AudioTranscriber.App.exe`. |
-   | **Ubuntu / Debian / Mint** | `audiotranscriber_<version>_amd64.deb` | `sudo apt install ./audiotranscriber_<version>_amd64.deb` |
-   | **Fedora / openSUSE** | `audiotranscriber-<version>-1.x86_64.rpm` | `sudo dnf install ./audiotranscriber-<version>-1.x86_64.rpm` |
-   | **Any other Linux** | `AudioTranscriber-<version>-linux-x64.tar.gz` | Extract it and run `./install.sh` (installs to your home folder; `--system` for `/opt`). |
+   | **Windows 10/11 x64** | `Scenequill-<version>-win-x64-setup.exe` | Run it. Installs for your user only (no admin) with a Start menu shortcut and an uninstaller. Prefer no installer? Extract the `win-x64.zip` and run `AudioTranscriber.App.exe`. |
+   | **Ubuntu / Debian / Mint** | `scenequill_<version>_amd64.deb` | `sudo apt install ./scenequill_<version>_amd64.deb` |
+   | **Fedora / openSUSE** | `scenequill-<version>-1.x86_64.rpm` | `sudo dnf install ./scenequill-<version>-1.x86_64.rpm` |
+   | **Any other Linux** | `Scenequill-<version>-linux-x64.tar.gz` | Extract it and run `./install.sh` (installs to your home folder; `--system` for `/opt`). |
 
 2. Start **Scenequill** from the Start menu or your app launcher. The speech and
    speaker models download and verify themselves on first start (you can record while
@@ -201,7 +201,7 @@ dark gold theme.
 > Visual C++ runtime is missing, the installer and app run Microsoft's installer for you.
 > GPU Parakeet is Windows-only for now; Linux runs Parakeet on the CPU.
 
-New to it? The **[First Steps](https://github.com/throndir2/AudioTranscriber/wiki/First-Steps)**
+New to it? The **[First Steps](https://github.com/throndir2/Scenequill/wiki/First-Steps)**
 page in the wiki walks through your first session.
 
 ## 🔒 Private by design
@@ -211,7 +211,7 @@ page in the wiki walks through your first session.
 - **Keys stay out of files.** An NVIDIA key is kept in memory unless you ask the app to remember it, encrypted for your user account.
 - **Your audio is safe.** Originals stay on disk with checksums, so transcripts can be rebuilt at any time.
 
-More in [Privacy and Uploads](https://github.com/throndir2/AudioTranscriber/wiki/Privacy-and-Uploads).
+More in [Privacy and Uploads](https://github.com/throndir2/Scenequill/wiki/Privacy-and-Uploads).
 
 ## ☕ Support Scenequill
 
@@ -221,13 +221,13 @@ Made by one person. If it saves you some note-taking, a coffee helps keep it goi
 
 ## 📚 Learn more
 
-The **[Scenequill Wiki](https://github.com/throndir2/AudioTranscriber/wiki)** has
+The **[Scenequill Wiki](https://github.com/throndir2/Scenequill/wiki)** has
 a guide for every feature, troubleshooting, known limits, and everything for
 developers:
 
 | Using it | Building it |
 | --- | --- |
-| [First Steps](https://github.com/throndir2/AudioTranscriber/wiki/First-Steps) · [Recording and Importing](https://github.com/throndir2/AudioTranscriber/wiki/Recording-and-Importing) · [Transcripts and Search](https://github.com/throndir2/AudioTranscriber/wiki/Transcripts-and-Search) · [Speakers and Voice Library](https://github.com/throndir2/AudioTranscriber/wiki/Speakers-and-Voice-Library) · [Output Templates](https://github.com/throndir2/AudioTranscriber/wiki/Output-Templates) · [Transcription Providers](https://github.com/throndir2/AudioTranscriber/wiki/Transcription-Providers) · [Troubleshooting](https://github.com/throndir2/AudioTranscriber/wiki/Troubleshooting-FAQ) | [Developer Guide](https://github.com/throndir2/AudioTranscriber/wiki/Developer-Guide) · [Architecture](https://github.com/throndir2/AudioTranscriber/wiki/Architecture-and-Conventions) · [MCP Hooks](https://github.com/throndir2/AudioTranscriber/wiki/MCP-Hooks) · [Validation and Testing](https://github.com/throndir2/AudioTranscriber/wiki/Validation-and-Testing) · [Benchmarks](https://github.com/throndir2/AudioTranscriber/wiki/Benchmarks) · [Releasing](https://github.com/throndir2/AudioTranscriber/wiki/Releasing) |
+| [First Steps](https://github.com/throndir2/Scenequill/wiki/First-Steps) · [Recording and Importing](https://github.com/throndir2/Scenequill/wiki/Recording-and-Importing) · [Transcripts and Search](https://github.com/throndir2/Scenequill/wiki/Transcripts-and-Search) · [Speakers and Voice Library](https://github.com/throndir2/Scenequill/wiki/Speakers-and-Voice-Library) · [Output Templates](https://github.com/throndir2/Scenequill/wiki/Output-Templates) · [Transcription Providers](https://github.com/throndir2/Scenequill/wiki/Transcription-Providers) · [Troubleshooting](https://github.com/throndir2/Scenequill/wiki/Troubleshooting-FAQ) | [Developer Guide](https://github.com/throndir2/Scenequill/wiki/Developer-Guide) · [Architecture](https://github.com/throndir2/Scenequill/wiki/Architecture-and-Conventions) · [MCP Hooks](https://github.com/throndir2/Scenequill/wiki/MCP-Hooks) · [Validation and Testing](https://github.com/throndir2/Scenequill/wiki/Validation-and-Testing) · [Benchmarks](https://github.com/throndir2/Scenequill/wiki/Benchmarks) · [Releasing](https://github.com/throndir2/Scenequill/wiki/Releasing) |
 
 The wiki's source lives in [`docs/wiki`](docs/wiki), and detailed reference docs
 are in [`docs`](docs).

@@ -44,11 +44,12 @@ function Get-ReleaseBody([string]$VersionTag, [string]$SourceCommit) {
     $semver = $VersionTag.Substring(1)
     return "$(Get-ReleaseMarker $VersionTag $SourceCommit)`n`n## What's new in Scenequill $VersionTag`n`n$(Get-ReleaseNotes $VersionTag)`n`n---`n`n" +
         "### Install`n`n" +
-        "- **Windows x64:** run ``AudioTranscriber-$VersionTag-win-x64-setup.exe`` (per-user, no admin; unsigned, so SmartScreen may ask you to confirm), " +
-        "or extract ``AudioTranscriber-$VersionTag-win-x64.zip`` and run ``AudioTranscriber.App.exe``.`n" +
-        "- **Ubuntu / Debian:** ``sudo apt install ./audiotranscriber_${semver}_amd64.deb`` (prerequisites are installed automatically).`n" +
+        "Choose a Scenequill download. Files named AudioTranscriber are identical copies for older updaters.`n`n" +
+        "- **Windows x64:** run ``Scenequill-$VersionTag-win-x64-setup.exe`` (per-user, no admin; unsigned, so SmartScreen may ask you to confirm), " +
+        "or extract ``Scenequill-$VersionTag-win-x64.zip`` and run ``AudioTranscriber.App.exe``.`n" +
+        "- **Ubuntu / Debian:** ``sudo apt install ./scenequill_${semver}_amd64.deb`` (prerequisites are installed automatically).`n" +
         "- **Fedora / openSUSE:** use the RPM if listed, or the Linux archive below.`n" +
-        "- **Other Linux:** extract ``AudioTranscriber-$VersionTag-linux-x64.tar.gz`` and run ``./install.sh`` (offers to install prerequisites).`n`n" +
+        "- **Other Linux:** extract ``Scenequill-$VersionTag-linux-x64.tar.gz`` and run ``./install.sh`` (offers to install prerequisites).`n`n" +
         "Automatic updates are off by default. Check manually in **Privacy / models → Updates**. FFmpeg/FFprobe (LGPL build) are bundled. Optional model weights are downloaded " +
         "from inside the app. See the included README and licenses.`n`nSource commit: $SourceCommit"
 }
@@ -129,28 +130,45 @@ function Get-OwnedRelease([object]$Version, [string]$SourceCommit) {
 function Get-AssetNames([string]$VersionTag) {
     $semver = $VersionTag.Substring(1)
     $names = [ordered]@{
-        WinZip = "AudioTranscriber-$VersionTag-win-x64.zip"
-        WinSetup = "AudioTranscriber-$VersionTag-win-x64-setup.exe"
-        LinuxTar = "AudioTranscriber-$VersionTag-linux-x64.tar.gz"
-        Deb = "audiotranscriber_${semver}_amd64.deb"
-        Rpm = "audiotranscriber-$semver-1.x86_64.rpm"
+        WinZip = "Scenequill-$VersionTag-win-x64.zip"
+        WinSetup = "Scenequill-$VersionTag-win-x64-setup.exe"
+        LinuxTar = "Scenequill-$VersionTag-linux-x64.tar.gz"
+        Deb = "scenequill_${semver}_amd64.deb"
+        Rpm = "scenequill-$semver-1.x86_64.rpm"
     }
-    [pscustomobject]@{ Zip=$names.WinZip; Checksum="$($names.WinZip).sha256"; WinZip=$names.WinZip; WinSetup=$names.WinSetup; LinuxTar=$names.LinuxTar; Deb=$names.Deb; Rpm=$names.Rpm; Files=@($names.Values + @($names.Values | ForEach-Object { "$_.sha256" })) }
+    # Older updaters query only the latest release and can skip the bridge.
+    $legacy = @{
+        "AudioTranscriber-$VersionTag-win-x64.zip" = $names.WinZip
+        "AudioTranscriber-$VersionTag-linux-x64.tar.gz" = $names.LinuxTar
+        "audiotranscriber_${semver}_amd64.deb" = $names.Deb
+        "audiotranscriber-$semver-1.x86_64.rpm" = $names.Rpm
+    }
+    $all = @($names.Values) + @($legacy.Keys)
+    $names.Legacy = $legacy
+    $names.Required = @($all | Where-Object { !$_.EndsWith('.rpm') })
+    $names.Optional = @($all | Where-Object { $_.EndsWith('.rpm') })
+    $names.Files = $all + @($all | ForEach-Object { "$_.sha256" })
+    $names.Zip = $names.WinZip
+    $names.Checksum = "$($names.WinZip).sha256"
+    [pscustomobject]$names
 }
 
 function Get-TextHash([string]$Text) { [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($Text))).ToLowerInvariant() }
 
 function Test-CompleteReleaseAssets([object]$Release, [object]$Names) {
     if ($null -eq $Release) { return $false }
-    $required = @($Names.WinZip, $Names.WinSetup, $Names.LinuxTar, $Names.Deb)
-    $hasRpm = @($Release.assets | Where-Object { $_.name -ceq $Names.Rpm -or $_.name -ceq "$($Names.Rpm).sha256" }).Count -gt 0
-    $expected = if ($hasRpm) { $required + @($Names.Rpm) } else { $required }
+    $expected = $Names.Required
+    if ($Release.assets.name -cmatch '\.rpm(\.sha256)?$') { $expected += $Names.Optional }
     foreach ($assetName in $expected) {
         foreach ($name in @($assetName, "$assetName.sha256")) {
             $matches = @($Release.assets | Where-Object name -CEQ $name)
             if ($matches.Count -ne 1 -or $matches[0].state -ne 'uploaded' -or $matches[0].size -le 0) { return $false }
         }
         $asset = @($Release.assets | Where-Object name -CEQ $assetName)[0]
+        if ($Names.Legacy.ContainsKey($assetName)) {
+            $original = $Release.assets | Where-Object name -CEQ $Names.Legacy[$assetName]
+            if ($asset.digest -cne $original.digest) { return $false }
+        }
         $checksum = @($Release.assets | Where-Object name -CEQ "$assetName.sha256")[0]
         if ($asset.digest -cnotmatch '^sha256:(?<hash>[0-9a-f]{64})$') { return $false }
         $hash = $Matches.hash
@@ -296,7 +314,7 @@ function New-DebianPackage([object]$Version, [string]$SourceCommit, [string]$Dir
     $installedSize = [math]::Max(1, [math]::Ceiling(((Get-ChildItem -LiteralPath $rootfs -Recurse -File | Measure-Object Length -Sum).Sum) / 1kb))
     $depends = 'libc6, libstdc++6, libgcc-s1, libicu78 | libicu76 | libicu74 | libicu72 | libicu70 | libicu-dev, libfontconfig1, libx11-6, libice6, libsm6, libxext6, libxrandr2, libxi6, libxcursor1, libgomp1, libpulse0, pulseaudio-utils'
     $controlDir = Join-Path $work 'control'; New-Item -ItemType Directory -Force $controlDir | Out-Null
-    @('Package: audiotranscriber',"Version: $(($Version.SemVer -replace '\+.*$', '') -replace '-', '~')",'Architecture: amd64','Maintainer: throndir2 <throndir2@users.noreply.github.com>',"Installed-Size: $installedSize",'Section: sound','Priority: optional','Homepage: https://github.com/throndir2/AudioTranscriber',"Depends: $depends",'Recommends: libvulkan1, pipewire-pulse | pulseaudio','Description: Scenequill - session recorder and note assistant',' Scenequill records conversations and creates searchable transcripts and session notes.') | Set-Content -LiteralPath (Join-Path $controlDir 'control') -Encoding utf8NoBOM
+    @('Package: audiotranscriber',"Version: $(($Version.SemVer -replace '\+.*$', '') -replace '-', '~')",'Architecture: amd64','Maintainer: throndir2 <throndir2@users.noreply.github.com>',"Installed-Size: $installedSize",'Section: sound','Priority: optional','Homepage: https://github.com/throndir2/Scenequill',"Depends: $depends",'Recommends: libvulkan1, pipewire-pulse | pulseaudio','Description: Scenequill - session recorder and note assistant',' Scenequill records conversations and creates searchable transcripts and session notes.') | Set-Content -LiteralPath (Join-Path $controlDir 'control') -Encoding utf8NoBOM
     foreach ($scriptName in @('postinst','postrm')) { [IO.File]::WriteAllText((Join-Path $controlDir $scriptName), "#!/bin/sh`nset -e`nif command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database -q /usr/share/applications || true; fi`nif command -v gtk-update-icon-cache >/dev/null 2>&1; then gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true; fi`nexit 0`n", [Text.UTF8Encoding]::new($false)) }
     $controlTar = Join-Path $work 'control.tar.gz'; New-GzipTar $controlTar { param($writer) foreach ($name in @('control','postinst','postrm')) { $mode = if ($name -eq 'control') { 420 } else { 493 }; New-TarEntry $writer "./$name" ([System.Formats.Tar.TarEntryType]::RegularFile) $mode $Timestamp (Join-Path $controlDir $name) $null } }
     $dataTar = Join-Path $work 'data.tar.gz'; New-GzipTar $dataTar { param($writer) $dirs = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal); foreach ($dir in @('./opt/','./opt/audiotranscriber/','./usr/','./usr/bin/','./usr/share/','./usr/share/applications/','./usr/share/icons/','./usr/share/icons/hicolor/','./usr/share/icons/hicolor/256x256/','./usr/share/icons/hicolor/256x256/apps/')) { if ($dirs.Add($dir)) { New-TarEntry $writer $dir ([System.Formats.Tar.TarEntryType]::Directory) 493 $Timestamp $null $null } }; foreach ($directory in Get-ChildItem -LiteralPath $rootfs -Recurse -Directory | Sort-Object FullName) { $dirRel = './' + [IO.Path]::GetRelativePath($rootfs, $directory.FullName).Replace('\','/') + '/'; if ($dirs.Add($dirRel)) { New-TarEntry $writer $dirRel ([System.Formats.Tar.TarEntryType]::Directory) 493 $Timestamp $null $null } }; foreach ($file in Get-ChildItem -LiteralPath $rootfs -Recurse -File | Sort-Object FullName) { $rel = './' + [IO.Path]::GetRelativePath($rootfs, $file.FullName).Replace('\','/'); $payloadRel = if ($rel.StartsWith('./opt/audiotranscriber/')) { $rel.Substring('./opt/audiotranscriber/'.Length) } else { $rel }; New-TarEntry $writer $rel ([System.Formats.Tar.TarEntryType]::RegularFile) (Get-LinuxMode $payloadRel) $Timestamp $file.FullName $null }; New-TarEntry $writer './usr/bin/audiotranscriber' ([System.Formats.Tar.TarEntryType]::SymbolicLink) 511 $Timestamp $null '/opt/audiotranscriber/AudioTranscriber.App' }
@@ -320,7 +338,7 @@ Version: $(($Version.SemVer -replace '\+.*$', '') -replace '-', '~')
 Release: 1
 Summary: Scenequill - session recorder and note assistant
 License: Proprietary and third-party notices
-URL: https://github.com/throndir2/AudioTranscriber
+URL: https://github.com/throndir2/Scenequill
 BuildArch: x86_64
 # The bundled .NET runtime, ONNX Runtime, FFmpeg etc. are private to /opt; only the system libraries below are required.
 AutoReqProv: no
@@ -369,19 +387,28 @@ function New-ReleasePackage([object]$Version, [string]$SourceCommit, [string]$Wi
     [void](New-LinuxTarPackage $Version $SourceCommit $LinuxDirectory $destinationPath $timestamp)
     [void](New-DebianPackage $Version $SourceCommit $LinuxDirectory $destinationPath $timestamp)
     [void](New-RpmPackage $Version $SourceCommit $LinuxDirectory $destinationPath)
+    foreach ($alias in $names.Legacy.GetEnumerator()) {
+        $source = Join-Path $destinationPath $alias.Value
+        if ($alias.Value -eq $names.Rpm -and !(Test-Path -LiteralPath $source)) { continue }
+        $copy = Join-Path $destinationPath $alias.Key
+        Copy-Item -LiteralPath $source -Destination $copy
+        [void](Add-Checksum $copy)
+    }
     Write-ReleaseOutput 'asset-directory' $destinationPath; Write-ReleaseOutput 'asset_directory' $destinationPath; Write-ReleaseOutput 'zip' (Join-Path $destinationPath $names.WinZip); Write-ReleaseOutput 'checksum' (Join-Path $destinationPath "$($names.WinZip).sha256")
     Get-ChildItem -LiteralPath $destinationPath -File | Where-Object Name -In $names.Files | Sort-Object Name
 }
 function Test-LocalAssetSet([object]$Version, [string]$Directory) {
     $names = Get-AssetNames $Version.Tag
-    $required = @($names.WinZip, $names.WinSetup, $names.LinuxTar, $names.Deb)
-    $hasRpm = (Test-Path -LiteralPath (Join-Path $Directory $names.Rpm) -PathType Leaf) -or (Test-Path -LiteralPath (Join-Path $Directory "$($names.Rpm).sha256") -PathType Leaf)
-    $expected = if ($hasRpm) { $required + @($names.Rpm) } else { $required }
+    $expected = $names.Required
+    if ((Get-ChildItem -LiteralPath $Directory -File).Name -cmatch '\.rpm(\.sha256)?$') { $expected += $names.Optional }
     foreach ($assetName in $expected) {
         foreach ($name in @($assetName, "$assetName.sha256")) {
             $path = Join-Path $Directory $name; if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Required release asset is missing: $name" }
         }
         $path = Join-Path $Directory $assetName; $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant(); if ([IO.File]::ReadAllText("$path.sha256") -cne "$hash  $assetName`n") { throw "Checksum does not match $assetName." }
+        if ($names.Legacy.ContainsKey($assetName) -and $hash -ne (Get-FileHash -LiteralPath (Join-Path $Directory $names.Legacy[$assetName])).Hash) {
+            throw "Compatibility copy differs from its Scenequill download: $assetName"
+        }
     }
 }
 function Get-AssetContentType([string]$Path) { switch -Regex ([IO.Path]::GetFileName($Path)) { '\.zip$' { 'application/zip'; break } '\.exe$' { 'application/vnd.microsoft.portable-executable'; break } '\.tar\.gz$' { 'application/gzip'; break } '\.deb$' { 'application/vnd.debian.binary-package'; break } '\.rpm$' { 'application/x-rpm'; break } '\.sha256$' { 'text/plain'; break } default { 'application/octet-stream' } } }

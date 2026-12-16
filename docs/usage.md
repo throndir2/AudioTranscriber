@@ -3,7 +3,7 @@
 **Status:** Implemented
 **Last Updated:** 2026-12-15
 **Audience:** Users
-**Last verified:** 2026-12-15 against 19b53cd
+**Last verified:** 2026-12-15 against dd5510f
 **Code:** `src/AudioTranscriber.App`, `src/AudioTranscriber.App/AppUpdater.cs`, `src/AudioTranscriber.App/Templates/TemplateModels.cs`, `src/AudioTranscriber.Application`, `src/AudioTranscriber.Audio`, `src/AudioTranscriber.Storage`, `src/AudioTranscriber.Providers`, `src/AudioTranscriber.Diarization`, `src/AudioTranscriber.Discord`, `src/AudioTranscriber.Integrations`
 
 Scenequill is a native .NET 10 x64 Avalonia application for Windows and
@@ -81,7 +81,7 @@ package. Copies installed with the Windows setup from v0.2.9 or earlier lack tha
 file and cannot update themselves; run the latest setup once to fix this.
 Development builds never update. With **Automatically download new releases and install them when the app
 closes** on, the app checks shortly after startup and every six
-hours, downloads `AudioTranscriber-<tag>-win-x64.zip` into
+hours, downloads `Scenequill-<tag>-win-x64.zip` into
 `%LOCALAPPDATA%\AudioTranscriber.Updates`, and verifies it against both GitHub's
 asset SHA-256 digest and the published `.sha256` file before unpacking.
 
@@ -339,7 +339,13 @@ See [Session storage](storage.md) for the database and file layout.
 
 ## Output templates (AI notes from the transcript)
 
-The **Templates** tab turns the transcript into documents you define with a prompt,
+The **Notes** tab replaces the Templates tab. Search by task or folder, or choose **All**, **DM**, **Player**, or **Favorites**.
+Select a task to see its last output, model, inputs, and refresh status. Choose **Update now** to run it.
+Use **Copy** for the result or **History** for saved versions.
+Choose **Edit prompt and inputs** or **Manage templates** for the full editor, folder tree, and shared settings.
+Select **Back to notes** to read the result. Changing the filter does not stop live templates or restrict access to DM notes.
+
+Notes turns the transcript into documents you define with a prompt,
 for example "Give me DM guidance for the current scene based on the PDFs", a running
 session summary, or a list of NPCs, places or items. The list starts with four
 starter templates in the **General** folder and the whole TTRPG set in the **TTRPG**
