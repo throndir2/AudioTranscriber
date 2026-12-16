@@ -8,6 +8,8 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+## v0.2.18 - 2026-12-15
+
 ### Added
 
 - “DM: What should I say next?” gives guidance on an NPC’s motives, tone, and reactions over several exchanges, even when the transcript lags behind play. (#102)
