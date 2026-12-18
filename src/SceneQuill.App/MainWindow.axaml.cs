@@ -23,6 +23,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         this.viewModel = viewModel;
         DataContext = viewModel;
+        LivePanel.Content = new LiveTaskPanel(this, viewModel.Live, viewModel.Templates);
         Closing += OnClosing;
         // Rows and list items handle right presses themselves, so listen in the tunnel phase to select the
         // row first; the menus are then built when they open (mouse, Menu key or Shift+F10).

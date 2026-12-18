@@ -194,6 +194,14 @@ public sealed class MainViewModel : ObservableObject
         LoadLiveSettings();
         Templates = new TemplatesViewModel(controller, dialogs, dispatcher, () => controller.RecordingSessionId ?? SelectedSession?.Id,
             (text, error) => Log(text, error ? ActivityKind.Error : ActivityKind.Info));
+        Live = new LiveTasks(DataRoot, id =>
+        {
+            var c = (id == null ? Templates.DefaultConnection : Templates.Connections.FirstOrDefault(c => c.Id == id))
+                ?? throw new InvalidOperationException("Select a connection in Privacy / models.");
+            return new(c.Id, c.BaseUrl, c.Model, c.GetKey());
+        }, () => controller.RecordingSessionId);
+        Live.Load();
+        liveTimer.Tick += RefreshLive;
         controller.LocalLlmExpected = reserveGpuForLocalLlm;
         ApplyRecommendedCommand = new AsyncCommand(ApplyRecommendedAsync, () => !Busy && !closing && Plan is not null);
         RecheckHardwareCommand = new AsyncCommand(async () =>
@@ -263,6 +271,39 @@ public sealed class MainViewModel : ObservableObject
         }
     }
     public TemplatesViewModel Templates { get; }
+    internal LiveTasks Live { get; }
+    private readonly DispatcherTimer liveTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
+    private bool readingLive;
+    private bool liveChanged;
+
+    private async void RefreshLive(object? sender, EventArgs args)
+    {
+        if (readingLive || closing) return;
+        readingLive = true;
+        try
+        {
+            LiveRecording? recording = null;
+            if (controller.RecordingSessionId is { } id)
+            {
+                var store = controller.Store;
+                var profile = LiveFileEnabled ? Path.GetFileName(Path.TrimEndingDirectorySeparator(LiveFilePath)) : "";
+                if (!liveChanged && Live.Recording is { } current && current.Id == id && current.Profile == profile)
+                {
+                    Live.Observe(current, DateTimeOffset.UtcNow);
+                    return;
+                }
+                liveChanged = false;
+                recording = await Task.Run(() =>
+                {
+                    var lines = store.GetRecentSegments(id, 500).Select(r => new LiveLine(r.Id, r.SpeakerName, r.Text, r.StartTicks)).ToArray();
+                    return new LiveRecording(id, store.GetSession(id).Name, profile, lines);
+                });
+            }
+            if (!closing && controller.RecordingSessionId == recording?.Id) Live.Observe(recording, DateTimeOffset.UtcNow);
+        }
+        catch (Exception e) { liveChanged = true; AppLog.Warn("Could not refresh live tasks.", e); }
+        finally { readingLive = false; }
+    }
     public DiscordViewModel Discord { get; }
 
     // Selects an external source (a joined Discord channel) as the output and starts a new recording from it.
@@ -978,6 +1019,7 @@ public sealed class MainViewModel : ObservableObject
     // Mirror new transcript text to the live file as soon as a chunk is recognized, not on the next timer tick.
     private void OnTranscriptChanged(Guid sessionId) => dispatcher.Post(() =>
     {
+        if (controller.RecordingSessionId == sessionId) liveChanged = true;
         if (!closing && liveSessionId == sessionId) UpdateLiveFile();
     });
 
@@ -1336,6 +1378,7 @@ public sealed class MainViewModel : ObservableObject
         initialized = true;
         refreshTimer.Start();
         Templates.Start();
+        liveTimer.Start();
     }
 
     private void RefreshPrerequisites(bool announce)
@@ -2406,6 +2449,8 @@ public sealed class MainViewModel : ObservableObject
         refreshTimer.Stop();
         updateTimer.Stop();
         updateCancellation.Cancel();
+        liveTimer.Stop();
+        Live.Dispose();
         Templates.Shutdown();
         SetStatus("Closing: waiting for operations and original audio tails to finish…");
         try

@@ -887,6 +887,23 @@ public sealed class TemplatesViewModel : ObservableObject
 
     // ---------- templates ----------
 
+    internal void SaveAgentNote(OutputTemplate template)
+    {
+        if (!Templates.Contains(template)) Track(template, Templates);
+        dirty = true;
+        Save();
+        if (dirty) throw new IOException("Could not save template settings.");
+    }
+
+    internal Task RunAgentNoteAsync(OutputTemplate template) => RunAsync(template, manual: true);
+
+    internal void SetAgentModel(LlmConnection connection, string model)
+    {
+        connection.Model = model;
+        Save();
+        if (dirty) throw new IOException("Could not save the model.");
+    }
+
     private void AddTemplate(OutputTemplate template)
     {
         EditingNotes = true;
@@ -1080,6 +1097,8 @@ public sealed class TemplatesViewModel : ObservableObject
     {
         if (template.IsRunning || closing) return;
         if (ConnectionFor(template) is not { } connection) { template.Status = "Add an LLM connection in Privacy / models first."; return; }
+        var destination = connection.BaseUrl;
+        var model = connection.Model;
         var session = sessionId ?? targetSession();
         if (template.UseTranscript && session is null) { template.Status = "Select or record a session first (or untick Transcript in this template's inputs)."; return; }
         if (template.UseScreenshot && connection.SupportsImages == false)
@@ -1114,6 +1133,8 @@ public sealed class TemplatesViewModel : ObservableObject
             var library = template.UseReferences ? new ReferenceLibrary(ContextFolder, PinnedList()) : null;
             var references = library is null ? "" : await Task.Run(() => library.PinnedText(MaxReferenceChars), cancellation.Token);
             var tools = library is { HasFolder: true } ? library : null;
+            if (connection.BaseUrl != destination || connection.Model != model)
+                throw new LlmException("Connection changed. Run the note again.");
             if (!connection.ContextChecked)
             {
                 template.Status = "Checking the model's context window…";
@@ -1142,14 +1163,16 @@ public sealed class TemplatesViewModel : ObservableObject
                 numCtx = connection.OllamaContextInUse = ContextBudget.OllamaContext(connection.OllamaContextInUse, needed, window);
             }
             var progress = new Progress<string>(message => template.Status = message);
+            if (connection.BaseUrl != destination || connection.Model != model)
+                throw new LlmException("Connection changed. Run the note again.");
             var key = connection.GetKey();
-            var result = await Task.Run(() => LlmClient.CompleteAsync(connection.BaseUrl, key, connection.Model, system, user, tools, progress, cancellation.Token, images, numCtx));
+            var result = await Task.Run(() => LlmClient.CompleteAsync(destination, key, model, system, user, tools, progress, cancellation.Token, images, numCtx));
             if (string.IsNullOrWhiteSpace(result)) throw new LlmException("The model returned an empty answer.");
             template.Output = result;
             template.OutputSessionId = template.UseTranscript ? session : null;
             template.LastFingerprint = fingerprint;
             var seconds = (DateTime.Now - started).TotalSeconds;
-            var status = $"Updated {DateTime.Now:HH:mm:ss} in {seconds:0.#} s · {connection.Name} · {connection.Model}";
+            var status = $"Updated {DateTime.Now:HH:mm:ss} in {seconds:0.#} s · {connection.Name} · {model}";
             status += window > 0 ? $" · about {promptTokens:N0} of {window:N0} tokens" : $" · about {promptTokens:N0} tokens";
             if (included is not null && included.Length > maxChars)
                 status += $" · transcript cut: only the last {maxChars:N0} of {included.Length:N0} characters were sent; " +

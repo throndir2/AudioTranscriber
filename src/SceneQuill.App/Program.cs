@@ -29,6 +29,16 @@ internal static class Program
                 app.WaitForExit();
                 return app.ExitCode;
             }
+            if (options.Mcp == McpMode.Desktop || options is { Mcp: McpMode.Headless, DataRootSpecified: true })
+            {
+                if (DesktopBridge.ForwardAsync(options.DataRoot, Console.OpenStandardInput(), Console.OpenStandardOutput(),
+                    options.Mcp == McpMode.Desktop ? 3000 : 250).GetAwaiter().GetResult()) return 0;
+                if (options.Mcp == McpMode.Desktop)
+                {
+                    Console.Error.WriteLine("No running SceneQuill desktop for this library.");
+                    return 1;
+                }
+            }
             if (options.Mcp == McpMode.Headless) { AppDiagnostics.Start(options); return RunHeadlessMcpAsync(options).GetAwaiter().GetResult(); }
             if (options.Mcp == McpMode.Ui)
             {

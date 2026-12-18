@@ -635,6 +635,9 @@
               </Grid>
             </ScrollViewer>
           </TabItem>
+          <TabItem Header="Live Tasks" Tag="&#xE945;">
+            <ContentControl x:Name="LivePanel" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+          </TabItem>
         </TabControl>
       </Grid>
     </Grid>

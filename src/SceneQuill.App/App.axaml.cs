@@ -5,6 +5,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using SceneQuill.Application;
 using SceneQuill.Core;
+using SceneQuill.App.Mcp;
 
 namespace SceneQuill.App;
 
@@ -46,7 +47,8 @@ public partial class App : Avalonia.Application
                 return;
             }
             startupArguments = args;
-            controller = new AppController(options.DataRoot);
+            var engine = new AppController(options.DataRoot);
+            controller = engine;
             if (options.Smoke && controller.Store.GetSessions(1).Count != 0)
                 throw new ArgumentException("Smoke mode requires an isolated library with no sessions, so existing queued audio can never upload.");
             MainWindow? window = null;
@@ -60,6 +62,12 @@ public partial class App : Avalonia.Application
             if (!options.Smoke)
             {
                 mainViewModel = viewModel;
+                engine.RecordingEnded += () => Dispatcher.UIThread.Post(() => viewModel.Live.Observe(null, DateTimeOffset.UtcNow));
+                var bridge = new CancellationTokenSource();
+                window.Closed += (_, _) => bridge.Cancel();
+                var tools = DesktopTools.Create(engine, viewModel.Live, viewModel.Templates);
+                _ = Task.Run(() => DesktopBridge.ListenAsync(options.DataRoot, tools,
+                    e => AppLog.Warn("Desktop MCP pipe failed.", e), bridge.Token));
                 smokeMode = false;
                 _ = viewModel.RunAutomaticSetupAsync();
                 viewModel.StartUpdateChecks();

@@ -620,6 +620,10 @@ public sealed class LibraryStore
             " WHERE t.session_id=$session AND t.rowid>$after ORDER BY t.rowid LIMIT $limit",
             r => (L(r, "seq"), ReadTranscript(r)), ("$session", sessionId), ("$after", afterSequence), ("$limit", Math.Clamp(limit, 1, 1000)));
 
+    public IReadOnlyList<TranscriptRow> GetRecentSegments(Guid sessionId, int limit) =>
+        Read(TranscriptSelect + " WHERE t.session_id=$session ORDER BY t.start_ticks DESC,t.id DESC LIMIT $limit",
+            ReadTranscript, ("$session", sessionId), ("$limit", Math.Clamp(limit, 1, 500))).AsEnumerable().Reverse().ToArray();
+
     public long GetLatestSegmentSequence(Guid sessionId) =>
         Read("SELECT coalesce(max(rowid),0) FROM segments WHERE session_id=$session", r => r.GetInt64(0), ("$session", sessionId)).Single();
 
