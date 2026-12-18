@@ -18,7 +18,7 @@ public static partial class LlmClient
 {
     private const int MaxToolRounds = 10;
     // Long transcripts on a local model can take many minutes to read in.
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(30) };
+    private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(30) };
 
     public static string ChatUrl(string baseUrl) => Endpoint(baseUrl, "chat/completions");
 

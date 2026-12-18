@@ -1,6 +1,6 @@
 namespace SceneQuill.App;
 
-public enum McpMode { None, Headless, Ui }
+public enum McpMode { None, Headless, Ui, Desktop }
 
 public sealed record StartupOptions(string DataRoot, bool Smoke, McpMode Mcp = McpMode.None, bool DataRootSpecified = false)
 {
@@ -21,19 +21,19 @@ public sealed record StartupOptions(string DataRoot, bool Smoke, McpMode Mcp = M
                 case "--smoke":
                     smoke = true;
                     break;
-                case "--mcp" or "--mcp-ui":
-                    if (mcp != McpMode.None) throw new ArgumentException("Specify only one of --mcp and --mcp-ui.");
-                    mcp = arguments[i] == "--mcp" ? McpMode.Headless : McpMode.Ui;
+                case "--mcp" or "--mcp-ui" or "--mcp-desktop":
+                    if (mcp != McpMode.None) throw new ArgumentException("Specify only one MCP mode.");
+                    mcp = arguments[i] switch { "--mcp" => McpMode.Headless, "--mcp-desktop" => McpMode.Desktop, _ => McpMode.Ui };
                     break;
                 default:
-                    throw new ArgumentException("Supported options: --data-root PATH, --smoke, --mcp, and --mcp-ui. Never pass credentials as arguments.");
+                    throw new ArgumentException("Supported options: --data-root PATH, --smoke, --mcp, --mcp-desktop and --mcp-ui. Never pass credentials as arguments.");
             }
         }
         if (smoke && root is null) throw new ArgumentException("--smoke requires an explicit isolated --data-root PATH.");
         if (smoke && mcp != McpMode.None) throw new ArgumentException("--smoke cannot be combined with an MCP mode.");
         var specified = root is not null;
         // MCP sessions never touch the personal library unless a data root is named explicitly.
-        root ??= mcp == McpMode.None
+        root ??= mcp is McpMode.None or McpMode.Desktop
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AudioTranscriber")
             : Path.Combine(Path.GetTempPath(), "SceneQuill-mcp", DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N")[..6]);
         return new(Path.GetFullPath(root), smoke, mcp, specified);

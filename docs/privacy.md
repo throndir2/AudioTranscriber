@@ -1,9 +1,9 @@
 # Recording, uploads, and credentials
 
 **Status:** Implemented
-**Last Updated:** 2026-12-15
+**Last Updated:** 2026-12-17
 **Audience:** Users
-**Last verified:** 2026-12-15 against 682f5be
+**Last verified:** 2026-12-17 against a1cd0a4
 **Code:** `src/SceneQuill.App/MainViewModel.cs`, `src/SceneQuill.App/MainWindow.axaml`, `src/SceneQuill.App`, `src/SceneQuill.Application`, `src/SceneQuill.Audio`, `src/SceneQuill.Providers`, `src/SceneQuill.Integrations`, `src/SceneQuill.Storage`, `src/SceneQuill.Discord`
 
 SceneQuill is a Windows and Linux desktop application. A selected render endpoint
@@ -99,8 +99,8 @@ profile path and user name; review it before attaching it to a public issue.
 
 ## Output templates (LLM connections)
 
-Output templates never run until you choose **Update now** or tick **Keep updating**
-for a template. A run sends the transcript text (not audio), the always-included
+Output templates can run from **Update now**, **Keep updating** or a trusted desktop MCP client.
+A run sends the transcript text (not audio), the always-included
 reference files, and any reference text the model asks to read to that template's
 LLM connection. Hosted services (OpenRouter, NVIDIA Build, OpenAI) apply their own
 terms, logging and quotas. A self-hosted Ollama or LM Studio endpoint receives the
@@ -113,6 +113,14 @@ copy of each update**, every changed template output is also kept on disk as a
 timestamped copy (next to the template's output file, or in `template-versions` in the
 library folder); delete them there or limit them with **Keep only the latest N
 versions**.
+
+For [Live AI Tasks](mcp.md#live-ai-tasks), the model gets recent text, references, previous advice and a running summary.
+The app marks these inputs as untrusted data. The live model has no file or command tools.
+Except for localhost and loopback addresses, each task needs explicit permission for the destination.
+Only set `external_consent: true` on a create or update after the user approves that transfer.
+Changing the destination, profile or attached files requires new permission. Set it to false to revoke permission.
+This cannot recall data already sent. Live and note requests do not follow HTTP redirects.
+A local server can itself forward data elsewhere.
 
 Templates with **Include a screenshot of the table** send the selected window or
 screen with every run, so anything visible there goes to that template's LLM

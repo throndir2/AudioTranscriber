@@ -1,9 +1,9 @@
 # SceneQuill knowledge base
 
 **Status:** Implemented
-**Last Updated:** 2026-12-16
+**Last Updated:** 2026-12-17
 **Audience:** Users, contributors, and coding agents
-**Last verified:** 2026-12-16 against ae1b886
+**Last verified:** 2026-12-17 against a1cd0a4
 **Code:** `SceneQuill.slnx`, `src/SceneQuill.App/MainWindow.axaml.cs`, `src/SceneQuill.App/WindowsAppIdentity.cs`, `src/SceneQuill.App/TranscriptPresentation.cs`, `src/SceneQuill.Application/SpeakerBudget.cs`, `src/SceneQuill.App/Templates/TemplateModels.cs`, `src/SceneQuill.Storage/TranscriptExporter.cs`
 
 Start with a question in `repo-kb`. Read the cited section and follow its **Code:** paths to the source.
@@ -16,7 +16,7 @@ The pages describe implemented behavior. Sections marked Planned describe work t
 - [Benchmark procedure](benchmark.md): How does the local model comparison run?
 - [Cleanup](cleanup.md): Which generated files can a contributor remove safely?
 - [Diarization](diarization.md): How are voices remembered, and how does the [speaker queue](diarization.md#speaker-queue-and-rechecks) leave room for a virtual tabletop?
-- [MCP](mcp.md): How do agents control the headless engine and desktop window?
+- [MCP](mcp.md): How do agents connect to an open desktop, change models, write notes and [run Live AI Tasks](mcp.md#live-ai-tasks)?
 - [Privacy](privacy.md): When can audio leave the computer, and where are credentials stored?
 - [Providers](providers.md): How do local and hosted speech providers process recognition requests?
 - [Releases](releases.md): How are SceneQuill downloads, the MIT license and third-party notices packaged?

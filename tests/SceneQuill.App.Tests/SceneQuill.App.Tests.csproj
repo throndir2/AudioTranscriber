@@ -22,6 +22,11 @@
     <Compile Include="..\..\src\SceneQuill.App\TranscriptPresentation.cs" Link="Presentation\TranscriptPresentation.cs" />
     <Compile Include="..\..\src\SceneQuill.App\Templates\ContextBudget.cs" Link="Templates\ContextBudget.cs" />
     <Compile Include="..\..\src\SceneQuill.App\Templates\LlmClient.cs" Link="Templates\LlmClient.cs" />
+    <Compile Include="..\..\src\SceneQuill.App\Templates\LiveCompletion.cs" Link="Templates\LiveCompletion.cs" />
+    <Compile Include="..\..\src\SceneQuill.App\LiveTasks.cs" Link="LiveTasks.cs" />
+    <Compile Include="..\..\src\SceneQuill.App\Mcp\LiveTools.cs" Link="Mcp\LiveTools.cs" />
+    <Compile Include="..\..\src\SceneQuill.App\Mcp\DesktopBridge.cs" Link="Mcp\DesktopBridge.cs" />
+    <Compile Include="..\..\src\SceneQuill.App\Mcp\McpStdioServer.cs" Link="Mcp\McpStdioServer.cs" />
     <Compile Include="..\..\src\SceneQuill.App\Templates\ReferenceLibrary.cs" Link="Templates\ReferenceLibrary.cs" />
   </ItemGroup>
 </Project>

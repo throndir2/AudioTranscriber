@@ -95,10 +95,15 @@ public sealed class AppController : IAppController
     private double outputLevel, microphoneLevel;
     public LibraryStore Store { get; }
     public bool IsRecording => RecordingSessionId is not null;
+    public event Action? RecordingEnded;
     public Guid? RecordingSessionId
     {
         get { lock (jobGate) return recordingSessionId; }
-        private set { lock (jobGate) recordingSessionId = value; }
+        private set
+        {
+            lock (jobGate) recordingSessionId = value;
+            if (value == null) RecordingEnded?.Invoke();
+        }
     }
     public bool HasNvidiaKey { get; private set; }
     public bool DiarizationModelsReady

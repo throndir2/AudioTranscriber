@@ -8,6 +8,9 @@ Format: newest first; each version is `## vX.Y.Z - YYYY-MM-DD` with `### Added`,
 
 ## Unreleased
 
+### Added
+- Live Tasks can suggest actions during recordings. Trusted MCP agents can manage tasks, write notes and change models without restarting SceneQuill. (#127)
+
 ## v0.2.28 - 2026-12-16
 
 ### Added

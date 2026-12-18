@@ -178,6 +178,7 @@ public sealed record McpToolResult(IReadOnlyList<JsonObject> Content, bool IsErr
 
 public sealed class McpArguments(JsonObject values)
 {
+    internal JsonObject Values => values;
     public string? String(string name) => values[name] is JsonValue value
         ? value.TryGetValue<string>(out var text) ? (string.IsNullOrWhiteSpace(text) ? null : text) : value.ToJsonString()
         : null;

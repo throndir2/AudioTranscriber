@@ -1,9 +1,9 @@
 # Session storage
 
 **Status:** Implemented
-**Last Updated:** 2026-12-15
+**Last Updated:** 2026-12-17
 **Audience:** Users and contributors
-**Last verified:** 2026-12-15 against 6c0a4ef
+**Last verified:** 2026-12-17 against a1cd0a4
 **Code:** `src/SceneQuill.Storage`, `src/SceneQuill.Storage/LibraryStore.cs`, `src/SceneQuill.Application`, `src/SceneQuill.Application/LibraryInUseException.cs`, `src/SceneQuill.Application/SpeakerAnalysisCache.cs`, `src/SceneQuill.App`, `tests/SceneQuill.Application.Tests/ControllerTests.cs`
 
 The library stores session records in SQLite and stores audio files separately
@@ -28,6 +28,11 @@ processes against the same library at the same time. A sharing violation produce
 how to return to its window. Permission and other I/O failures are not classified as
 duplicate instances. A leftover, unlocked `library.lock` does not prevent startup.
 Startup failures are recorded in the local diagnostic log.
+
+The [desktop MCP bridge](mcp.md#live-ai-tasks) uses the existing owner. It does not open a second SQLite connection from the client.
+`live-tasks.json` stores settings, file paths and approved destinations in the library.
+Each session folder stores `live-<id>.json` files with summaries, recent recommendations, usage and processed segment identifiers.
+Continuing a session restores this memory. Removing a task does not remove past session files.
 
 ## SQLite contents
 

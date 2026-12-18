@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('headless', 'ui')][string]$Mode = 'headless',
+    [ValidateSet('headless', 'desktop', 'ui')][string]$Mode = 'headless',
     [string]$DataRoot,
     [string]$AppPath,
     [switch]$NoBuild
@@ -11,10 +11,10 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 function Write-Log([string]$Message) { [Console]::Error.WriteLine($Message) }
 
-$arguments = @(if ($Mode -eq 'headless') { '--mcp' } else { })
+$arguments = @(if ($Mode -eq 'headless') { '--mcp' } elseif ($Mode -eq 'desktop') { '--mcp-desktop' })
 if ($DataRoot) { $arguments += @('--data-root', [IO.Path]::GetFullPath($DataRoot)) }
 
-if ($AppPath -and $Mode -eq 'headless') {
+if ($AppPath -and $Mode -ne 'ui') {
     $executable = (Resolve-Path -LiteralPath $AppPath).Path
 }
 else {
@@ -31,9 +31,9 @@ else {
     }
     $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
     $env:DOTNET_NOLOGO = '1'
-    $project = if ($Mode -eq 'headless') { Join-Path $root 'src\SceneQuill.App\SceneQuill.App.csproj' } else { Join-Path $root 'tools\SceneQuill.UiMcp\SceneQuill.UiMcp.csproj' }
+    $project = if ($Mode -ne 'ui') { Join-Path $root 'src\SceneQuill.App\SceneQuill.App.csproj' } else { Join-Path $root 'tools\SceneQuill.UiMcp\SceneQuill.UiMcp.csproj' }
     $appProject = Join-Path $root 'src\SceneQuill.App\SceneQuill.App.csproj'
-    $assembly = if ($Mode -eq 'headless') { Join-Path $root 'src\SceneQuill.App\bin\Release\net10.0\SceneQuill.App.dll' } else { Join-Path $root 'tools\SceneQuill.UiMcp\bin\Release\net10.0-windows\SceneQuill.UiMcp.dll' }
+    $assembly = if ($Mode -ne 'ui') { Join-Path $root 'src\SceneQuill.App\bin\Release\net10.0\SceneQuill.App.dll' } else { Join-Path $root 'tools\SceneQuill.UiMcp\bin\Release\net10.0-windows\SceneQuill.UiMcp.dll' }
     if (-not $NoBuild -or -not (Test-Path $assembly)) {
         if ($Mode -eq 'ui' -and -not $AppPath) {
             & $dotnet build $appProject --configuration Release --nologo -p:RestoreLockedMode=true 2>&1 | ForEach-Object { Write-Log "$_" }
